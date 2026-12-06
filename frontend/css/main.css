@@ -230,12 +230,9 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 }
 @media (max-width: 575px) { .card-panel { padding: 20px; } }
 
-/* Decorative brand circles (red and dark), as on the original site */
+/* Decoration beside the content column on wide screens (the flat brand circles were removed). */
 .brand-circles { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-/* Only shown where there is free space beside the 1140 px content column, so they never sit behind text. */
-.brand-circles .circle { position: absolute; border-radius: 50%; opacity: 0.45; }
-.brand-circles .circle-red { width: 300px; height: 300px; background: var(--accent); top: 12%; left: calc((100vw - 1140px) / 2 - 330px); }
-.brand-circles .circle-dark { width: 380px; height: 380px; background: var(--dark); bottom: 8%; right: calc((100vw - 1140px) / 2 - 410px); }
+/* Only shown where there is free space beside the content column, so it never sits behind text. */
 .brand-circles .ski-figure { position: absolute; right: calc((100vw - 880px) / 2 - 250px); top: 30%; width: 220px; height: auto; opacity: 0.85; }
 @media (max-width: 1499px) { .brand-circles { display: none; } }
 
@@ -353,7 +350,8 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 /* ------------------------------------------------------------------
    Team
 ------------------------------------------------------------------ */
-.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 20px; position: relative; z-index: 1; }
+/* auto-fit with a capped column and centring: a short list or last row sits in the middle, not on the left. */
+.team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 260px)); justify-content: center; gap: 20px; position: relative; z-index: 1; }
 @media (max-width: 575px) { .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
 .team-member {
   display: flex; flex-direction: column; overflow: hidden; text-align: center;
@@ -367,14 +365,16 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .team-member h2 { font-size: 1.05rem; margin: 0; }
 .team-member .licence { display: inline-block; background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; font-size: 0.8rem; padding: 2px 10px; border-radius: 999px; }
 .team-member .btn { margin-top: auto; min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 399px) { .team-member .btn { padding: 6px 10px; font-size: 0.8rem; } }
 
 /* ------------------------------------------------------------------
    Reviews
 ------------------------------------------------------------------ */
-.reviews-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; }
-.review-item { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; border-top: 3px solid var(--accent); }
+/* align-items: start – a short review is not stretched into a tall empty card next to a long one. */
+.reviews-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; align-items: start; }
+.review-item { position: relative; overflow: hidden; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; }
 .review-item header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.review-item h2 { font-size: 1.05rem; margin: 0; }
+.review-item h2, .review-item h3 { font-size: 1.05rem; margin: 0; }
 .review-item time { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
 .review-item .stars { color: #f0a500; margin: 6px 0 10px; letter-spacing: 2px; }
 .review-item blockquote { margin: 0; color: var(--text); font-style: italic; overflow-wrap: anywhere; }
@@ -400,7 +400,9 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 
 .feature-cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 @media (max-width: 575px) { .feature-cards { grid-template-columns: 1fr; } }
-.feature-cards li { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+.feature-cards > li { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+.included-list { margin: 0; padding-left: 1.15rem; font-size: 0.95rem; }
+.included-list li::marker { color: var(--accent); }
 .feature-cards i { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 1.35rem; margin-bottom: 10px; }
 .feature-cards h3 { font-size: 1.05rem; margin: 0 0 4px; }
 .feature-cards p { margin: 0; font-size: 0.95rem; }
@@ -412,10 +414,16 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .night-card h2 { color: #fff; font-size: 1.5rem; margin: 0 0 8px; }
 .night-card a { color: #ff9aa0; }
 .night-card a:hover { color: #fff; }
+.night-card .night-phones-label { margin-bottom: 8px; }
+.phone-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Small phones: the moon sits above the text, so the phone buttons get the full width. */
+@media (max-width: 575px) { .night-card { flex-direction: column; gap: 12px; padding: 22px; } }
 
 .pricing h2 { font-size: 1.75rem; margin-bottom: 24px; }
 .pricing-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 20px; }
-.pricing-item { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; text-align: center; display: flex; flex-direction: column; align-items: center; border-top: 3px solid var(--accent); }
+.pricing-item { position: relative; overflow: hidden; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+/* Straight accent bar (a border-top on a rounded card tapers into the corners). */
+.pricing-item::before, .review-item::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); }
 .pricing-item h3 { font-size: 1.1rem; margin-bottom: 10px; }
 .pricing-item .price { margin: 0 0 10px; color: var(--accent); }
 .pricing-item .amount { font-size: 2.2rem; font-weight: 700; line-height: 1; }
@@ -425,6 +433,8 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .pricing-item .desc { color: var(--muted); font-size: 0.92rem; flex-grow: 1; }
 .pricing-item .btn { min-height: 44px; display: inline-flex; align-items: center; padding: 0 20px; }
 .pricing-level { display: inline-block; margin-bottom: 6px; background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; font-size: 0.8rem; padding: 2px 10px; border-radius: 999px; }
+/* Cards without a level keep the pill's space, so titles and prices line up across a row. */
+.pricing-level.is-empty { visibility: hidden; }
 .night-card .night-price { font-weight: 700; color: #fff; font-size: 1.1rem; }
 .night-card .btn-light { min-height: 44px; display: inline-flex; align-items: center; color: var(--dark); }
 
@@ -435,7 +445,9 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .contact-info li { display: flex; gap: 16px; align-items: flex-start; }
 .contact-info i { flex-shrink: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--accent); color: #fff; font-size: 1.2rem; }
 .contact-info h2 { font-size: 1.05rem; margin: 0 0 2px; }
-.contact-info p { margin: 0; overflow-wrap: anywhere; }
+/* break-word + <wbr> before "@": the address breaks at "@gmail.com", not inside a word. */
+.contact-info p { margin: 0; overflow-wrap: break-word; }
+.contact-info a { display: inline-block; padding: 4px 0; }
 .map-wrap iframe { display: block; width: 100%; height: 300px; border: 0; border-radius: var(--radius); }
 
 /* ------------------------------------------------------------------
@@ -617,8 +629,10 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .footer .footer-top { padding-top: 48px; padding-bottom: 16px; }
 .footer .sitename { font-size: 1.6rem; font-weight: 700; color: var(--heading); text-transform: uppercase; letter-spacing: 0.5px; }
 .footer .footer-about .logo { margin-bottom: 16px; }
-.footer-contact p { margin-bottom: 6px; color: var(--muted); }
-.footer-contact a { color: var(--text); }
+/* Address, phone and e-mail rows are all 44 px (line-height), so the gaps are even and the links are 44 px targets. */
+.footer-contact p { margin: 0; line-height: 44px; color: var(--muted); }
+.footer-contact a { color: var(--text); display: inline-block; }
+.footer-contact a[href^="tel:"] { white-space: nowrap; }
 .footer-contact a:hover { color: var(--accent); }
 .footer .social-links { gap: 10px; margin-top: 16px; }
 .footer .social-links a {
@@ -630,7 +644,6 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .footer-links ul { list-style: none; padding: 0; margin: 0; }
 .footer-links li { padding: 0; }
 .footer-links a { color: var(--muted); display: inline-flex; align-items: center; min-height: 44px; }
-.footer-contact a { display: inline-block; padding: 10px 0; }
 .footer-links a:hover { color: var(--accent); }
 .footer-mascot { display: flex; justify-content: center; align-items: center; }
 .footer-mascot img { max-width: 180px; height: auto; }
@@ -641,6 +654,12 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
   .footer .footer-about, .footer .footer-links { text-align: center; }
   .footer .footer-about .logo, .footer .social-links { justify-content: center; }
   .footer-mascot img { max-width: 140px; }
+}
+/* Phones: links in two columns (not a 350 px column repeating the menu), more room above "Linkovi", no mascot. */
+@media (max-width: 575px) {
+  .footer-links ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+  .footer .footer-links { margin-top: 32px; }
+  .footer-mascot { display: none; }
 }
 
 /* ------------------------------------------------------------------

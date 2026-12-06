@@ -27,10 +27,10 @@
     var link = bookingLink(s);
     var level = s.category === "ski_school" && LEVELS[s.ski_level] ? LEVELS[s.ski_level].label : "";
     return '<article class="pricing-item">' +
-      (level ? '<span class="pricing-level">' + esc(level) + "</span>" : "") +
+      (level ? '<span class="pricing-level">' + esc(level) + "</span>" : '<span class="pricing-level is-empty" aria-hidden="true">&nbsp;</span>') +
       "<h3>" + esc(s.name) + "</h3>" + priceHtml(s) +
       (s.description ? '<p class="desc">' + esc(s.description) + "</p>" : "") +
-      (link ? '<a href="' + esc(link) + '" class="btn btn-outline-primary">Rezerviši</a>' : "") +
+      (link ? '<a href="' + esc(link) + '" class="btn btn-outline-primary">Rezervišite</a>' : "") +
       "</article>";
   }
 
