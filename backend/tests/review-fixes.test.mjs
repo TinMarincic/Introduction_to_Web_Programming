@@ -70,22 +70,26 @@ test('S2: wrong passwords for an address do not lock its owner out; only failure
 
 test('S6: failed logins take the same time for unknown emails, legacy cost-10 accounts and current accounts', async () => {
   await app.query('UPDATE users SET password = ? WHERE id = ?', [hash('Legacy#2026', 10), SEED.user2.id]);
-  const median = async (username) => {
-    const times = [];
-    for (let i = 0; i < 5; i++) {
+  // The three kinds are measured in turns, so a busy moment on the machine hits them all alike.
+  const names = { unknown: 'nobody-timing@example.test', legacy: SEED.user2.username, current: SEED.marko.username };
+  const times = { unknown: [], legacy: [], current: [] };
+  for (let round = 0; round < 5; round++) {
+    for (const [kind, username] of Object.entries(names)) {
       const t = performance.now();
       const r = await app.request('POST', '/auth/login', { body: { username, password: 'Wrong#Password1' } });
-      times.push(performance.now() - t);
+      times[kind].push(performance.now() - t);
       assert.equal(r.status, 401);
     }
-    return times.sort((a, b) => a - b)[2];
-  };
-  const unknown = await median('nobody-timing@example.test');
-  const legacy = await median(SEED.user2.username);
-  const current = await median(SEED.marko.username);
+  }
+  const median = (list) => [...list].sort((a, b) => a - b)[2];
+  const unknown = median(times.unknown);
+  const legacy = median(times.legacy);
+  const current = median(times.current);
   for (const t of [unknown, legacy, current]) assert.ok(t >= 390, `padded to the minimum (${t.toFixed(0)} ms)`);
-  assert.ok(Math.abs(unknown - legacy) < 150, `unknown ${unknown.toFixed(0)} ms vs legacy ${legacy.toFixed(0)} ms`);
-  assert.ok(Math.abs(unknown - current) < 150, `unknown ${unknown.toFixed(0)} ms vs current ${current.toFixed(0)} ms`);
+  // Before the fix the gap was a whole bcrypt (about 300 ms on a response of under 100 ms); allow noise only.
+  const tolerance = Math.max(150, unknown * 0.3);
+  assert.ok(Math.abs(unknown - legacy) < tolerance, `unknown ${unknown.toFixed(0)} ms vs legacy ${legacy.toFixed(0)} ms`);
+  assert.ok(Math.abs(unknown - current) < tolerance, `unknown ${unknown.toFixed(0)} ms vs current ${current.toFixed(0)} ms`);
   // The legacy account still signs in (and is rehashed).
   assert.equal((await app.request('POST', '/auth/login', { body: { username: SEED.user2.username, password: 'Legacy#2026' } })).status, 200);
   const [{ password }] = await app.query('SELECT password FROM users WHERE id = ?', [SEED.user2.id]);

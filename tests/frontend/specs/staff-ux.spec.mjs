@@ -282,9 +282,9 @@ test.describe("instructor panel", () => {
     await expect(bar).toHaveText("Sačuvaj promjene (1)");
     // Back up to the first days: the grid's end (and the bar's own place) is below the screen.
     await page.locator("#availability-title").evaluate((el) => el.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(100);
+    // The page scrolls smoothly; the bar reaches the bottom of the screen once the grid's end has left it.
+    await expect.poll(async () => { const b = await bar.boundingBox(); return Math.round(b.y + b.height); }).toBe(480 - 12);
     const box = await bar.boundingBox();
-    expect(Math.round(box.y + box.height)).toBe(480 - 12);
     expect(box.height).toBeGreaterThanOrEqual(44);
     await bar.click();
     await expect(page.locator(".toast-success")).toContainText("Dostupnost je sačuvana");
