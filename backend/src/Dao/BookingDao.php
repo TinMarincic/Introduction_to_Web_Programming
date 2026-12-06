@@ -11,15 +11,69 @@ final class BookingDao extends BaseDao
                                          NULLIF(TRIM(CONCAT_WS(' ', c.name, c.surname)), ''))";
     private const CLIENT_PHONE = "COALESCE(NULLIF(b.participant_phone, ''), c.phone)";
 
-    public function hasConflict(int $instructorId, string $date, string $startTime, int $hours): bool
+    /** $lock = locking read (latest committed data, see BaseDao::transaction). */
+    public function hasConflict(int $instructorId, string $date, string $startTime, int $hours, bool $lock = false): bool
     {
         return $this->scalar(
-            "SELECT 1 FROM bookings
+            "SELECT id FROM bookings
              WHERE instructor_id = :iid AND date = :date AND status <> 'cancelled'
                AND TIME_TO_SEC(start_time) < TIME_TO_SEC(:start1) + :dur1 * 3600
                AND TIME_TO_SEC(start_time) + num_of_hours * 3600 > TIME_TO_SEC(:start2)
-             LIMIT 1",
+             LIMIT 1" . ($lock ? ' FOR UPDATE' : ''),
             ['iid' => $instructorId, 'date' => $date, 'start1' => $startTime, 'dur1' => $hours, 'start2' => $startTime]
+        ) !== null;
+    }
+
+    /**
+     * Counts with a locking read of the matching rows. (Rows are fetched and
+     * counted in PHP rather than with COUNT(*) ... FOR UPDATE, which is the
+     * most portable locking form for MySQL and TiDB.)
+     */
+    private function lockedCount(string $sql, array $params): int
+    {
+        return count($this->all($sql . ' FOR UPDATE', $params));
+    }
+
+    /** Active (not cancelled) private lessons from today on, booked by the user. */
+    public function countActiveFutureForUser(int $userId, string $today): int
+    {
+        return $this->lockedCount(
+            "SELECT id FROM bookings WHERE user_id = :uid AND session_type = 'Private_instruction'
+               AND date >= :today AND status <> 'cancelled'",
+            ['uid' => $userId, 'today' => $today]
+        );
+    }
+
+    public function countSkiSchoolForUserWeek(int $userId, int $weekId): int
+    {
+        return $this->lockedCount(
+            "SELECT id FROM bookings WHERE user_id = :uid AND session_type = 'Ski_school'
+               AND ski_school_week_id = :w AND status <> 'cancelled'",
+            ['uid' => $userId, 'w' => $weekId]
+        );
+    }
+
+    public function countSkiSchoolForWeekLocked(int $weekId): int
+    {
+        return $this->lockedCount(
+            "SELECT id FROM bookings WHERE session_type = 'Ski_school' AND ski_school_week_id = :w AND status <> 'cancelled'",
+            ['w' => $weekId]
+        );
+    }
+
+    /**
+     * Review eligibility: a lesson that already happened (private lesson on
+     * or before today, or a ski-school week that has started).
+     */
+    public function userHasPastBooking(int $userId, string $today): bool
+    {
+        return $this->scalar(
+            "SELECT 1 FROM bookings b LEFT JOIN ski_school_weeks w ON w.id = b.ski_school_week_id
+             WHERE b.user_id = :uid AND b.status <> 'cancelled'
+               AND ( (b.session_type = 'Private_instruction' AND b.date <= :t1)
+                  OR (b.session_type = 'Ski_school' AND w.start_date <= :t2) )
+             LIMIT 1",
+            ['uid' => $userId, 't1' => $today, 't2' => $today]
         ) !== null;
     }
 
@@ -91,10 +145,6 @@ final class BookingDao extends BaseDao
         );
     }
 
-    public function userHasBooking(int $userId): bool
-    {
-        return $this->scalar("SELECT 1 FROM bookings WHERE user_id = :uid AND status <> 'cancelled' LIMIT 1", ['uid' => $userId]) !== null;
-    }
 
     /** @return list<array<string, mixed>> */
     public function listForUser(int $userId, string $today): array
@@ -171,14 +221,6 @@ final class BookingDao extends BaseDao
         );
     }
 
-    public function countSkiSchoolForWeek(int $weekId): int
-    {
-        return (int) $this->scalar(
-            "SELECT COUNT(*) FROM bookings WHERE session_type = 'Ski_school' AND ski_school_week_id = :w AND status <> 'cancelled'",
-            ['w' => $weekId]
-        );
-    }
-
     /** Bookings by real users in a date range (to cancel). @return list<array<string, mixed>> */
     public function findInRange(string $start, string $end): array
     {
@@ -199,18 +241,18 @@ final class BookingDao extends BaseDao
         return $this->exec('DELETE FROM bookings WHERE date BETWEEN :start AND :end', ['start' => $start, 'end' => $end]);
     }
 
-    public function instructorHasBookingsOn(int $instructorId, string $date): bool
+    public function instructorHasBookingsOn(int $instructorId, string $date, bool $lock = false): bool
     {
         return $this->scalar(
-            "SELECT 1 FROM bookings WHERE instructor_id = :iid AND date = :date AND status <> 'cancelled' LIMIT 1",
+            "SELECT id FROM bookings WHERE instructor_id = :iid AND date = :date AND status <> 'cancelled' LIMIT 1" . ($lock ? ' FOR UPDATE' : ''),
             ['iid' => $instructorId, 'date' => $date]
         ) !== null;
     }
 
-    public function instructorHasFutureBookings(int $instructorId, string $today): bool
+    public function instructorHasFutureBookings(int $instructorId, string $today, bool $lock = false): bool
     {
         return $this->scalar(
-            "SELECT 1 FROM bookings WHERE instructor_id = :iid AND date >= :today AND status <> 'cancelled' LIMIT 1",
+            "SELECT id FROM bookings WHERE instructor_id = :iid AND date >= :today AND status <> 'cancelled' LIMIT 1" . ($lock ? ' FOR UPDATE' : ''),
             ['iid' => $instructorId, 'today' => $today]
         ) !== null;
     }

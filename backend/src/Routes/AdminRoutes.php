@@ -282,10 +282,15 @@ final class AdminRoutes
                 throw ApiException::notFound('Instruktor nije pronađen.');
             }
             $today = Clock::today();
-            if ((new BookingDao())->instructorHasFutureBookings($instructorId, $today)) {
-                throw ApiException::conflict('Instruktor ima buduće rezervacije. Otkažite ih prije brisanja.', 'has_future_bookings');
-            }
+            // Same instructor-row lock as booking creation: no booking can be
+            // committed between the check and the deletion.
             $users->transaction(static function () use ($users, $instructorId, $today): void {
+                if (!$users->lockInstructor($instructorId)) {
+                    throw ApiException::notFound('Instruktor nije pronađen.');
+                }
+                if ((new BookingDao())->instructorHasFutureBookings($instructorId, $today, true)) {
+                    throw ApiException::conflict('Instruktor ima buduće rezervacije. Otkažite ih prije brisanja.', 'has_future_bookings');
+                }
                 if ($users->hasAnyReferences($instructorId)) {
                     $users->softDelete($instructorId, $today);
                 } else {

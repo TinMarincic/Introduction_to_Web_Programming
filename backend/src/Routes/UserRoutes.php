@@ -65,7 +65,7 @@ final class UserRoutes
         Flight::route('GET /me/can-review', static function (): void {
             $u = Auth::require();
             Response::noStore();
-            Response::json(['can_review' => $u->role === Roles::USER && (new BookingDao())->userHasBooking($u->id)]);
+            Response::json(['can_review' => $u->role === Roles::USER && (new BookingDao())->userHasPastBooking($u->id, Clock::today())]);
         });
 
         Flight::route('POST /bookings', static function (): void {
@@ -92,8 +92,10 @@ final class UserRoutes
             $grade = (int) Validator::int($data, 'grade', 'Ocjena', 1, 5);
             $note = Validator::string($data, 'note', 'Komentar', 1, 500, false);
             RateLimiter::hit('review:user', (string) $u->id, 5, 86400);
-            if (!(new BookingDao())->userHasBooking($u->id)) {
-                throw ApiException::forbidden('Recenziju mogu ostaviti samo korisnici koji su imali rezervaciju.');
+            // Only after a lesson that actually took place (a future booking
+            // could be made, reviewed and cancelled again).
+            if (!(new BookingDao())->userHasPastBooking($u->id, Clock::today())) {
+                throw ApiException::forbidden('Recenziju mogu ostaviti korisnici nakon održanog časa ili ski škole.');
             }
             $id = (new ReviewDao())->create($u->id, $grade, $note);
             Response::json(['id' => $id, 'message' => 'Hvala na recenziji!'], 201);

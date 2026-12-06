@@ -163,6 +163,22 @@ final class UserDao extends BaseDao
         ) !== null;
     }
 
+    /** Locks the user's row (per-user booking limits). */
+    public function lockUser(int $id): void
+    {
+        $this->scalar('SELECT id FROM users WHERE id = :id FOR UPDATE', ['id' => $id]);
+    }
+
+    /**
+     * Locks every instructor row, in id order (same order as single-row
+     * locks, so no deadlock): used by admin range cancellation so it cannot
+     * interleave with a booking being created.
+     */
+    public function lockAllInstructors(): void
+    {
+        $this->all("SELECT id FROM users WHERE role = 'instructor' ORDER BY id FOR UPDATE");
+    }
+
     /** @param array<string, mixed> $fields already validated, keys from code */
     public function updateInstructor(int $id, array $fields): void
     {

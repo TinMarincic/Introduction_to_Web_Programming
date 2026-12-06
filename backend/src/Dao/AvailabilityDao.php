@@ -16,9 +16,9 @@ final class AvailabilityDao extends BaseDao
     }
 
     /** @return array<string, mixed>|null */
-    public function find(int $id): ?array
+    public function find(int $id, bool $lock = false): ?array
     {
-        return $this->one('SELECT id, instructor_id, date, status FROM availabilitycalendar WHERE id = :id', ['id' => $id]);
+        return $this->one('SELECT id, instructor_id, date, status FROM availabilitycalendar WHERE id = :id' . ($lock ? ' FOR UPDATE' : ''), ['id' => $id]);
     }
 
     public function existsFor(int $instructorId, string $date, ?int $exceptId = null): bool
@@ -47,10 +47,10 @@ final class AvailabilityDao extends BaseDao
         $this->exec('DELETE FROM availabilitycalendar WHERE id = :id', ['id' => $id]);
     }
 
-    public function isActive(int $instructorId, string $date): bool
+    public function isActive(int $instructorId, string $date, bool $lock = false): bool
     {
         return $this->scalar(
-            "SELECT 1 FROM availabilitycalendar WHERE instructor_id = :iid AND date = :date AND status = 'active' LIMIT 1",
+            "SELECT id FROM availabilitycalendar WHERE instructor_id = :iid AND date = :date AND status = 'active' LIMIT 1" . ($lock ? ' FOR UPDATE' : ''),
             ['iid' => $instructorId, 'date' => $date]
         ) !== null;
     }

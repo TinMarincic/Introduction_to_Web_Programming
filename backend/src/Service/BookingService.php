@@ -26,6 +26,9 @@ final class BookingService
     public const MAX_HOURS = 6;
     public const MAX_DAYS_AHEAD = 365;
     public const SKI_LEVELS = ['početnik', 'napredni'];
+    /** Anti-hoarding caps for non-admin accounts. */
+    public const MAX_ACTIVE_PRIVATE_PER_USER = 6;
+    public const MAX_SKI_SCHOOL_PER_USER_WEEK = 6;
 
     private BookingDao $bookings;
 
@@ -61,8 +64,10 @@ final class BookingService
         }
         $this->assertBookableDate($date, $startHour);
 
+        // Only private-lesson services. valid_from/valid_to are not enforced:
+        // the admin UI cannot edit them.
         $service = (new ServiceDao())->find($serviceId);
-        if ($service === null || $service['category'] === 'ski_school') {
+        if ($service === null || $service['category'] !== 'private_instruction') {
             throw ApiException::badRequest('Odabrana usluga nije dostupna za privatne časove.', 'invalid_service');
         }
 
@@ -70,19 +75,33 @@ final class BookingService
         $availability = new AvailabilityDao();
         $blocked = new BlockedDateDao();
 
-        $bookingId = $this->bookings->transaction(function () use ($users, $availability, $blocked, $instructorId, $date, $start, $hours, $user, $serviceId, $participant): int {
-            // Serialises concurrent bookings for the same instructor.
+        $today = Clock::today();
+        $bookingId = $this->bookings->transaction(function () use ($users, $availability, $blocked, $instructorId, $date, $start, $hours, $user, $serviceId, $participant, $today): int {
+            // Lock order everywhere: instructor row, then the user row.
+            // The instructor lock serialises bookings, availability changes,
+            // instructor deletion and range cancellation for that instructor.
             if (!$users->lockInstructor($instructorId)) {
                 throw ApiException::badRequest('Odabrani instruktor ne postoji.', 'invalid_instructor');
             }
-            if ($blocked->isBlocked($date)) {
+            // Locking reads: always the latest committed data (TiDB snapshot
+            // semantics, see BaseDao::transaction).
+            if ($blocked->isBlocked($date, true)) {
                 throw ApiException::conflict('Na odabrani datum nije moguće rezervisati termin.', 'date_blocked');
             }
-            if (!$availability->isActive($instructorId, $date)) {
+            if (!$availability->isActive($instructorId, $date, true)) {
                 throw ApiException::conflict('Odabrani instruktor nije dostupan na ovaj datum.', 'instructor_unavailable');
             }
-            if ($this->bookings->hasConflict($instructorId, $date, $start, $hours)) {
+            if ($this->bookings->hasConflict($instructorId, $date, $start, $hours, true)) {
                 throw ApiException::conflict('Instruktor je već zauzet u ovom terminu.', 'slot_taken');
+            }
+            if (!$user->isAdmin()) {
+                $users->lockUser($user->id);
+                if ($this->bookings->countActiveFutureForUser($user->id, $today) >= self::MAX_ACTIVE_PRIVATE_PER_USER) {
+                    throw ApiException::conflict(
+                        'Možete imati najviše ' . self::MAX_ACTIVE_PRIVATE_PER_USER . ' aktivnih rezervacija. Za više termina nas kontaktirajte.',
+                        'too_many_bookings'
+                    );
+                }
             }
             return $this->bookings->createPrivate([
                 'user_id' => $user->id,
@@ -138,13 +157,25 @@ final class BookingService
         }
 
         $weeks = new SkiSchoolWeekDao();
-        return $this->bookings->transaction(function () use ($weeks, $weekId, $today, $user, $serviceId, $first, $last, $phone, $dob, $level, $address, $veg, $allergies): int {
+        $users = new UserDao();
+        return $this->bookings->transaction(function () use ($weeks, $users, $weekId, $today, $user, $serviceId, $first, $last, $phone, $dob, $level, $address, $veg, $allergies): int {
+            // The week row lock serialises sign-ups; the counts are locking
+            // reads (latest committed data on TiDB, see BaseDao::transaction).
             $week = $weeks->find($weekId, true);
             if ($week === null || (int) $week['is_active'] !== 1 || $week['end_date'] < $today) {
                 throw ApiException::badRequest('Odabrana sedmica nije dostupna.', 'invalid_week');
             }
-            if ($this->bookings->countSkiSchoolForWeek($weekId) >= (int) $week['capacity']) {
+            if ($this->bookings->countSkiSchoolForWeekLocked($weekId) >= (int) $week['capacity']) {
                 throw ApiException::conflict('Nema više slobodnih mjesta za odabranu sedmicu.', 'week_full');
+            }
+            if (!$user->isAdmin()) {
+                $users->lockUser($user->id);
+                if ($this->bookings->countSkiSchoolForUserWeek($user->id, $weekId) >= self::MAX_SKI_SCHOOL_PER_USER_WEEK) {
+                    throw ApiException::conflict(
+                        'Za jednu sedmicu možete prijaviti najviše ' . self::MAX_SKI_SCHOOL_PER_USER_WEEK . ' učesnika. Za više nas kontaktirajte.',
+                        'too_many_signups'
+                    );
+                }
             }
             return $this->bookings->createSkiSchool([
                 'user_id' => $user->id,
@@ -192,29 +223,35 @@ final class BookingService
             ? 'Ski škola – ' . trim((string) $booking['first_name'] . ' ' . (string) $booking['last_name'])
             : 'Privatni čas – ' . (string) ($booking['instructor_name'] ?? '');
 
-        if ($user->isAdmin() && !$isOwner) {
-            if ($booking['client_role'] !== 'admin' && !empty($booking['client_email'])) {
+        // The instructor always hears about a cancelled private lesson,
+        // whoever cancels it.
+        if ($booking['session_type'] === 'Private_instruction' && !empty($booking['instructor_email'])) {
+            Emails::instructorCancellation(
+                (string) $booking['instructor_email'],
+                (string) $booking['instructor_name'],
+                (string) ($booking['client_name'] ?? ''),
+                (string) $booking['date'],
+                substr((string) $booking['start_time'], 0, 5)
+            );
+        }
+        if ($user->isAdmin()) {
+            // The customer is told, unless this was the admin's own phone
+            // booking (the participant has no account email).
+            if (!$isOwner && $booking['client_role'] !== 'admin' && !empty($booking['client_email'])) {
                 Emails::userCancellation((string) $booking['client_email'], (string) ($booking['client_name'] ?? ''), $when);
             }
             return;
         }
-        if (!$user->isAdmin()) {
-            if ($booking['session_type'] === 'Private_instruction' && !empty($booking['instructor_email'])) {
-                Emails::instructorCancellation(
-                    (string) $booking['instructor_email'],
-                    (string) $booking['instructor_name'],
-                    (string) ($booking['client_name'] ?? ''),
-                    (string) $booking['date'],
-                    substr((string) $booking['start_time'], 0, 5)
-                );
-            }
-            Emails::adminCancellationAlert($user->fullName(), $user->username, $what, $when);
-        }
+        Emails::adminCancellationAlert($user->fullName(), $user->username, $what, $when);
     }
 
     /** @return array{cancelled:int} */
     public function cancelRange(string $start, string $end): array
     {
+        if ($start < Clock::today()) {
+            // Past lessons are history: never deleted, never "cancelled" by email.
+            throw ApiException::badRequest('Nije moguće otkazati prošle datume. Početni datum mora biti danas ili kasnije.', 'date_in_past');
+        }
         if ($start > $end) {
             throw ApiException::badRequest('Početni datum mora biti prije krajnjeg.', 'validation');
         }
@@ -224,6 +261,8 @@ final class BookingService
         }
 
         $affected = $this->bookings->transaction(function () use ($start, $end): array {
+            // Serialise with bookings being created right now (same lock).
+            (new UserDao())->lockAllInstructors();
             $rows = $this->bookings->findInRange($start, $end);
             $this->bookings->deleteInRange($start, $end);
             $blocked = new BlockedDateDao();

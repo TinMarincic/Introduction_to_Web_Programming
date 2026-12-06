@@ -129,17 +129,24 @@ test('users cannot cancel other users\' bookings (IDOR)', async () => {
 
 test('user cancellation emails the instructor and the admin; admin cancellation emails the user', async () => {
   const own = (await app.query('SELECT id FROM bookings WHERE user_id = ? AND date = ? LIMIT 1', [SEED.user1.id, D]))[0].id;
+  await app.settleMails(); // let earlier emails land first
   const before = app.mails().length;
   const r = await app.request('DELETE', `/bookings/${own}`, { token: user1 });
   assert.equal(r.status, 200);
-  const sent = app.mails().slice(before);
+  const sent = await app.mailsSince(before, 2);
   assert.ok(sent.some((m) => m.to === SEED.ana.username && /otkazao/.test(m.text)));
   assert.ok(sent.some((m) => m.to === 'admin-inbox@unisport.test'));
 
-  const other = (await app.query('SELECT id FROM bookings WHERE user_id = ? LIMIT 1', [SEED.user2.id]))[0].id;
+  // Admin cancels a user's lesson: the user AND the instructor are told.
+  const [otherRow] = await app.query(
+    "SELECT b.id, u.username instructor FROM bookings b JOIN users u ON u.id = b.instructor_id WHERE b.user_id = ? AND b.session_type = 'Private_instruction' LIMIT 1",
+    [SEED.user2.id]);
   const before2 = app.mails().length;
-  assert.equal((await app.request('DELETE', `/bookings/${other}`, { token: admin })).status, 200);
-  assert.ok(app.mails().slice(before2).some((m) => m.to === SEED.user2.username && /otkazana/.test(m.text)));
+  assert.equal((await app.request('DELETE', `/bookings/${otherRow.id}`, { token: admin })).status, 200);
+  const sent2 = await app.mailsSince(before2, 2);
+  assert.ok(sent2.some((m) => m.to === SEED.user2.username && /otkazana/.test(m.text)));
+  assert.ok(sent2.some((m) => m.to === otherRow.instructor), 'instructor emailed when the admin cancels');
+  assert.ok(!sent2.some((m) => m.to === 'admin-inbox@unisport.test'), 'no alert to the admin about their own action');
 });
 
 test('users cannot cancel bookings in the past', async () => {

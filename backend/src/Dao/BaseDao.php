@@ -60,7 +60,19 @@ abstract class BaseDao
     }
 
     /**
-     * Runs $fn inside a transaction (rolls back on any exception).
+     * Runs $fn inside a READ COMMITTED transaction (rolls back on any exception).
+     *
+     * Every transaction here is "lock a parent row, check, then write". Why
+     * READ COMMITTED: TiDB (production) takes its snapshot (start_ts) when the
+     * transaction BEGINs, so under REPEATABLE READ a plain SELECT issued after
+     * waiting for a row lock still reads data from before the other
+     * transaction committed, and a double booking would slip through. MySQL
+     * InnoDB only creates the read view at the first consistent read, which
+     * hides the problem in local tests. Under READ COMMITTED both databases
+     * read the latest committed data in every statement; the checks that
+     * matter are additionally locking reads (FOR UPDATE), which always read
+     * the latest version. RC also avoids InnoDB gap locks, so those locking
+     * reads cannot deadlock on gaps.
      *
      * @template T
      * @param callable(): T $fn
@@ -71,6 +83,8 @@ abstract class BaseDao
         if ($this->pdo->inTransaction()) {
             return $fn();
         }
+        // Applies to the next transaction only (MySQL and TiDB).
+        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
         $this->pdo->beginTransaction();
         try {
             $result = $fn();
@@ -97,7 +111,7 @@ abstract class BaseDao
         $parts = [];
         $params = [];
         foreach ($fields as $column => $value) {
-            if (!in_array($column, $allowed, true) || !preg_match('/^[a-z_]+$/', $column)) {
+            if (!in_array($column, $allowed, true) || !preg_match('/^[a-z_]+\z/', $column)) {
                 throw new \LogicException("Column {$column} is not allowed");
             }
             $parts[] = "`{$column}` = :set_{$column}";

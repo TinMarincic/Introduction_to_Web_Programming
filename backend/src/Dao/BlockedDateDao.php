@@ -6,9 +6,9 @@ namespace UniSport\Dao;
 
 final class BlockedDateDao extends BaseDao
 {
-    public function isBlocked(string $date): bool
+    public function isBlocked(string $date, bool $lock = false): bool
     {
-        return $this->scalar('SELECT 1 FROM blocked_dates WHERE date = :d', ['d' => $date]) !== null;
+        return $this->scalar('SELECT date FROM blocked_dates WHERE date = :d' . ($lock ? ' FOR UPDATE' : ''), ['d' => $date]) !== null;
     }
 
     public function block(string $date, ?string $reason): void
