@@ -146,7 +146,8 @@
     lightbox = window.GLightbox({
       elements: usable.map(function (it) {
         return it.type === "video"
-          ? { content: videoElement(it.safeUrl, it.safePoster), width: "960px", height: "auto" }
+          // No fixed width: the box takes the clip's own shape (the gallery clips are portrait).
+          ? { content: videoElement(it.safeUrl, it.safePoster), width: "auto", height: "auto" }
           : { href: it.safeUrl, type: "image" };
       }),
       touchNavigation: true,
