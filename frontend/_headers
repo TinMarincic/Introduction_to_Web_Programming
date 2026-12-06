@@ -5,13 +5,16 @@
 #   https://media.skiunisport.com custom domain of the public Cloudflare R2 bucket that serves uploaded
 #                                 gallery and instructor photos (must match S3_PUBLIC_BASE_URL in the backend).
 #   https://www.google.com        embedded Google Maps on the contact page
-# 'unsafe-inline' is allowed for styles only (Bootstrap, flatpickr and intl-tel-input set inline styles).
+# Styles: only the site's own stylesheets (style-src 'self'); no <style> blocks. Inline style *attributes*
+# stay allowed (style-src-attr) because GLightbox resets a pinch-zoomed photo with setAttribute("style", ""),
+# which a strict policy blocks (tests/frontend/specs/csp.spec.mjs shows it). The other libraries set styles
+# through element.style, which CSP does not restrict.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://media.skiunisport.com; media-src 'self' https://media.skiunisport.com; font-src 'self'; connect-src 'self' https://api.skiunisport.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://media.skiunisport.com; media-src 'self' https://media.skiunisport.com; font-src 'self'; connect-src 'self' https://api.skiunisport.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   X-Frame-Options: DENY
   Cross-Origin-Opener-Policy: same-origin
 
@@ -20,3 +23,7 @@
 
 /vendor/*
   Cache-Control: public, max-age=604800
+
+# Preview deployments (https://<hash>.<project>.pages.dev) must not be indexed.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex

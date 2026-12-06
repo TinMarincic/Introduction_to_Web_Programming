@@ -1,6 +1,8 @@
 /*
  * Minimal hash router for the single-page site.
- * Each <section id="view-NAME" data-template="tpl/NAME.html"> in main#spapp is the view NAME.
+ * Each <section id="view-NAME" data-template="tpl/NAME"> in main#spapp is the view NAME
+ * (templates are requested without ".html": Cloudflare Pages serves tpl/NAME.html at that URL
+ * and would redirect the .html form).
  * Hash forms: #view, #view/key=value&k2=v2 and #view?key=value.
  * Router.define(view, { title, roles, onCreate(el), onReady(el, params), action(params) })
  *   onCreate runs once after the template is inserted (bind event handlers here),
@@ -17,6 +19,11 @@
   var loading = {};
   var started = false;
   var lastHandled = null;
+  var currentParams = {};
+  // Where to go after signing in: the last page visited before the sign-in pages,
+  // or the page that required a sign-in.
+  var AUTH_VIEWS = { sign_in: true, register: true, forgot_password: true, reset_password: true };
+  var returnTarget = null;
 
   function has(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
 
@@ -96,7 +103,10 @@
     if (def.roles && def.roles.length) {
       var role = window.Session ? Session.role() : null;
       if (def.roles.indexOf(role) === -1) {
-        if (!role) UI.toast.info("Prijavite se da biste nastavili.");
+        if (!role) {
+          UI.toast.info("Prijavite se da biste nastavili.");
+          returnTarget = { view: view, params: params || {} };
+        }
         var fallback = role ? defaultView : "sign_in";
         setHash(fallback, true);
         return show(fallback, {}, isInitial);
@@ -104,6 +114,8 @@
     }
 
     currentView = view;
+    currentParams = params || {};
+    if (!has(AUTH_VIEWS, view)) returnTarget = { view: view, params: currentParams };
     document.querySelectorAll("main#spapp > section").forEach(function (s) {
       var active = s === section;
       s.classList.toggle("is-active", active);
@@ -129,6 +141,10 @@
       if (window.AOS) window.AOS.refreshHard();
     }).catch(function (err) {
       if (window.console) console.error(err);
+      // Start from scratch on retry: insert the template again and run onCreate again.
+      delete loading[section.id];
+      delete created[view];
+      $(section).off();
       section.innerHTML = '<div class="container py-5">' + UI.errorState("Stranicu nije moguće učitati.") + "</div>";
       $(section).one("click", "[data-action=retry]", function () { show(view, params); });
     });
@@ -174,6 +190,29 @@
     },
 
     current: function () { return currentView; },
+
+    /* { view, params } of the page being shown (used to come back after signing in). */
+    currentTarget: function () {
+      return currentView && !has(AUTH_VIEWS, currentView) ? { view: currentView, params: currentParams } : returnTarget;
+    },
+
+    /* True if a visitor with this role may open the view. */
+    allows: function (view, role) {
+      var def = routes[view];
+      if (!def || !sectionFor(view)) return false;
+      return !(def.roles && def.roles.length && def.roles.indexOf(role) === -1);
+    },
+
+    setReturnTarget: function (target) {
+      if (target && typeof target.view === "string") returnTarget = { view: target.view, params: target.params || {} };
+    },
+
+    /* The page to return to after signing in, once. */
+    takeReturnTarget: function () {
+      var t = returnTarget;
+      returnTarget = null;
+      return t;
+    },
 
     parseHash: parseHash
   };
