@@ -16,12 +16,22 @@ for (const view of PUBLIC) {
   });
 }
 
-test("panels load for their roles without console errors", async ({ page }) => {
+test("admin panel loads for an admin without console errors", async ({ page }) => {
   const errors = watchErrors(page);
   await installMockApi(page);
   await loginAs(page, "admin");
   await gotoView(page, "admin_panel");
   await expect(page.locator("#private-bookings table")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("instructor panel loads for an instructor without console errors", async ({ page }) => {
+  const errors = watchErrors(page);
+  await installMockApi(page);
+  await loginAs(page, "instructor");
+  await gotoView(page, "instructor_panel");
+  await expect(page.locator("#instructor-bookings table")).toBeVisible();
+  await expect(page.locator(".day-toggle")).toHaveCount(14);
   expect(errors).toEqual([]);
 });
 
