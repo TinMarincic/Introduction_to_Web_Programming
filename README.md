@@ -41,9 +41,3 @@ php bin/migrate.php && php -S 127.0.0.1:8000 tests/router.php
 cd tests/frontend && npm install && node server.mjs 5173  # http://127.0.0.1:5173
 ```
 
-## Security notes
-
-- Secrets live only in environment variables (`backend/.env` locally, Render settings in production). Never commit
-  `.env` files or database dumps; `.gitignore` blocks the usual names.
-- The old history of this repository contains Gmail app passwords and a local database password from before
-  December 2026. They have been revoked; do not reuse them.
