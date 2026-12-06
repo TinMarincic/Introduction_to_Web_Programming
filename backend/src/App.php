@@ -52,7 +52,10 @@ final class App
             }
             if (Config::isProduction()) {
                 $problems = Config::productionProblems();
-                if ($problems !== [] && ($_SERVER['REQUEST_URI'] ?? '') !== '/health') {
+                // /health (liveness) and /health/ready (which reports the
+                // problem itself) still answer, so the logs can be read.
+                $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+                if ($problems !== [] && !in_array($path, ['/health', '/health/ready'], true)) {
                     error_log('[unisport] configuration problems: ' . implode('; ', $problems));
                     throw new ApiException(503, 'Servis trenutno nije dostupan.', 'misconfigured');
                 }

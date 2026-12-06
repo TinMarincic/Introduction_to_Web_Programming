@@ -17,7 +17,7 @@ src/                 application code (namespace UniSport\)
   Mail/              Brevo API / SMTP / log mailers and all email texts
   Storage/           S3 client (SigV4), local storage, upload checks
 bin/migrate.php      applies database migrations
-bin/daily-report.php sends today's lesson report (CLI)
+bin/daily-report.php sends the daily report (CLI, once per date; --force resends)
 database/            migrations, generated schema.sql, fake dev seed
 docker/              Apache, PHP and entrypoint config for the image
 tests/               API, migration and config tests (Node) + PHP unit tests
@@ -58,7 +58,15 @@ random ports. Settings: `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`
 (needs CREATE/DROP on `unisport_t_%`), `TEST_DB_PASSWORD`, `TEST_PHP`.
 Set `KEEP_TEST_DB=1` to keep the databases for inspection.
 
-The local tests run on MySQL. To check the booking locks on the deployed
+The local tests run on MySQL. They also run against a throwaway local TiDB
+(`docker run -d --name unisport-test-tidb -p 127.0.0.1:4001:4000 pingcap/tidb`,
+then `TEST_DB_PORT=4001 TEST_DB_USER=root TEST_DB_PASSWORD= npm test`). Four
+tests fail there for reasons of the test setup, not the app: TiDB reports
+`int(11)` where `schema.sql` has `int`, the dev seed's `CURDATE()` uses the
+container's UTC date (between midnight and 01:00/02:00 Sarajevo time), and the
+`ALLOW_INSECURE_CONFIG` test needs a non-empty DB password.
+
+To check the booking locks on the deployed
 stack (Render + TiDB), run `tests/staging/concurrency-check.mjs` against a
 staging API with two test accounts (instructions at the top of the file). It
 fires parallel identical bookings and ski-school sign-ups and reports how many
@@ -104,8 +112,9 @@ With `APP_ENV=production` the API answers 503 (and logs why) when:
   certificate verification (`DB_SSL=1`, `DB_SSL_VERIFY=1`), unless
   `ALLOW_INSECURE_CONFIG=1` (off by default; only for a short smoke test).
 
-`/health` still answers 200 so the logs can be read. There are no built-in
-fallback secrets. Production responses carry
+`/health` still answers 200 so the logs can be read; `/health/ready` answers 503
+(`{"status":"not_ready","config":false,...}`) so a misconfigured deploy never
+goes live. There are no built-in fallback secrets. Production responses carry
 `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
 
 Emails are queued during a request and sent after the response has been
@@ -135,7 +144,10 @@ adjust the two settings.
 2. Environment: set the variables from `.env.example` with production values:
    `APP_ENV=production`, `TRUSTED_PROXY_HOPS=1`, `DB_SSL=1`,
    `MAIL_DRIVER=brevo`, `STORAGE_DRIVER=s3`, plus all secrets.
-3. Health check path: `/health`.
+3. Health check path: `/health/ready` (503 while the production configuration
+   is incomplete or the database is unreachable, so Render keeps the previous
+   deploy). `/health` stays a plain liveness check without a database call,
+   used by the keep-alive job.
 4. Migrations run automatically when the container starts
    (`RUN_MIGRATIONS=1`, the default). They are a no-op once the schema is
    current; if one fails the new deploy doesn't start and Render keeps the
@@ -143,7 +155,10 @@ adjust the two settings.
 5. Custom domain `api.skiunisport.com` → CNAME to the Render hostname.
 6. cron-job.org:
    - every day at 07:00 Europe/Sarajevo: `POST /cron/daily-report` with
-     header `X-Cron-Secret: <CRON_SECRET>`;
+     header `X-Cron-Secret: <CRON_SECRET>`. Turn on cron-job.org's failure
+     notifications: the call answers 502 when the report email could not be
+     sent (a retry then sends it), and 200 `already_sent` when it already
+     went out that day;
    - every 10 minutes: `GET /health` (keeps the free instance awake; it
      sleeps after 15 idle minutes and takes about a minute to wake).
 
@@ -155,6 +170,40 @@ Notes:
 - Composer packages are locked in `composer.lock`; run `composer audit`
   regularly where packagist is reachable.
 
+## Booking rules, limits and the daily cron
+
+- **Cancelling** keeps the booking row: `status = 'cancelled'`, `cancelled_at`,
+  `cancelled_by` (account id). Every list, count and check ignores cancelled
+  rows. A customer can cancel a private lesson only before its start time and
+  a ski-school sign-up only before the week's first day (`409 booking_started`
+  afterwards); the admin can always cancel. Two simultaneous cancels change
+  the row once, and only that request sends the emails.
+- **Reviews** need a booking that is not cancelled and has started (lesson
+  date and start time reached, or the ski-school week begun). Since customers
+  cannot cancel a started booking, a review always belongs to someone who was
+  booked when the lesson took place.
+- **Duplicate sign-ups:** the same account signing up the same child (first
+  name, last name, date of birth; case-insensitive) for the same week gets
+  `409 already_signed_up`.
+- **Limits** (all numbers in `docs/deployment.md`, "Limits"): failed logins
+  per email and IP plus a per-email backstop, registrations per IP per hour and
+  day, new bookings and cancellations per account and day, active ski-school
+  sign-ups per account. Over a limit the API answers `429 rate_limited` with
+  `Retry-After`; caps on what one account may hold answer `409`
+  (`too_many_bookings`, `too_many_signups`). Admins are exempt from the
+  booking caps.
+- **Daily cron** (`POST /cron/daily-report`): first housekeeping (deletes
+  never-verified customer accounts whose verification link expired, which
+  frees their email and phone; clears expired reset tokens; deletes old
+  `rate_limits` rows), then the report: once per date (`report_runs`), also on
+  days without lessons ("Danas nema privatnih časova."), with a section for
+  the ski-school weeks running or starting within 7 days. 502 when the email
+  fails. The response holds only counts.
+- **Request bodies:** Apache refuses bodies over 1 MB (413) before PHP runs,
+  except `POST /gallery`, `POST /instructors` and
+  `POST /instructors/{id}/image` (52 MB). Photos over 24 MP are refused; the
+  frontend uploads gallery files one per request.
+
 ## API overview
 
 All responses are JSON. Errors look like `{"error": "<message>", "code": "<code>"}`.
@@ -162,7 +211,7 @@ Authenticated calls send `Authorization: Bearer <token>` from `POST /auth/login`
 
 | Who | Endpoints |
 |---|---|
-| Public | `GET /health`, `/health/db`, `/instructors`, `/instructors/available?date=`, `/availability/days?from=&to=`, `/instructors/{id}/busy?date=`, `/api/services`, `/reviews`, `/gallery`, `/ski-school/weeks`; `POST /auth/register`, `/auth/login`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/forgot-password`, `/auth/reset-password` |
+| Public | `GET /health`, `/health/ready`, `/health/db`, `/instructors`, `/instructors/available?date=`, `/availability/days?from=&to=`, `/instructors/{id}/busy?date=`, `/api/services`, `/reviews`, `/gallery`, `/ski-school/weeks`; `POST /auth/register`, `/auth/login`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/forgot-password`, `/auth/reset-password` |
 | Signed in | `GET /me`, `/me/bookings`, `/me/can-review`; `POST /bookings`, `/bookings/ski-school`, `/reviews` (users), `/contact`; `DELETE /bookings/{id}` (own) |
 | Instructor | `GET /me/instructor/summary`, `/me/instructor/bookings`, `/me/availability`; `POST /availability`; `PUT`/`DELETE /availability/{id}` (own) |
 | Admin | `GET /admin/diagnostics/request`, `/admin/bookings/private`, `/admin/bookings/ski-school`, `/admin/blocked-dates`, `/admin/ski-school/weeks`, `/admin/instructors`; `DELETE /admin/bookings/range`, `/admin/blocked-dates/{date}`; weeks, services (`/api/services`), instructors (`/instructors`, `/instructors/{id}/image`), gallery and review management |

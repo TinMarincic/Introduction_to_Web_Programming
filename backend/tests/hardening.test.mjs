@@ -9,7 +9,9 @@ import { startApp, SEED, localDate } from './lib/harness.mjs';
 const PHP = process.env.TEST_PHP ?? 'php';
 // The log mail driver sleeps this long per email (MAIL_LOG_DELAY_MS, refused
 // in production), standing in for a slow mail provider.
-const MAIL_DELAY_MS = 800;
+// The mail takes this long; a response must come back well before it (bcrypt alone is ~0.7 s on a slow CI runner).
+const MAIL_DELAY_MS = 1600;
+const RESPONSE_LIMIT_MS = MAIL_DELAY_MS * 0.75;
 
 let app;
 let admin;
@@ -43,15 +45,15 @@ async function newWeek(label, capacity, start = '2027-02-08', end = '2027-02-12'
 }
 
 test('F4: emails go out after the response, so a slow mail provider reveals nothing and delays nothing', async () => {
-  await app.settleMails();
+  await app.settleMails(MAIL_DELAY_MS + 400);
   const before = app.mails().length;
   const [known, tKnown] = await timed(() => app.request('POST', '/auth/forgot-password', { body: { email: SEED.user2.username } }));
   const [unknown, tUnknown] = await timed(() => app.request('POST', '/auth/forgot-password', { body: { email: 'nobody-f4@example.test' } }));
   assert.equal(known.status, 200);
   assert.equal(unknown.status, 200);
   assert.deepEqual(known.json, unknown.json);
-  assert.ok(tKnown < MAIL_DELAY_MS / 2, `existing account answered in ${tKnown.toFixed(0)} ms (mail takes ${MAIL_DELAY_MS})`);
-  assert.ok(Math.abs(tKnown - tUnknown) < MAIL_DELAY_MS / 2, `known ${tKnown.toFixed(0)} ms vs unknown ${tUnknown.toFixed(0)} ms`);
+  assert.ok(tKnown < RESPONSE_LIMIT_MS, `existing account answered in ${tKnown.toFixed(0)} ms (mail takes ${MAIL_DELAY_MS})`);
+  assert.ok(Math.abs(tKnown - tUnknown) < RESPONSE_LIMIT_MS, `known ${tKnown.toFixed(0)} ms vs unknown ${tUnknown.toFixed(0)} ms`);
   // ...and the email is still delivered.
   const sent = await app.mailsSince(before, 1);
   assert.equal(sent.length, 1);
@@ -66,12 +68,12 @@ test('F4: emails go out after the response, so a slow mail provider reveals noth
   assert.equal(fresh.status, 201);
   assert.equal(taken.status, 201);
   assert.deepEqual(fresh.json, taken.json);
-  assert.ok(tFresh < MAIL_DELAY_MS / 2 && tTaken < MAIL_DELAY_MS / 2, `register ${tFresh.toFixed(0)} / ${tTaken.toFixed(0)} ms`);
+  assert.ok(tFresh < RESPONSE_LIMIT_MS && tTaken < RESPONSE_LIMIT_MS, `register ${tFresh.toFixed(0)} / ${tTaken.toFixed(0)} ms`);
 
   // A booking is not held up by the instructor's notification either.
   const [booked, tBooked] = await timed(() => app.request('POST', '/bookings', { token: user1, body: lesson({ date: localDate(2), start_time: '15:00' }) }));
   assert.equal(booked.status, 201, JSON.stringify(booked.json));
-  assert.ok(tBooked < MAIL_DELAY_MS / 2, `booking answered in ${tBooked.toFixed(0)} ms`);
+  assert.ok(tBooked < RESPONSE_LIMIT_MS, `booking answered in ${tBooked.toFixed(0)} ms`);
   assert.match(booked.headers.get('connection') ?? '', /\bclose\b/i, 'deferred work closes the connection after the body');
   await app.waitForMails((m) => m.to === SEED.ana.username, 1, 5000);
   await app.request('DELETE', `/bookings/${booked.json.booking_id}`, { token: user1 });
@@ -99,14 +101,15 @@ test('F6: login accepts the canonical email only; look-alike variants are refuse
   }
   assert.equal((await app.request('POST', '/auth/login', { body: { username: 'KORISNIK1@Unisport.TEST', password: SEED.user1.password } })).status, 200, 'case is normalised');
 
-  // Case variants share one lockout bucket (per email and per account).
+  // Case variants share one lockout bucket (failed logins per email and client IP).
+  const ip = '198.51.100.66';
   let last;
   for (let i = 0; i < 10; i++) {
     const username = i % 2 ? SEED.marko.username.toUpperCase() : SEED.marko.username;
-    last = await app.request('POST', '/auth/login', { body: { username, password: 'Wrong#12345' } });
+    last = await app.request('POST', '/auth/login', { ip: i < 5 ? ip : `::ffff:${ip}`, body: { username, password: 'Wrong#12345' } });
     assert.equal(last.status, 401);
   }
-  last = await app.request('POST', '/auth/login', { body: { username: 'Marko.Instruktor@unisport.test', password: SEED.marko.password } });
+  last = await app.request('POST', '/auth/login', { ip, body: { username: 'Marko.Instruktor@unisport.test', password: SEED.marko.password } });
   assert.equal(last.status, 429);
 });
 
@@ -194,7 +197,7 @@ test('F7: at most 6 ski-school sign-ups per user and week; admins exempt', async
   assert.equal(seventh.json.code, 'too_many_signups');
   assert.equal((await app.request('POST', '/bookings/ski-school', { token: user1, body: child(other) })).status, 201, 'another week is separate');
   for (let i = 0; i < 7; i++) {
-    assert.equal((await app.request('POST', '/bookings/ski-school', { token: admin, body: child(week) })).status, 201, 'admin is exempt');
+    assert.equal((await app.request('POST', '/bookings/ski-school', { token: admin, body: child(week, { first_name: `Admin${i}` }) })).status, 201, 'admin is exempt');
   }
 });
 

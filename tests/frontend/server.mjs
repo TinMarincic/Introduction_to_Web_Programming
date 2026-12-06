@@ -52,7 +52,17 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
   if (!fs.existsSync(file) && !path.extname(file) && fs.existsSync(file + ".html")) file += ".html";
-  if (!fs.existsSync(file)) { res.writeHead(404, { "Content-Type": "text/plain" }).end("not found"); return; }
+  if (!fs.existsSync(file)) {
+    // Like Cloudflare Pages with a top-level 404.html: every unknown path gets that page with status 404
+    // (no single-page fallback to index.html).
+    const notFound = path.join(root, "404.html");
+    if (fs.existsSync(notFound)) {
+      res.writeHead(404, { ...securityHeaders, "Content-Type": TYPES[".html"], "Cache-Control": "no-store" }).end(fs.readFileSync(notFound));
+    } else {
+      res.writeHead(404, { "Content-Type": "text/plain" }).end("not found");
+    }
+    return;
+  }
   const stat = fs.statSync(file);
   const type = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
   const headers = { ...securityHeaders, "Content-Type": type, "Cache-Control": "no-store" };

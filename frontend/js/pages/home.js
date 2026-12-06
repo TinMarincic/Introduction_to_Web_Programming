@@ -1,4 +1,4 @@
-/* Home: hero carousel and gallery (admin can upload/delete media stored in object storage). */
+/* Home: hero carousel, services and newest reviews, contact strip and gallery (admin can upload/delete media stored in object storage). */
 (function () {
   "use strict";
   var esc = Utils.esc;
@@ -83,11 +83,12 @@
    * Videos only load and play inside the lightbox, never in the grid.
    */
   function tileHtml(item, index, count, isAdmin) {
+    var isVideo = item.type === "video";
     var del = isAdmin && item.key
-      ? '<button type="button" class="btn btn-danger btn-sm gallery-delete" data-key="' + esc(item.key) + '" aria-label="Obriši stavku ' + (index + 1) + '">' +
+      ? '<button type="button" class="btn btn-light btn-sm gallery-delete" data-key="' + esc(item.key) + '" aria-label="' +
+        (isVideo ? "Obriši video " : "Obriši fotografiju ") + (index + 1) + '">' +
         '<i class="bi bi-trash" aria-hidden="true"></i></button>'
       : "";
-    var isVideo = item.type === "video";
     var still = isVideo ? item.safePoster : (item.safeThumb || item.safeUrl);
     var label = (isVideo ? "Pusti video " : "Uvećaj fotografiju ") + (index + 1) + " od " + count;
     return '<figure class="gallery-item' + (isVideo ? " is-video" : "") + '">' +
@@ -146,7 +147,8 @@
     lightbox = window.GLightbox({
       elements: usable.map(function (it) {
         return it.type === "video"
-          ? { content: videoElement(it.safeUrl, it.safePoster), width: "960px", height: "auto" }
+          // No fixed width: the box takes the clip's own shape (the gallery clips are portrait).
+          ? { content: videoElement(it.safeUrl, it.safePoster), width: "auto", height: "auto" }
           : { href: it.safeUrl, type: "image" };
       }),
       touchNavigation: true,
@@ -180,6 +182,83 @@
     });
   }
 
+  /*
+   * Short blocks between the hero and the gallery: one card per kind of service (with the lowest
+   * price from the API) and the newest reviews. A block stays hidden while loading, when the API
+   * has nothing to show and when it fails: the full pages (#services, #reviews) still explain those states.
+   */
+  var SERVICE_KINDS = [
+    { category: "ski_school", eyebrow: "Svakog januara", title: "Škola skijanja", unit: "sedmica", link: "#booking/type=skiSchool" },
+    { category: "private_instruction", eyebrow: "Cijela sezona", title: "Individualni časovi", unit: "sat", link: "#booking/type=privateInstruction" }
+  ];
+  var LEVEL_LABELS = { "početnik": "početnike", napredni: "napredne" };
+  var HOME_REVIEWS = 3;
+
+  function priceOf(s) {
+    if (s.price === null || s.price === undefined || s.price === "") return null;
+    var p = Number(s.price);
+    return isFinite(p) ? p : null;
+  }
+
+  function serviceCard(kind, services) {
+    var prices = services.map(priceOf).filter(function (p) { return p !== null; });
+    var min = prices.length ? Math.min.apply(null, prices) : null;
+    var from = prices.some(function (p) { return p !== min; });
+    var price = min === null
+      ? '<p class="price price-request">Cijena na upit</p>'
+      : '<p class="price">' + (from ? '<span class="unit">od </span>' : "") + '<span class="amount">' + esc(min) +
+        '</span> <span class="currency">KM</span><span class="unit"> / ' + esc(kind.unit) + "</span></p>";
+    var details;
+    if (kind.category === "ski_school") {
+      var levels = [];
+      services.forEach(function (s) {
+        var l = LEVEL_LABELS[s.ski_level];
+        if (l && levels.indexOf(l) === -1) levels.push(l);
+      });
+      details = levels.length ? "Za " + levels.join(" i ") + "." : "";
+    } else {
+      details = services.map(function (s) { return String(s.name || "").trim(); }).filter(Boolean).join(" · ");
+    }
+    return '<article class="pricing-item">' +
+      '<span class="pricing-level">' + esc(kind.eyebrow) + "</span>" +
+      "<h3>" + esc(kind.title) + "</h3>" + price +
+      (details ? '<p class="desc">' + esc(details) + "</p>" : "") +
+      '<a href="' + esc(kind.link) + '" class="btn btn-outline-primary">Rezervišite</a>' +
+      "</article>";
+  }
+
+  function loadHomeServices() {
+    var block = document.getElementById("home-services");
+    var box = document.getElementById("home-services-cards");
+    return Api.get("api/services", { auth: false }).then(function (services) {
+      var list = Array.isArray(services) ? services.filter(Boolean) : [];
+      var html = SERVICE_KINDS.map(function (kind) {
+        var ofKind = list.filter(function (s) { return s.category === kind.category; });
+        return ofKind.length ? serviceCard(kind, ofKind) : "";
+      }).join("");
+      box.innerHTML = html;
+      block.hidden = !html;
+    }).catch(function () {
+      block.hidden = true;
+    });
+  }
+
+  function loadHomeReviews() {
+    var block = document.getElementById("home-reviews");
+    var box = document.getElementById("home-reviews-list");
+    var R = window.Pages.reviews;
+    return Api.get("reviews", { auth: false }).then(function (reviews) {
+      var list = (Array.isArray(reviews) ? reviews.filter(Boolean) : []).sort(R.newestFirst);
+      // Reviews with a comment first, newest first within each group.
+      var withNote = list.filter(function (r) { return String(r.note || "").trim(); });
+      var shown = withNote.concat(list.filter(function (r) { return withNote.indexOf(r) === -1; })).slice(0, HOME_REVIEWS);
+      box.innerHTML = shown.map(function (r) { return R.card(r, false, "h3"); }).join("");
+      block.hidden = !shown.length;
+    }).catch(function () {
+      block.hidden = true;
+    });
+  }
+
   function validateFiles(files) {
     for (var i = 0; i < files.length; i++) {
       var f = files[i];
@@ -192,27 +271,62 @@
     return null;
   }
 
+  /*
+   * One file per request, one after the other: each request stays far below the server's body
+   * limit and the request timeout, and every file gets its own result. The status line under the
+   * form shows which file is being sent, then which ones failed and why.
+   */
+  function uploadFiles(files, button, input) {
+    var status = document.getElementById("gallery-upload-status");
+    var failed = [];
+    var stored = 0;
+    function show(html) { status.innerHTML = html; status.hidden = false; }
+    var chain = files.reduce(function (previous, file, i) {
+      return previous.then(function () {
+        show(esc("Otpremanje " + (i + 1) + " od " + files.length + ": " + file.name + "…"));
+        var data = new FormData();
+        data.append("media", file);
+        return Api.upload("gallery", data).then(function (res) {
+          var rejected = res && Array.isArray(res.rejected) ? res.rejected : [];
+          if (rejected.length) failed.push({ name: file.name, error: rejected[0].error });
+          else stored++;
+        }, function (err) {
+          if (err.handled) throw err; // the session expired: stop here
+          failed.push({ name: file.name, error: err.message });
+        });
+      });
+    }, Promise.resolve());
+    return UI.busy(button, chain, "Otpremanje…").then(function () {
+      var summary = "Otpremljeno " + stored + " od " + files.length + ".";
+      if (failed.length) {
+        show(esc(summary) + '<ul class="upload-failed">' + failed.map(function (f) {
+          return "<li>" + esc(f.name) + ": " + esc(f.error || "Otpremanje nije uspjelo.") + "</li>";
+        }).join("") + "</ul>");
+        UI.toast.warning(failed.length === files.length ? "Otpremanje nije uspjelo." : "Neke datoteke nisu otpremljene.");
+      } else {
+        show(esc(summary));
+      }
+      if (stored) UI.toast.success("Galerija je ažurirana.");
+      input.value = "";
+      window.updateFilePick(input);
+      return stored ? loadGallery() : null;
+    }).catch(function (err) {
+      status.hidden = true;
+      Api.report(err, "Otpremanje nije uspjelo.");
+    });
+  }
+
   function onCreate(root) {
     setupHero(root);
 
     $(root).on("submit", "#gallery-upload-form", function (e) {
       e.preventDefault();
       var input = document.getElementById("gallery-media-input");
-      if (!input.files.length) return;
+      if (!input.files.length) { UI.toast.error("Izaberite slike ili video za otpremanje."); return; }
       if (input.files.length > 20) { UI.toast.error("Odjednom možete otpremiti najviše 20 datoteka."); return; }
       var problem = validateFiles(input.files);
       if (problem) { UI.toast.error(problem); return; }
-      var data = new FormData();
-      Array.prototype.forEach.call(input.files, function (f) { data.append("media[]", f); });
-      UI.busy($(this).find("[type=submit]"), Api.upload("gallery", data), "Otpremanje…").then(function (res) {
-        var rejected = res && Array.isArray(res.rejected) ? res.rejected : [];
-        if (rejected.length) {
-          UI.toast.warning("Nije otpremljeno: " + rejected.map(function (r) { return r.name + (r.error ? " (" + r.error + ")" : ""); }).join(", "));
-        }
-        if (!res || !Array.isArray(res.items) || res.items.length) UI.toast.success("Galerija je ažurirana.");
-        input.value = "";
-        return loadGallery();
-      }).catch(function (err) { Api.report(err, "Otpremanje nije uspjelo."); });
+      uploadFiles(Array.prototype.slice.call(input.files), $(this).find("[type=submit]"), input);
     });
 
     $(root).on("click", ".gallery-open", function (e) {
@@ -222,7 +336,15 @@
 
     $(root).on("click", ".gallery-delete", function () {
       var key = this.getAttribute("data-key");
-      UI.confirm("Obrisati ovu stavku iz galerije?", { confirmText: "Obriši" }).then(function (ok) {
+      // The dialog shows the picture being deleted, or its file name when there is no picture.
+      var tile = this.closest(".gallery-item");
+      var still = tile && tile.querySelector("img.gallery-media");
+      var isVideo = !!tile && tile.classList.contains("is-video");
+      var name = String(key || "").split("/").pop();
+      var message = still
+        ? (isVideo ? "Obrisati ovaj video iz galerije?" : "Obrisati ovu fotografiju iz galerije?")
+        : "Obrisati " + (isVideo ? "video" : "fotografiju") + " „" + name + "” iz galerije?";
+      UI.confirm(message, { confirmText: "Obriši", image: still ? still.getAttribute("src") : "" }).then(function (ok) {
         if (!ok) return;
         Api.del("gallery", { key: key }).then(function () {
           UI.toast.success("Stavka je obrisana.");
@@ -234,6 +356,8 @@
 
   function onReady() {
     if (carousel && !reduceMotion) carousel.cycle();
+    loadHomeServices();
+    loadHomeReviews();
     loadGallery();
   }
 

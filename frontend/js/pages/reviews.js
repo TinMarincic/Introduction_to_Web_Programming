@@ -15,11 +15,13 @@
   // After posting, the button stays hidden for this visit (the API allows a few reviews a day).
   var postedThisVisit = false;
 
-  function card(r, isAdmin) {
+  /* heading: "h2" on this page, "h3" where the cards sit under a section heading (home). */
+  function card(r, isAdmin, heading) {
     var note = (r.note || "").trim();
     var author = r.user_full_name || "Polaznik";
+    var h = heading === "h3" ? "h3" : "h2";
     return '<article class="review-item">' +
-      "<header><h2>" + esc(author) + "</h2>" +
+      "<header><" + h + ">" + esc(author) + "</" + h + ">" +
       (r.created_at ? '<time datetime="' + esc(String(r.created_at).slice(0, 10)) + '">' + esc(Utils.formatDate(r.created_at)) + "</time>" : "") +
       "</header>" + stars(r.grade) +
       (note ? '<blockquote><p>' + esc(note) + "</p></blockquote>" : "") +
@@ -30,6 +32,10 @@
       "</article>";
   }
 
+  function newestFirst(a, b) {
+    return String(b.created_at || "").localeCompare(String(a.created_at || "")) || (b.id - a.id);
+  }
+
   function loadReviews() {
     var list = document.getElementById("review-list");
     list.innerHTML = UI.loading("Učitavanje recenzija…");
@@ -38,7 +44,7 @@
         list.innerHTML = UI.empty("Još nema recenzija.");
         return;
       }
-      reviews.sort(function (a, b) { return String(b.created_at || "").localeCompare(String(a.created_at || "")) || (b.id - a.id); });
+      reviews.sort(newestFirst);
       var isAdmin = Session.hasRole("admin");
       list.innerHTML = reviews.map(function (r) { return card(r, isAdmin); }).join("");
     }).catch(function (err) {
@@ -108,5 +114,6 @@
   }
 
   window.Pages = window.Pages || {};
-  window.Pages.reviews = { onCreate: onCreate, onReady: onReady };
+  // card and newestFirst are also used by the newest reviews on the home page.
+  window.Pages.reviews = { onCreate: onCreate, onReady: onReady, card: card, newestFirst: newestFirst };
 })();

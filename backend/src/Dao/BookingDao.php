@@ -61,19 +61,43 @@ final class BookingDao extends BaseDao
         );
     }
 
+    /** Active sign-ups of the user in weeks that have not ended yet (all weeks). */
+    public function countSkiSchoolForUserOpenWeeks(int $userId, string $today): int
+    {
+        return $this->lockedCount(
+            "SELECT b.id FROM bookings b JOIN ski_school_weeks w ON w.id = b.ski_school_week_id
+             WHERE b.user_id = :uid AND b.session_type = 'Ski_school' AND b.status <> 'cancelled' AND w.end_date >= :today",
+            ['uid' => $userId, 'today' => $today]
+        );
+    }
+
+    /** Whether this account already signed up this child (name + date of birth) for the week. */
+    public function childSignedUp(int $userId, int $weekId, string $first, string $last, string $dob): bool
+    {
+        return $this->lockedCount(
+            "SELECT id FROM bookings WHERE user_id = :uid AND session_type = 'Ski_school' AND ski_school_week_id = :w
+               AND status <> 'cancelled' AND first_name = :f AND last_name = :l AND date_of_birth = :dob",
+            ['uid' => $userId, 'w' => $weekId, 'f' => $first, 'l' => $last, 'dob' => $dob]
+        ) > 0;
+    }
+
     /**
-     * Review eligibility: a lesson that already happened (private lesson on
-     * or before today, or a ski-school week that has started).
+     * Review eligibility: a booking that is not cancelled and has started
+     * (private lesson: its date and start time have passed; ski school: the
+     * week's first day has come). Customers cannot cancel a booking once it
+     * has started (BookingService::cancel), so "sign up, review, cancel"
+     * cannot leave a review from someone who never attended.
      */
-    public function userHasPastBooking(int $userId, string $today): bool
+    public function userHasStartedBooking(int $userId, string $today, string $nowTime): bool
     {
         return $this->scalar(
             "SELECT 1 FROM bookings b LEFT JOIN ski_school_weeks w ON w.id = b.ski_school_week_id
              WHERE b.user_id = :uid AND b.status <> 'cancelled'
-               AND ( (b.session_type = 'Private_instruction' AND b.date <= :t1)
-                  OR (b.session_type = 'Ski_school' AND w.start_date <= :t2) )
+               AND ( (b.session_type = 'Private_instruction'
+                      AND (b.date < :t1 OR (b.date = :t2 AND b.start_time <= :now)))
+                  OR (b.session_type = 'Ski_school' AND w.start_date <= :t3) )
              LIMIT 1",
-            ['uid' => $userId, 't1' => $today, 't2' => $today]
+            ['uid' => $userId, 't1' => $today, 't2' => $today, 'now' => $nowTime, 't3' => $today]
         ) !== null;
     }
 
@@ -131,9 +155,17 @@ final class BookingDao extends BaseDao
         );
     }
 
-    public function delete(int $id): bool
+    /**
+     * Soft cancellation. Changes the row only if it is not cancelled yet, so
+     * of two simultaneous calls exactly one returns true.
+     */
+    public function markCancelled(int $id, int $byUserId): bool
     {
-        return $this->exec('DELETE FROM bookings WHERE id = :id', ['id' => $id]) > 0;
+        return $this->exec(
+            "UPDATE bookings SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = :by
+             WHERE id = :id AND status <> 'cancelled'",
+            ['id' => $id, 'by' => $byUserId]
+        ) > 0;
     }
 
     /** @return list<array<string, mixed>> */
@@ -204,10 +236,12 @@ final class BookingDao extends BaseDao
         return $this->all(
             "SELECT CONCAT_WS(' ', i.name, i.surname) AS instructor_full_name, i.id AS instructor_id,
                     b.id AS booking_id, " . self::CLIENT_NAME . ' AS client_name, ' . self::CLIENT_PHONE . " AS client_phone,
-                    b.date, DATE_FORMAT(b.start_time, '%H:%i') AS start_time, b.session_type, b.num_of_hours, b.status
+                    b.date, DATE_FORMAT(b.start_time, '%H:%i') AS start_time, b.session_type, b.num_of_hours, b.status,
+                    s.name AS service_name
              FROM bookings b
              JOIN users i ON i.id = b.instructor_id
              JOIN users c ON c.id = b.user_id
+             LEFT JOIN services s ON s.id = b.service_id
              WHERE b.session_type = 'Private_instruction' AND b.date >= :today AND b.status <> 'cancelled' AND c.is_system = 0
              ORDER BY i.surname, i.name, i.id, b.date, b.start_time",
             ['today' => $today]
@@ -243,9 +277,14 @@ final class BookingDao extends BaseDao
         );
     }
 
-    public function deleteInRange(string $start, string $end): int
+    /** Admin closure of whole days: every active booking on them becomes cancelled (rows are kept). */
+    public function cancelInRange(string $start, string $end, int $byUserId): int
     {
-        return $this->exec('DELETE FROM bookings WHERE date BETWEEN :start AND :end', ['start' => $start, 'end' => $end]);
+        return $this->exec(
+            "UPDATE bookings SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = :by
+             WHERE date BETWEEN :start AND :end AND status <> 'cancelled'",
+            ['start' => $start, 'end' => $end, 'by' => $byUserId]
+        );
     }
 
     public function instructorHasBookingsOn(int $instructorId, string $date, bool $lock = false): bool
@@ -272,6 +311,19 @@ final class BookingDao extends BaseDao
     public function weekIsUsed(int $weekId): bool
     {
         return $this->scalar('SELECT 1 FROM bookings WHERE ski_school_week_id = :id LIMIT 1', ['id' => $weekId]) !== null;
+    }
+
+    /** Active sign-ups of one week for the daily report. @return list<array<string, mixed>> */
+    public function skiSchoolParticipants(int $weekId): array
+    {
+        return $this->all(
+            "SELECT b.first_name, b.last_name, b.date_of_birth, b.ski_level, b.phone_number, b.address,
+                    b.is_vegetarian, b.allergies, CONCAT_WS(' ', c.name, c.surname) AS parent_name
+             FROM bookings b JOIN users c ON c.id = b.user_id
+             WHERE b.session_type = 'Ski_school' AND b.ski_school_week_id = :w AND b.status <> 'cancelled'
+             ORDER BY b.ski_level, b.last_name, b.first_name, b.id",
+            ['w' => $weekId]
+        );
     }
 
     /** Confirmed private lessons on a date for the daily report. @return list<array<string, mixed>> */

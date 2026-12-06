@@ -47,6 +47,10 @@ test('admin booking overviews', async () => {
   assert.equal(priv.status, 200);
   assert.deepEqual(Object.keys(priv.json), ['Ana Primjer']);
   assert.equal(priv.json['Ana Primjer'][0].client_phone, '+387 61 100 001');
+  const booked = priv.json['Ana Primjer'].find((b) => b.date === date && b.start_time === '11:00');
+  assert.ok(booked, 'the new booking is listed');
+  assert.equal(booked.service_name, '1 na 1', 'the admin panel can show the lesson type');
+  assert.ok(priv.json['Ana Primjer'].every((b) => 'service_name' in b), 'every row has the field (null without a service)');
 
   const ski = await app.request('GET', '/admin/bookings/ski-school', { token: admin });
   assert.equal(ski.status, 200);
@@ -251,7 +255,9 @@ test('daily report cron: secret required, report lists today\'s lessons', async 
   const before = app.mails().length;
   const r = await app.request('POST', '/cron/daily-report', { headers: { 'X-Cron-Secret': CRON_SECRET } });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json, { sent: true, bookings: 1 });
+  assert.equal(r.json.sent, true);
+  assert.equal(r.json.already_sent, false);
+  assert.equal(r.json.bookings, 1);
   const mail = app.mails().slice(before).at(-1);
   assert.equal(mail.to, 'admin-inbox@unisport.test');
   assert.match(mail.text, /Marko Uzorak \(ukupno: 1 h\)/);

@@ -35,8 +35,14 @@
     API_BASE_URL: api,
     // Requests can take up to a minute while the free backend wakes up.
     REQUEST_TIMEOUT_MS: 75000,
+    // Both school numbers; PHONE / PHONE_HREF stay the first one. The static pages (index.html footer,
+    // tpl/contact.html, tpl/services.html, tpl/home.html, 404.html) list the same two numbers.
     PHONE: "+387 61 337 548",
     PHONE_HREF: "tel:+38761337548",
+    PHONES: Object.freeze([
+      Object.freeze({ label: "+387 61 337 548", href: "tel:+38761337548" }),
+      Object.freeze({ label: "+387 62 714 198", href: "tel:+38762714198" })
+    ]),
     BOOKING_FIRST_HOUR: 9,
     BOOKING_LAST_START_HOUR: 15,
     BOOKING_CLOSING_HOUR: 16,

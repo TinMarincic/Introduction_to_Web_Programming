@@ -40,9 +40,16 @@ final class Emails
         return self::send($email, $name, 'Potvrdite vašu email adresu / Verify your email address', $html, $text);
     }
 
+    /**
+     * The link carries the account's address too (…&email=…), so the reset page can tell
+     * password managers which account the new password is for. It is in the fragment, so it
+     * never reaches a server. rawurlencode gives %2B for "+" (the frontend reads a bare "+"
+     * as a space) and %40 for "@".
+     */
     public static function passwordReset(string $email, string $name, string $token): bool
     {
-        $link = Config::frontendUrl() . '/#reset_password/token=' . rawurlencode($token);
+        $link = Config::frontendUrl() . '/#reset_password/token=' . rawurlencode($token)
+            . '&email=' . rawurlencode($email);
         $n = self::e($name);
         $l = self::e($link);
         $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p>"
@@ -283,11 +290,15 @@ We have received the ski-school sign-up:
     /**
      * @param array<int, array{name:string, total_hours:int, rows:list<array<string, mixed>>}> $byInstructor
      */
-    public static function dailyReport(string $date, array $byInstructor): bool
+    public static function dailyReport(string $date, array $byInstructor, array $weeks = []): bool
     {
         $nice = self::niceDate($date);
         $html = '<p>Dnevni izvještaj privatnih časova za datum <strong>' . self::e($nice) . '</strong>.</p>';
         $text = "Dnevni izvještaj privatnih časova za {$nice}\n";
+        if ($byInstructor === []) {
+            $html .= '<p>Danas nema privatnih časova.</p>';
+            $text .= "\nDanas nema privatnih časova.\n";
+        }
         foreach ($byInstructor as $inst) {
             $html .= '<hr><h3>' . self::e($inst['name']) . ' (ukupno: ' . (int) $inst['total_hours'] . ' h)</h3><ul>';
             $text .= "\n{$inst['name']} (ukupno: {$inst['total_hours']} h)\n";
@@ -304,8 +315,66 @@ We have received the ski-school sign-up:
             }
             $html .= '</ul>';
         }
+        if ($weeks !== []) {
+            [$weeksHtml, $weeksText] = self::reportWeeks($date, $weeks);
+            $html .= $weeksHtml;
+            $text .= $weeksText;
+        }
         $html .= self::signatureHtml(false);
         return self::sendNow(MailerFactory::adminAddress(), 'Unisport Admin', 'Dnevni izvještaj privatnih časova – ' . $nice, $html, $text . "\n" . self::SIGNATURE_BS);
+    }
+
+    /**
+     * Ski-school section of the daily report: each running or upcoming week
+     * with its participants (age, level, phone, food, allergies).
+     *
+     * @param list<array<string, mixed>> $weeks with 'participants'
+     * @return array{0:string, 1:string}
+     */
+    private static function reportWeeks(string $date, array $weeks): array
+    {
+        $html = '<hr><h2>Ski škola</h2>';
+        $text = "\n=== Ski škola ===\n";
+        foreach ($weeks as $w) {
+            $state = (string) $w['start_date'] <= $date ? 'u toku' : 'počinje ' . self::niceDate((string) $w['start_date']);
+            $people = $w['participants'];
+            $head = sprintf('%s (%s – %s), %s: %d/%d polaznika', (string) $w['label'], self::niceDate((string) $w['start_date']),
+                self::niceDate((string) $w['end_date']), $state, count($people), (int) $w['capacity']);
+            $html .= '<h3>' . self::e($head) . '</h3>';
+            $text .= "\n{$head}\n";
+            if ($people === []) {
+                $html .= '<p>Nema prijava.</p>';
+                $text .= "- nema prijava\n";
+                continue;
+            }
+            $html .= '<ul>';
+            foreach ($people as $p) {
+                $name = trim((string) $p['first_name'] . ' ' . (string) $p['last_name']);
+                $age = self::ageOn((string) ($p['date_of_birth'] ?? ''), $date);
+                $line = $name . ($age !== null ? ", {$age} god." : '') . ' – ' . (string) ($p['ski_level'] ?? '-');
+                $details = 'Tel: ' . (string) ($p['phone_number'] ?? '-')
+                    . ' · Vegetarijanac: ' . ((int) ($p['is_vegetarian'] ?? 0) === 1 ? 'da' : 'ne')
+                    . ' · Alergije / napomene: ' . ((string) ($p['allergies'] ?? '') !== '' ? (string) $p['allergies'] : '-')
+                    . ((string) ($p['address'] ?? '') !== '' ? ' · Adresa: ' . (string) $p['address'] : '')
+                    . ' · Prijavio/la: ' . (string) ($p['parent_name'] ?? '-');
+                $html .= '<li><strong>' . self::e($line) . '</strong><br>' . self::e($details) . '</li>';
+                $text .= "- {$line}\n  {$details}\n";
+            }
+            $html .= '</ul>';
+        }
+        return [$html, $text];
+    }
+
+    private static function ageOn(string $dob, string $date): ?int
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}\z/', $dob)) {
+            return null;
+        }
+        $years = (int) substr($date, 0, 4) - (int) substr($dob, 0, 4);
+        if (substr($date, 5) < substr($dob, 5)) {
+            $years--;
+        }
+        return $years >= 0 ? $years : null;
     }
 
     public static function niceDate(?string $date): string

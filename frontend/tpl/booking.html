@@ -9,6 +9,9 @@
     <div class="page-heading text-center">
       <h1>Rezervacija</h1>
       <p>Škola skijanja ili privatni čas s instruktorom.</p>
+      <button type="button" class="btn btn-outline-primary my-bookings-jump" id="my-bookings-jump" hidden>
+        <i class="bi bi-calendar-check" aria-hidden="true"></i> Vaše rezervacije <span class="jump-count" id="my-bookings-count"></span>
+      </button>
     </div>
 
     <div id="booking-login" class="card-panel text-center" hidden>
@@ -79,8 +82,11 @@
           </div>
           <div class="col-md-6 field">
             <label for="booking-date" class="form-label">Datum</label>
-            <input type="text" id="booking-date" name="sessionDate" class="form-control" placeholder="Izaberite datum"
-              autocomplete="off" required>
+            <div class="date-wrap">
+              <input type="text" id="booking-date" name="sessionDate" class="form-control" placeholder="Izaberite datum"
+                autocomplete="off" required>
+              <i class="bi bi-calendar3 date-icon" aria-hidden="true"></i>
+            </div>
           </div>
           <div class="col-12 field">
             <label for="booking-instructor-select" class="form-label">Instruktor</label>
@@ -95,7 +101,7 @@
               <span class="slot-placeholder">Prvo izaberite instruktora</span>
             </div>
             <input type="hidden" id="booking-start" name="startTime">
-            <div class="field-error" id="start-error" role="alert" hidden>Izaberite početak.</div>
+            <div class="field-error" id="start-error" role="alert" hidden></div>
           </div>
           <div class="col-md-6 field">
             <label for="booking-hours" class="form-label">Trajanje</label>
@@ -107,6 +113,10 @@
       </fieldset>
 
       <!-- Ski school -->
+      <p id="school-closed" class="booking-closed" role="status" hidden>
+        <span id="school-closed-text"></span> <a href="#contact">Kontaktirajte nas</a>
+      </p>
+
       <fieldset id="school-fields" class="booking-fields" disabled hidden>
         <legend class="visually-hidden">Škola skijanja</legend>
         <div class="row g-3">
@@ -115,6 +125,7 @@
             <select id="school-week" name="week" class="form-select" required>
               <option value="">Učitavanje termina…</option>
             </select>
+            <div class="field-error" id="week-error" role="alert" hidden></div>
           </div>
           <div class="col-sm-6 field">
             <label for="school-first-name" class="form-label">Ime polaznika</label>
@@ -148,9 +159,9 @@
             <legend class="form-label">Vegetarijanska ishrana</legend>
             <div class="btn-group" role="group">
               <input type="radio" class="btn-check" name="isVegetarian" id="veg-no" value="0" checked>
-              <label class="btn btn-outline-secondary" for="veg-no">Ne</label>
+              <label class="btn btn-outline-primary" for="veg-no">Ne</label>
               <input type="radio" class="btn-check" name="isVegetarian" id="veg-yes" value="1">
-              <label class="btn btn-outline-secondary" for="veg-yes">Da</label>
+              <label class="btn btn-outline-primary" for="veg-yes">Da</label>
             </div>
           </fieldset>
           <div class="col-12 field">
@@ -160,12 +171,13 @@
         </div>
       </fieldset>
 
-      <p class="booking-summary" id="booking-summary" aria-live="polite" hidden></p>
+      <dl class="booking-summary" id="booking-summary" aria-live="polite" hidden></dl>
       <button type="submit" class="btn btn-primary btn-lg w-100 mt-4" id="booking-submit" hidden>Potvrdite rezervaciju</button>
+      <div class="field-error" id="submit-error" role="alert" hidden></div>
     </form>
 
     <section id="my-bookings" class="my-bookings" aria-labelledby="my-bookings-title" hidden>
-      <h2 id="my-bookings-title">Vaše rezervacije</h2>
+      <h2 id="my-bookings-title" tabindex="-1">Vaše rezervacije</h2>
       <div id="my-bookings-list"></div>
     </section>
   </div>

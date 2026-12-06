@@ -59,6 +59,42 @@
   </div>
 </div>
 
+<!-- Filled from the API in js/pages/home.js; stays hidden while loading, when empty or on an error. -->
+<section id="home-services" class="home-block" aria-labelledby="home-services-title" hidden>
+  <div class="container">
+    <div class="section-heading text-center">
+      <h2 id="home-services-title">Usluge i cijene</h2>
+    </div>
+    <div class="pricing-grid home-cards" id="home-services-cards"></div>
+    <div class="home-block-more">
+      <a href="#services" class="btn btn-outline-primary">Sve usluge i cijene</a>
+    </div>
+  </div>
+</section>
+
+<section id="home-reviews" class="home-block home-block-soft" aria-labelledby="home-reviews-title" hidden>
+  <div class="container">
+    <div class="section-heading text-center">
+      <h2 id="home-reviews-title">Recenzije</h2>
+    </div>
+    <div class="reviews-grid" id="home-reviews-list"></div>
+    <div class="home-block-more">
+      <a href="#reviews" class="btn btn-outline-primary">Sve recenzije</a>
+    </div>
+  </div>
+</section>
+
+<section class="home-contact" aria-labelledby="home-contact-title">
+  <div class="container home-contact-inner">
+    <h2 id="home-contact-title">Rezervacije i informacije</h2>
+    <div class="phone-buttons">
+      <a href="tel:+38761337548" class="btn btn-light"><i class="bi bi-telephone me-2" aria-hidden="true"></i><span class="text-nowrap">+387 61 337 548</span></a>
+      <a href="tel:+38762714198" class="btn btn-light"><i class="bi bi-telephone me-2" aria-hidden="true"></i><span class="text-nowrap">+387 62 714 198</span></a>
+      <a href="#booking" class="btn btn-primary">Rezervišite termin</a>
+    </div>
+  </div>
+</section>
+
 <div id="gallery" class="section bg-light">
   <div class="container">
     <div class="section-heading text-center">
@@ -66,14 +102,20 @@
       <p>Naše aktivnosti i pejzaži Bjelašnice.</p>
     </div>
 
-    <form id="gallery-upload-form" class="gallery-admin" hidden>
-      <label for="gallery-media-input" class="form-label">Dodaj slike ili video</label>
-      <div class="input-group">
-        <input type="file" class="form-control" name="media[]" id="gallery-media-input" multiple
-          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required>
+    <form id="gallery-upload-form" class="gallery-admin" novalidate hidden>
+      <span class="form-label d-block" id="gallery-media-title">Dodaj slike ili video</span>
+      <div class="gallery-upload-row">
+        <div class="file-pick">
+          <input type="file" class="file-input" name="media[]" id="gallery-media-input" multiple
+            accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required
+            aria-describedby="gallery-media-title gallery-media-name gallery-media-help">
+          <label for="gallery-media-input" class="btn btn-outline-secondary">Izaberite datoteke</label>
+          <span class="file-name" id="gallery-media-name" data-empty="Nije izabrano">Nije izabrano</span>
+        </div>
         <button type="submit" class="btn btn-primary">Otpremi</button>
       </div>
-      <div class="form-text">Slike do 10 MB (JPG, PNG, WebP), video do 50 MB (MP4, WebM).</div>
+      <div class="form-text" id="gallery-media-help">Slike do 10 MB (JPG, PNG, WebP), video do 50 MB (MP4, WebM).</div>
+      <div class="gallery-upload-status" id="gallery-upload-status" role="status" aria-live="polite" hidden></div>
     </form>
 
     <div class="gallery-grid" id="gallery-grid"></div>

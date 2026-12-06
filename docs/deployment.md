@@ -55,7 +55,9 @@ Render's free plan blocks SMTP ports, so the API sends email over Brevo's HTTPS 
 
 1. New → Web Service → connect the GitHub repository. Branch: `main`. Root directory: `backend`.
    Runtime: Docker. Instance type: Free. Region: Frankfurt.
-2. Health check path: `/health`.
+2. Health check path: `/health/ready`. It answers 503 while the production configuration is incomplete or the
+   database cannot be reached, so a broken deploy never replaces the running one. (`/health` stays a liveness
+   check without a database call, for the keep-alive job below.)
 3. Environment variables: everything in `backend/.env.example`, with production values:
    - `APP_ENV=production`, `APP_DEBUG=0`, `TRUSTED_PROXY_HOPS=1`, `TIMEZONE=Europe/Sarajevo`
    - `FRONTEND_URL=https://skiunisport.com`
@@ -98,6 +100,37 @@ free service to the same workspace.
 |---|---|---|
 | Daily lesson report | every day 07:00, time zone Europe/Sarajevo | `POST https://api.skiunisport.com/cron/daily-report` with header `X-Cron-Secret: <CRON_SECRET>` |
 | Keep-alive | every 10 minutes | `GET https://api.skiunisport.com/health` |
+
+Turn on cron-job.org's **failure notifications** for the daily report. The call answers 502 when the email could
+not be sent (calling it again sends it); a second call on the same day answers 200 with `already_sent: true` and
+sends nothing. The same call also deletes never-verified customer accounts whose 48-hour verification link has
+expired (their email and phone number can then be registered again), clears expired password-reset links and old
+rate-limit rows. The JSON answer shows how many of each.
+
+## Limits
+
+Chosen so that a family booking several children never meets them, while one account or one address cannot
+flood the inboxes or the Brevo quota (each booking or cancellation sends 2 emails). Numbers are constants in
+`backend/src/Service/AuthService.php` and `backend/src/Service/BookingService.php`.
+
+| What | Limit | Answer when exceeded |
+|---|---|---|
+| Failed logins, same email from the same IP | 10 per 15 minutes; a correct password clears it | 429 for that IP only |
+| Failed logins, same email from all IPs together | 50 per hour | 429 for that address |
+| Login attempts per IP (any email) | 10 per 15 minutes | 429 |
+| Registrations per IP | 5 per hour and 10 per day | 429 |
+| New bookings per account (private lessons and ski-school sign-ups together, only created ones count) | 20 per day | 429 |
+| Booking attempts per account | 30 per hour | 429 |
+| Cancellations per account | 10 per day | 429 |
+| Active future private lessons per account | 6 | 409 `too_many_bookings` |
+| Ski-school sign-ups per account and week | 6 | 409 `too_many_signups` |
+| Active ski-school sign-ups per account, all weeks that have not ended | 12 | 409 `too_many_signups` |
+| Same child (name + date of birth) twice in one week, same account | not allowed | 409 `already_signed_up` |
+| Request body (all routes except the uploads) | 1 MB | 413 from Apache |
+| Upload request (`POST /gallery`, `/instructors`, `/instructors/{id}/image`) | 52 MB; photos up to 10 MB and 24 MP, videos up to 50 MB | 413 / 400 per file |
+
+Admins are exempt from the per-account booking and cancellation limits. Failed logins always take at least
+400 ms, the same for known and unknown addresses.
 
 ## 7. After the move
 

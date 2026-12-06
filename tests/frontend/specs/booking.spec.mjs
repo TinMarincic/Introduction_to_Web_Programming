@@ -58,7 +58,8 @@ test("private lesson: empty submit shows errors and sends nothing", async ({ pag
   await page.click('label.choice-card:has(input[value="privateInstruction"])');
   await page.click("#booking-submit");
   await expect(page.locator("#private-fields .invalid-feedback:visible").first()).toBeVisible();
-  await expect(page.locator("#start-error")).toBeVisible();
+  // No start time to choose yet, so no message about it.
+  await expect(page.locator("#start-error")).toBeHidden();
   expect(api.calls.filter((c) => c.method === "POST")).toEqual([]);
 });
 
@@ -84,7 +85,8 @@ test("private lesson: a 409 conflict shows the API message and reloads slots", a
   await page.selectOption("#booking-hours", "1");
   const busyBefore = api.calls.filter((c) => c.path === "instructors/2/busy").length;
   await page.click("#booking-submit");
-  await expect(page.locator(".toast-error")).toContainText("Instruktor je već zauzet");
+  await expect(page.locator("#start-error")).toHaveText("Instruktor je već zauzet u ovom terminu.");
+  await expect(page.locator(".toast-error")).toHaveCount(0);
   await expect.poll(() => api.calls.filter((c) => c.path === "instructors/2/busy").length).toBe(busyBefore + 1);
 });
 
@@ -118,7 +120,8 @@ test("ski school: full weeks are disabled and the request has the contract field
   await page.click('label.choice-card:has(input[value="skiSchool"])');
   await expect(page.locator("#school-fields")).toBeVisible();
   await expect(page.locator('#school-week option[value="12"]')).toBeDisabled();
-  await expect(page.locator('#school-week option[value="11"]')).toContainText("73 slobodna mjesta");
+  await expect(page.locator('#school-week option[value="11"]')).toHaveText("4.–8. jan. · 73 mjesta");
+  await expect(page.locator('#school-week option[value="12"]')).toHaveText("11.–15. jan. · popunjeno");
   await page.selectOption("#school-week", "11");
   await page.fill("#school-first-name", "Lejla");
   await page.fill("#school-last-name", "Anić");
@@ -137,13 +140,16 @@ test("ski school: full weeks are disabled and the request has the contract field
   });
 });
 
-test("ski school: no open weeks disables the option", async ({ page }) => {
+test("ski school: no open weeks shows one line with a contact link instead of the form", async ({ page }) => {
   await installMockApi(page, { data: { weeks: [] } });
   await loginAs(page, "user");
   await gotoView(page, "booking");
   await page.click('label.choice-card:has(input[value="skiSchool"])');
+  await expect(page.locator("#school-closed")).toContainText("Trenutno nema otvorenih termina škole skijanja.");
+  await expect(page.locator("#school-closed a")).toHaveAttribute("href", "#contact");
+  await expect(page.locator("#school-fields")).toBeHidden();
   await expect(page.locator("#school-week")).toBeDisabled();
-  await expect(page.locator("#booking-submit")).toBeDisabled();
+  await expect(page.locator("#booking-submit")).toBeHidden();
 });
 
 test("my bookings: cancel asks for confirmation and calls DELETE", async ({ page }) => {

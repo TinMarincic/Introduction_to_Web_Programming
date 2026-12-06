@@ -160,6 +160,31 @@ test('password reset: generic answer, single-use token, expiry, old sessions rev
   assert.equal((await app.request('POST', '/auth/reset-password', { body: { token: t2, password: 'NovaLozinka#2026' } })).status, 400);
 });
 
+test('password reset link carries the account e-mail, encoded the way the frontend router reads it', async () => {
+  const address = 'ana+reset@example.test';
+  await app.query("INSERT INTO users (name, surname, username, password, role, email_verified) VALUES ('Ana', 'Plus', ?, ?, 'user', 1)",
+    [address, (await app.query('SELECT password FROM users WHERE id = 5'))[0].password]);
+  const r = await app.request('POST', '/auth/forgot-password', { body: { email: 'Ana+Reset@example.test' } });
+  assert.equal(r.status, 200);
+  const token = await app.tokenFor(address, 'reset_password');
+  assert.ok(token);
+  const mail = app.mails().filter((m) => m.to === address).pop();
+  const link = `https://skiunisport.test/#reset_password/token=${token}&email=ana%2Breset%40example.test`;
+  assert.ok(mail.text.includes(link), mail.text);
+  assert.ok(mail.html.includes(link.replace('&', '&amp;')), 'HTML part escapes the & in the link');
+
+  // frontend/js/router.js parseHash: split on "&", "+" means space, then decodeURIComponent.
+  const query = link.slice(link.indexOf('#reset_password/') + '#reset_password/'.length);
+  const params = Object.fromEntries(query.split('&').map((pair) => {
+    const i = pair.indexOf('=');
+    return [pair.slice(0, i), decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' '))];
+  }));
+  assert.deepEqual(params, { token, email: address });
+
+  const ok = await app.request('POST', '/auth/reset-password', { body: { token, password: 'NovaLozinka#2026' } });
+  assert.equal(ok.status, 200, 'the token taken from the new link format still works');
+});
+
 test('forged, tampered and alg=none tokens are rejected', async () => {
   const good = await app.login(SEED.user1);
   const [h, p, s] = good.split('.');
@@ -213,12 +238,22 @@ test('login is rate limited per IP (429 with Retry-After)', async () => {
   assert.equal((await app.request('POST', '/auth/login', { ip: '203.0.113.8', body: { username: 'x@example.test', password: 'Wrong#12345' } })).status, 401);
 });
 
-test('login is rate limited per email across IPs', async () => {
-  let last;
-  for (let i = 0; i < 11; i++) {
-    last = await app.request('POST', '/auth/login', { body: { username: SEED.lejla.username, password: 'Wrong#12345' } });
+test('failed logins are limited per email and IP; a higher per-email cap across IPs is the backstop', async () => {
+  // Per email + IP: the 11th attempt from the guessing IP is refused, even with the right password ...
+  const ip = '203.0.113.50';
+  for (let i = 0; i < 10; i++) {
+    assert.equal((await app.request('POST', '/auth/login', { ip, body: { username: SEED.lejla.username, password: 'Wrong#12345' } })).status, 401);
   }
-  assert.equal(last.status, 429);
+  assert.equal((await app.request('POST', '/auth/login', { ip, body: SEED.lejla })).status, 429);
+  // ... while the owner, from another IP, still signs in.
+  assert.equal((await app.request('POST', '/auth/login', { ip: '203.0.113.51', body: SEED.lejla })).status, 200);
+  // Across IPs: after 50 failures in an hour the address is refused everywhere.
+  const rest = await Promise.all(Array.from({ length: 40 }, () =>
+    app.request('POST', '/auth/login', { body: { username: SEED.lejla.username, password: 'Wrong#12345' } })));
+  assert.ok(rest.every((r) => r.status === 401), JSON.stringify(rest.map((r) => r.status)));
+  const blocked = await app.request('POST', '/auth/login', { ip: '203.0.113.52', body: SEED.lejla });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.json.code, 'rate_limited');
 });
 
 test('registration and forgot-password are rate limited', async () => {

@@ -29,6 +29,21 @@ final class SkiSchoolWeekDao extends BaseDao
         );
     }
 
+    /**
+     * Active weeks running on $today or starting by $until (daily report).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function runningOrStartingBy(string $today, string $until): array
+    {
+        return $this->all(
+            'SELECT w.id, w.label, w.start_date, w.end_date, w.capacity FROM ski_school_weeks w
+             WHERE w.is_active = 1 AND w.end_date >= :today AND w.start_date <= :until
+             ORDER BY w.start_date, w.id',
+            ['today' => $today, 'until' => $until]
+        );
+    }
+
     /** @return array<string, mixed>|null */
     public function find(int $id, bool $forUpdate = false): ?array
     {

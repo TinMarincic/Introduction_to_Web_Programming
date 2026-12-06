@@ -30,7 +30,10 @@
   document.getElementById("auth-button").addEventListener("click", function (e) {
     if (this.getAttribute("data-action") !== "logout") return;
     e.preventDefault();
-    Session.clear({ view: "home", message: "Odjavljeni ste.", level: "info" });
+    // A page with unsaved changes asks first (instructor availability).
+    Router.confirmLeave("home").then(function (ok) {
+      if (ok) Session.clear({ view: "home", message: "Odjavljeni ste.", level: "info" });
+    });
   });
 
   /*
@@ -101,7 +104,7 @@
   Router.define("reset_password", { title: "Nova lozinka", onCreate: P.auth.reset.onCreate, onReady: P.auth.reset.onReady });
   Router.define("verify_email", { action: P.auth.verifyEmail });
   Router.define("admin_panel", { title: "Admin panel", roles: ["admin"], onCreate: P.admin.onCreate, onReady: P.admin.onReady });
-  Router.define("instructor_panel", { title: "Moj panel", roles: ["instructor"], onCreate: P.instructor.onCreate, onReady: P.instructor.onReady });
+  Router.define("instructor_panel", { title: "Moj panel", roles: ["instructor"], onCreate: P.instructor.onCreate, onReady: P.instructor.onReady, canLeave: P.instructor.canLeave });
 
   updateNav();
   showFlash();

@@ -29,6 +29,12 @@ final class BookingService
     /** Anti-hoarding caps for non-admin accounts. */
     public const MAX_ACTIVE_PRIVATE_PER_USER = 6;
     public const MAX_SKI_SCHOOL_PER_USER_WEEK = 6;
+    /** Active sign-ups in weeks that have not ended, across all weeks. */
+    public const MAX_SKI_SCHOOL_PER_USER_TOTAL = 12;
+    /** New bookings (private lessons and sign-ups together) per account and day. */
+    public const MAX_NEW_BOOKINGS_PER_USER_DAY = 20;
+    /** Cancellations per account and day. */
+    public const MAX_CANCELLATIONS_PER_USER_DAY = 10;
 
     private BookingDao $bookings;
 
@@ -75,6 +81,7 @@ final class BookingService
         $availability = new AvailabilityDao();
         $blocked = new BlockedDateDao();
 
+        self::checkDailyCap($user);
         $today = Clock::today();
         $bookingId = $this->bookings->transaction(function () use ($users, $availability, $blocked, $instructorId, $date, $start, $hours, $user, $serviceId, $participant, $today): int {
             // Lock order everywhere: instructor row, then the user row.
@@ -115,6 +122,7 @@ final class BookingService
                 'participant_phone' => $participant['phone'],
             ]);
         });
+        self::countForDailyCap($user);
 
         // Emails go out after the response (Deferred).
         $details = $this->bookings->findDetailed($bookingId);
@@ -174,12 +182,20 @@ final class BookingService
 
         $weeks = new SkiSchoolWeekDao();
         $users = new UserDao();
+        self::checkDailyCap($user);
         $bookingId = $this->bookings->transaction(function () use ($weeks, $users, $weekId, $today, $user, $serviceId, $first, $last, $phone, $dob, $level, $address, $veg, $allergies): int {
             // The week row lock serialises sign-ups; the counts are locking
             // reads (latest committed data on TiDB, see BaseDao::transaction).
             $week = $weeks->find($weekId, true);
             if ($week === null || (int) $week['is_active'] !== 1 || $week['end_date'] < $today) {
                 throw ApiException::badRequest('Odabrana sedmica nije dostupna.', 'invalid_week');
+            }
+            // The same child twice in the same week by the same account (a
+            // resubmitted form after a slow answer, a second tab): refused.
+            // Safe against parallel requests because every sign-up for the
+            // week holds the week row lock taken above.
+            if ($this->bookings->childSignedUp($user->id, $weekId, $first, $last, $dob)) {
+                throw ApiException::conflict('Ovo dijete je već prijavljeno za odabranu sedmicu.', 'already_signed_up');
             }
             if ($this->bookings->countSkiSchoolForWeekLocked($weekId) >= (int) $week['capacity']) {
                 throw ApiException::conflict('Nema više slobodnih mjesta za odabranu sedmicu.', 'week_full');
@@ -189,6 +205,12 @@ final class BookingService
                 if ($this->bookings->countSkiSchoolForUserWeek($user->id, $weekId) >= self::MAX_SKI_SCHOOL_PER_USER_WEEK) {
                     throw ApiException::conflict(
                         'Za jednu sedmicu možete prijaviti najviše ' . self::MAX_SKI_SCHOOL_PER_USER_WEEK . ' učesnika. Za više nas kontaktirajte.',
+                        'too_many_signups'
+                    );
+                }
+                if ($this->bookings->countSkiSchoolForUserOpenWeeks($user->id, $today) >= self::MAX_SKI_SCHOOL_PER_USER_TOTAL) {
+                    throw ApiException::conflict(
+                        'Možete imati najviše ' . self::MAX_SKI_SCHOOL_PER_USER_TOTAL . ' aktivnih prijava za ski školu. Za više nas kontaktirajte.',
                         'too_many_signups'
                     );
                 }
@@ -207,6 +229,7 @@ final class BookingService
                 'allergies' => $allergies,
             ]);
         });
+        self::countForDailyCap($user);
 
         // Confirmation to the parent and a notice to the school inbox (after
         // the response). Sign-ups the admin enters themselves send neither.
@@ -240,10 +263,19 @@ final class BookingService
         return $bookingId;
     }
 
+    /**
+     * Cancels a booking: the row stays (status 'cancelled', who and when),
+     * so history, instructor hours and the audit trail survive. Customers
+     * may cancel a private lesson only before it starts and a ski-school
+     * sign-up only before the week starts; admins may always cancel.
+     */
     public function cancel(CurrentUser $user, int $bookingId): void
     {
+        if (!$user->isAdmin()) {
+            RateLimiter::hit('cancel:user', (string) $user->id, self::MAX_CANCELLATIONS_PER_USER_DAY, 86400);
+        }
         $booking = $this->bookings->findDetailed($bookingId);
-        if ($booking === null) {
+        if ($booking === null || $booking['status'] === 'cancelled') {
             throw ApiException::notFound('Rezervacija nije pronađena.');
         }
         $isOwner = (int) $booking['user_id'] === $user->id;
@@ -251,17 +283,20 @@ final class BookingService
             // Same answer as "not found": do not reveal other users' bookings.
             throw ApiException::notFound('Rezervacija nije pronađena.');
         }
-        if (!$user->isAdmin()) {
-            $today = Clock::today();
-            $past = $booking['session_type'] === 'Ski_school'
-                ? ($booking['week_end_date'] !== null && $booking['week_end_date'] < $today)
-                : ($booking['date'] !== null && $booking['date'] < $today);
-            if ($past) {
-                throw ApiException::conflict('Prošle rezervacije nije moguće otkazati.', 'booking_in_past');
-            }
+        if (!$user->isAdmin() && self::hasStarted($booking)) {
+            throw ApiException::conflict(
+                $booking['session_type'] === 'Ski_school'
+                    ? 'Sedmica ski škole je već počela, pa prijavu nije moguće otkazati. Za pomoć nas kontaktirajte.'
+                    : 'Čas je već počeo ili je završen, pa ga nije moguće otkazati. Za pomoć nas kontaktirajte.',
+                'booking_started'
+            );
         }
 
-        $this->bookings->delete($bookingId);
+        // Atomic: of two simultaneous cancellations only one changes the
+        // row, and only that one sends the emails.
+        if (!$this->bookings->markCancelled($bookingId, $user->id)) {
+            throw ApiException::notFound('Rezervacija nije pronađena.');
+        }
 
         $when = $booking['session_type'] === 'Ski_school'
             ? 'Ski škola, ' . (string) ($booking['week_label'] ?? '')
@@ -292,8 +327,31 @@ final class BookingService
         Emails::adminCancellationAlert($user->fullName(), $user->username, $what, $when);
     }
 
+    /**
+     * A private lesson has started once its date and start time are reached
+     * (Europe/Sarajevo); a ski-school sign-up once its week's first day is.
+     *
+     * @param array<string, mixed> $booking from BookingDao::findDetailed
+     */
+    public static function hasStarted(array $booking): bool
+    {
+        $now = Clock::now();
+        if ($booking['session_type'] === 'Ski_school') {
+            $start = $booking['week_start_date'] ?? null;
+            return $start !== null && (string) $start <= $now->format('Y-m-d');
+        }
+        if ($booking['date'] === null) {
+            return false;
+        }
+        $time = $booking['start_time'] !== null ? substr((string) $booking['start_time'], 0, 8) : '00:00:00';
+        if (strlen($time) === 5) {
+            $time .= ':00';
+        }
+        return (string) $booking['date'] . ' ' . $time <= $now->format('Y-m-d H:i:s');
+    }
+
     /** @return array{cancelled:int} */
-    public function cancelRange(string $start, string $end): array
+    public function cancelRange(CurrentUser $admin, string $start, string $end): array
     {
         if ($start < Clock::today()) {
             // Past lessons are history: never deleted, never "cancelled" by email.
@@ -307,11 +365,11 @@ final class BookingService
             throw ApiException::badRequest('Raspon može biti najviše godinu dana.', 'validation');
         }
 
-        $affected = $this->bookings->transaction(function () use ($start, $end): array {
+        $affected = $this->bookings->transaction(function () use ($admin, $start, $end): array {
             // Serialise with bookings being created right now (same lock).
             (new UserDao())->lockAllInstructors();
             $rows = $this->bookings->findInRange($start, $end);
-            $this->bookings->deleteInRange($start, $end);
+            $this->bookings->cancelInRange($start, $end, $admin->id);
             $blocked = new BlockedDateDao();
             $day = new DateTimeImmutable($start);
             $last = new DateTimeImmutable($end);
@@ -344,6 +402,24 @@ final class BookingService
             }
         }
         return ['cancelled' => count($affected)];
+    }
+
+    /**
+     * Daily cap on new bookings per account (each booking sends emails).
+     * Only bookings that were actually created count; admins are exempt.
+     */
+    private static function checkDailyCap(CurrentUser $user): void
+    {
+        if (!$user->isAdmin()) {
+            RateLimiter::check('booking:user:day', (string) $user->id, self::MAX_NEW_BOOKINGS_PER_USER_DAY, 86400);
+        }
+    }
+
+    private static function countForDailyCap(CurrentUser $user): void
+    {
+        if (!$user->isAdmin()) {
+            RateLimiter::record('booking:user:day', (string) $user->id, 86400);
+        }
     }
 
     private function assertBookableDate(string $date, int $startHour): void

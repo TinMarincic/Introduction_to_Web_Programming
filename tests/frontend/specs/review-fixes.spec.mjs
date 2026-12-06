@@ -64,11 +64,13 @@ test.describe("booking form", () => {
     const d = new Date(tomorrow + "T12:00:00");
     const day = ["Ned", "Pon", "Uto", "Sri", "Čet", "Pet", "Sub"][d.getDay()];
     const [y, m, dd] = tomorrow.split("-");
-    await expect(page.locator("#booking-summary")).toHaveText(`Vedad Šarić · ${day} ${dd}.${m}.${y}. · 10:00–12:00 · 1 na 1 · 120 KM`);
+    const rows = page.locator("#booking-summary > div");
+    await expect(rows.locator("dt")).toHaveText(["Instruktor", "Datum", "Vrijeme", "Vrsta časa", "Cijena"]);
+    await expect(rows.locator("dd")).toHaveText(["Vedad Šarić", `${day} ${dd}.${m}.${y}.`, "10:00–12:00", "1 na 1", "120 KM"]);
     await choose(page, "skiSchool");
     await page.selectOption("#school-week", "11");
     await page.selectOption("#school-level", "napredni");
-    await expect(page.locator("#booking-summary")).toHaveText("Škola skijanja · 04.01. – 08.01.2027. · Napredni · 280 KM");
+    await expect(rows.locator("dd")).toHaveText(["Škola skijanja", "04.01. – 08.01.2027.", "Napredni", "280 KM"]);
   });
 
   test("B9-B11: days without a free instructor are disabled; without the endpoint (404) every day stays open", async ({ page }) => {
@@ -113,7 +115,7 @@ test.describe("booking form", () => {
     await loginAs(page, "user");
     await gotoView(page, "booking");
     await choose(page, "skiSchool");
-    await expect(page.locator('#school-week option[value="11"]')).toHaveText("04.01. – 08.01.2027. · 73 slobodna mjesta");
+    await expect(page.locator('#school-week option[value="11"]')).toHaveText("4.–8. jan. · 73 mjesta");
     await page.selectOption("#school-week", "11");
     await page.fill("#school-first-name", "Lejla");
     await page.fill("#school-last-name", "Anić");
@@ -229,7 +231,7 @@ test.describe("admin panel", () => {
     await page.click("#tab-school");
     await expect(page.locator("#weeks-body tr")).toHaveCount(1);
     await expect(page.locator("#weeks-body")).toContainText("04.01. – 08.01.2027.");
-    await expect(page.locator("#school-bookings .panel-section")).toHaveCount(1);
+    await expect(page.locator("#school-bookings .panel-group")).toHaveCount(1);
     await page.click("#toggle-past-weeks");
     await expect(page.locator("#weeks-body tr")).toHaveCount(2);
     await expect(page.locator("#toggle-past-weeks")).toHaveText("Sakrij prošle sedmice");

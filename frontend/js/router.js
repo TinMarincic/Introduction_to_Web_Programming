@@ -1,6 +1,6 @@
 /*
  * Minimal hash router for the single-page site.
- * Each <section id="view-NAME" data-template="tpl/NAME"> in main#spapp is the view NAME
+ * Each <section id="view-NAME" data-template="/tpl/NAME"> in main#spapp is the view NAME
  * (templates are requested without ".html": Cloudflare Pages serves tpl/NAME.html at that URL
  * and would redirect the .html form).
  * Hash forms: #view, #view/key=value&k2=v2 and #view?key=value.
@@ -122,7 +122,7 @@
       s.hidden = !active;
     });
     updateActiveLinks(view);
-    document.title = (def.title ? def.title + " – " : "") + "Unisport";
+    document.title = def.title ? def.title + " – Unisport" : "Unisport – škola skijanja na Bjelašnici";
     document.dispatchEvent(new CustomEvent("route:change", { detail: { view: view } }));
 
     if (!isInitial) {
@@ -150,12 +150,37 @@
     });
   }
 
+  /*
+   * A view can hold the visitor back (e.g. unsaved changes): def.canLeave(targetView) returns true,
+   * or a promise of true/false (a confirmation dialog).
+   */
+  function askLeave(target) {
+    var def = currentView && routes[currentView];
+    if (!def || !def.canLeave || target === currentView) return true;
+    return def.canLeave(target);
+  }
+
   function onLocationChange(isInitial) {
     // Link clicks fire both popstate and hashchange in most browsers: handle each URL once.
     if (!isInitial && location.hash === lastHandled) return;
     lastHandled = location.hash;
     var parsed = parseHash(location.hash);
     var view = parsed.view || defaultView;
+
+    var allowed = isInitial ? true : askLeave(view);
+    if (allowed !== true) {
+      // Put the current page back in the address bar while the visitor decides.
+      var target = location.hash;
+      history.replaceState(null, "", "#" + currentView);
+      lastHandled = location.hash;
+      Promise.resolve(allowed).then(function (ok) {
+        if (!ok) return;
+        history.pushState(null, "", target);
+        lastHandled = null;
+        onLocationChange(false);
+      });
+      return;
+    }
 
     if (has(routes, view) && routes[view].action) {
       setHash(defaultView, true);
@@ -181,8 +206,18 @@
 
     /* Navigate in-app. Params are passed to onReady without being put in the URL. */
     go: function (view, params) {
-      setHash(view, false);
-      show(view, params || {}, false);
+      function go() {
+        setHash(view, false);
+        show(view, params || {}, false);
+      }
+      var allowed = askLeave(view);
+      if (allowed === true) go();
+      else Promise.resolve(allowed).then(function (ok) { if (ok) go(); });
+    },
+
+    /* Promise of true when the current view may be left (asks the view, see def.canLeave). */
+    confirmLeave: function (view) {
+      return Promise.resolve(askLeave(view));
     },
 
     reload: function () {

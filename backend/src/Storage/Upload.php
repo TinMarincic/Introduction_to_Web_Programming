@@ -17,7 +17,12 @@ final class Upload
     public const VIDEO_TYPES = ['video/mp4' => 'mp4', 'video/webm' => 'webm'];
     public const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
     public const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
-    private const MAX_PIXELS = 36_000_000;
+    /**
+     * Decoding takes about 5 bytes per pixel in GD; 24 MP is ~120 MB, well
+     * inside memory_limit = 256M (rotation happens after resizing, on the
+     * small copy). Larger photos are refused with a clear message.
+     */
+    public const MAX_PIXELS = 24_000_000;
 
     /**
      * @param array{name?:string, type?:string, tmp_name?:string, error?:int, size?:int} $file
@@ -48,7 +53,7 @@ final class Upload
                 throw ApiException::badRequest('Fajl nije ispravna slika.', 'invalid_file');
             }
             if ($info[0] * $info[1] > self::MAX_PIXELS) {
-                throw ApiException::badRequest('Slika ima previše piksela (najviše 36 MP).', 'file_too_large');
+                throw ApiException::badRequest('Slika ima previše piksela (najviše 24 MP). Smanjite je i pokušajte ponovo.', 'file_too_large');
             }
             return ['path' => $tmp, 'mime' => $mime, 'ext' => self::IMAGE_TYPES[$mime], 'kind' => 'image', 'temp' => false];
         }
@@ -86,9 +91,8 @@ final class Upload
         if ($src === false) {
             throw ApiException::badRequest('Fajl nije ispravna slika.', 'invalid_file');
         }
-        if ($upload['mime'] === 'image/jpeg' && function_exists('exif_read_data')) {
-            $src = self::applyExifOrientation($src, $upload['path']);
-        }
+        // Resize first, free the full-size image, then rotate the small copy:
+        // rotating a 24 MP photo would need a second full-size buffer.
         $w = imagesx($src);
         $h = imagesy($src);
         $scale = min(1, $maxDimension / max($w, $h));
@@ -100,6 +104,10 @@ final class Upload
             imagesavealpha($dst, true);
         }
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        unset($src);
+        if ($upload['mime'] === 'image/jpeg' && function_exists('exif_read_data')) {
+            $dst = self::applyExifOrientation($dst, $upload['path']);
+        }
 
         $out = tempnam(sys_get_temp_dir(), 'usimg');
         $ok = match ($upload['mime']) {

@@ -10,7 +10,8 @@ _private/
 prod*.sql
 
 # Dependencies and test output
-node_modules/
+# No trailing slash: also matches a node_modules symlink (tests/frontend/node_modules in a worktree).
+node_modules
 test-results/
 playwright-report/
 

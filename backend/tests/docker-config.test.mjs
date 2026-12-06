@@ -56,6 +56,23 @@ test('Apache config: balanced blocks, DocumentRoot public, root denied, hardenin
   assert.match(vhost, /<Directory \/var\/www\/html\/public>[^<]*\n\s*Options SymLinksIfOwnerMatch\n/, 'rewrite rules need symlink following');
   const sec = read('docker/apache/zz-security.conf');
   for (const d of ['ServerTokens Prod', 'ServerSignature Off', 'TraceEnable Off']) assert.ok(sec.includes(d), d);
+  // Bodies: 1 MB everywhere; the 52 MB upload limit only for POST to the three upload routes, matched on
+  // the original request line (the .htaccess rewrite to /index.php would defeat a <Location> match).
+  assert.match(sec, /^LimitRequestBody 1048576$/m, 'small global body limit');
+  const big = sec.match(/<If "%\{THE_REQUEST\} =~ m#(.+)#">\s*\n\s*LimitRequestBody 54525952\s*\n\s*<\/If>/);
+  assert.ok(big, 'large limit only inside the upload-route <If>');
+  const uploadLine = new RegExp(big[1]);
+  for (const line of ['POST /gallery HTTP/1.1', 'POST /instructors HTTP/1.1', 'POST /instructors/12/image HTTP/1.1', 'POST /gallery?x=1 HTTP/1.1']) {
+    assert.match(line, uploadLine, line);
+  }
+  for (const line of ['POST /auth/login HTTP/1.1', 'POST /bookings HTTP/1.1', 'DELETE /gallery HTTP/1.1', 'POST /gallery/ HTTP/1.1',
+    'POST /instructors/12 HTTP/1.1', 'PUT /instructors/12/image HTTP/1.1', 'POST /x/gallery HTTP/1.1']) {
+    assert.doesNotMatch(line, uploadLine, line);
+  }
+  assert.equal((sec.match(/LimitRequestBody/g) ?? []).length, 2);
+  const mpm = read('docker/apache/zz-mpm.conf');
+  const workers = Number(mpm.match(/MaxRequestWorkers\s+(\d+)/)[1]);
+  assert.ok(workers >= 4 && workers <= 5, `MaxRequestWorkers ${workers} fits a 512 MB instance`);
   const ht = read('public/.htaccess');
   assert.match(ht, /RewriteRule \^ index\.php \[QSA,L\]/);
   assert.match(ht, /HTTP_AUTHORIZATION/);
