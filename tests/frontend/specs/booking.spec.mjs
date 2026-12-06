@@ -23,7 +23,7 @@ test("private lesson: busy slots are disabled and the request contains only cont
   await expect(page.locator("#private-fields")).toBeVisible();
   await expect(page.locator("#admin-participant")).toBeHidden();
   // only private-instruction services are offered
-  await expect(page.locator("#booking-service option")).toHaveText(["Izaberite", "1 na 1", "1 na 2"]);
+  await expect(page.locator("#booking-service option")).toHaveText(["Izaberite vrstu časa", "1 na 1 · 60 KM/sat", "1 na 2 · 80 KM/sat"]);
   await page.selectOption("#booking-service", "82");
   await pickDate(page, tomorrow);
   await page.selectOption("#booking-instructor-select", "2");
@@ -107,7 +107,7 @@ test("admin booking by phone includes participant fields", async ({ page }) => {
   const post = api.calls.find((c) => c.method === "POST" && c.path === "bookings");
   expect(post.body).toEqual({
     instructor_id: 3, service_id: 83, date: tomorrow, start_time: "09:00", num_of_hours: 3,
-    participant_first_name: "Haris", participant_last_name: "Hasić", participant_phone: "+38761123456"
+    participant_first_name: "Haris", participant_last_name: "Hasić", participant_phone: "+387 61 123 456"
   });
 });
 
@@ -132,7 +132,7 @@ test("ski school: full weeks are disabled and the request has the contract field
   await expect(page.locator(".toast-success")).toContainText("školu skijanja");
   const post = api.calls.find((c) => c.method === "POST" && c.path === "bookings/ski-school");
   expect(post.body).toEqual({
-    week_id: 11, first_name: "Lejla", last_name: "Anić", phone_number: "+38761123456", date_of_birth: "2016-05-01",
+    week_id: 11, first_name: "Lejla", last_name: "Anić", phone_number: "+387 61 123 456", date_of_birth: "2016-05-01",
     ski_level: "početnik", address: "Ilidža", is_vegetarian: 1, allergies: "Kikiriki"
   });
 });

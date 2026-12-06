@@ -27,3 +27,9 @@ export async function clickNav(page, view) {
   await link.click();
   await expect(page.locator(`main#spapp > section#view-${view}.is-active`)).toBeVisible();
 }
+
+// "2026-12-09" -> "09.12.2026." (the site's date format)
+export function fmt(iso) {
+  const [y, m, d] = iso.split("-");
+  return `${d}.${m}.${y}.`;
+}

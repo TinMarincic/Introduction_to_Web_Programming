@@ -30,13 +30,56 @@
   document.getElementById("auth-button").addEventListener("click", function (e) {
     if (this.getAttribute("data-action") !== "logout") return;
     e.preventDefault();
-    Session.clear();
-    UI.toast.info("Odjavljeni ste.");
-    Router.go("home");
+    Session.clear({ view: "home", message: "Odjavljeni ste.", level: "info" });
   });
 
-  Session.onChange(function () {
+  /*
+   * When a session ends (logout here or in another tab, expired token, another account signed in
+   * elsewhere) the page is reloaded, so tables and bookings rendered for that session do not stay
+   * in the hidden views of this tab. The message is shown again after the reload.
+   */
+  var FLASH_KEY = "unisport.flash";
+  var PRIVATE_VIEWS = { admin_panel: true, instructor_panel: true };
+  var activeToken = Session.token();
+  // Pages render with whatever session is stored when they open, so keep track of it there too.
+  document.addEventListener("route:change", function () { activeToken = Session.token(); });
+
+  function reloadClean(reason) {
+    reason = reason || {};
+    var current = Router.current();
+    var view = reason.view || (current && !PRIVATE_VIEWS[current] ? current : "home");
+    try {
+      window.sessionStorage.setItem(FLASH_KEY, JSON.stringify({
+        message: reason.message || "Odjavljeni ste.",
+        level: reason.level || "info",
+        returnTo: reason.returnTo || null
+      }));
+    } catch (e) { /* storage blocked: the page still reloads, only the message is lost */ }
+    history.replaceState(null, "", "#" + view);
+    window.location.reload();
+  }
+
+  function showFlash() {
+    var flash = null;
+    try {
+      flash = JSON.parse(window.sessionStorage.getItem(FLASH_KEY) || "null");
+      window.sessionStorage.removeItem(FLASH_KEY);
+    } catch (e) { flash = null; }
+    if (!flash || typeof flash.message !== "string") return;
+    var level = { info: 1, warning: 1, success: 1, error: 1 }[flash.level] ? flash.level : "info";
+    UI.toast[level](flash.message);
+    if (flash.returnTo) Router.setReturnTarget(flash.returnTo);
+  }
+
+  Session.onChange(function (session, reason) {
+    var token = session ? session.token : null;
+    var ended = !!activeToken && token !== activeToken;
+    activeToken = token;
     updateNav();
+    if (ended) {
+      reloadClean(reason);
+      return;
+    }
     var view = Router.current();
     // Leave pages that need a role the visitor no longer has.
     if ((view === "admin_panel" && !Session.hasRole("admin")) ||
@@ -61,5 +104,6 @@
   Router.define("instructor_panel", { title: "Moj panel", roles: ["instructor"], onCreate: P.instructor.onCreate, onReady: P.instructor.onReady });
 
   updateNav();
+  showFlash();
   Router.start("home");
 })();

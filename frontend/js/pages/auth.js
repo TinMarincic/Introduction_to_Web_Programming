@@ -11,6 +11,20 @@
     return "home";
   }
 
+  // Pages an instructor is not offered (hidden in their menu).
+  var HIDDEN_FOR = { instructor: { booking: true, contact: true, team: true } };
+
+  /* After signing in: back to the page the visitor came from (e.g. #booking), else the role's start page. */
+  function goAfterSignIn(role) {
+    var target = Router.takeReturnTarget();
+    var hidden = HIDDEN_FOR[role] || {};
+    if (target && target.view !== "home" && !hidden[target.view] && Router.allows(target.view, role)) {
+      Router.go(target.view, target.params);
+      return;
+    }
+    Router.go(landingFor(role));
+  }
+
   /* ---------- Sign in ---------- */
 
   var lastUnverifiedEmail = "";
@@ -38,7 +52,7 @@
             Session.set(res.token, res.user);
             $form[0].reset();
             UI.toast.success("Dobrodošli, " + (res.user.name || "") + "!");
-            Router.go(landingFor(res.user.role));
+            goAfterSignIn(res.user.role);
           })
           .catch(function (err) {
             if (err.code === "email_not_verified") {
@@ -90,20 +104,25 @@
           phone: { required: true, phoneValid: true },
           password: PASSWORD_RULES
         },
-        messages: { password: PASSWORD_MESSAGES }
+        messages: {
+          name: { required: "Unesite ime." },
+          surname: { required: "Unesite prezime." },
+          email: { required: "Unesite email." },
+          phone: { required: "Unesite broj telefona." },
+          password: $.extend({ required: "Unesite lozinku." }, PASSWORD_MESSAGES)
+        }
       });
 
       $form.on("submit", function (e) {
         e.preventDefault();
         UI.hideAlert("#register-alert");
         if (!$form.valid()) return;
-        var iti = window.intlTelInputGlobals.getInstance(phone);
         var email = $("#reg-email").val().trim().toLowerCase();
         var payload = {
           name: $("#reg-name").val().trim(),
           surname: $("#reg-surname").val().trim(),
           username: email,
-          phone: iti ? iti.getNumber() : phone.value.trim(),
+          phone: window.phoneForApi(phone),
           password: $("#reg-password").val()
         };
         UI.busy($form.find("[type=submit]"), Api.post("auth/register", payload, { auth: false }), "Registracija…")
@@ -132,7 +151,7 @@
   var forgot = {
     onCreate: function () {
       var $form = $("#forgot-form");
-      $form.validate({ rules: { email: { required: true, strictEmail: true } } });
+      $form.validate({ rules: { email: { required: true, strictEmail: true } }, messages: { email: { required: "Unesite email." } } });
       $form.on("submit", function (e) {
         e.preventDefault();
         UI.hideAlert("#forgot-alert");
@@ -158,7 +177,10 @@
     onCreate: function (root) {
       UI.initPasswordToggles(root);
       var $form = $("#reset-form");
-      $form.validate({ rules: { password: PASSWORD_RULES }, messages: { password: PASSWORD_MESSAGES } });
+      $form.validate({
+        rules: { password: PASSWORD_RULES },
+        messages: { password: $.extend({ required: "Unesite novu lozinku." }, PASSWORD_MESSAGES) }
+      });
       $form.on("submit", function (e) {
         e.preventDefault();
         UI.hideAlert("#reset-alert");
@@ -168,8 +190,13 @@
           .then(function () {
             resetToken = null;
             $form[0].reset();
-            UI.toast.success("Lozinka je promijenjena. Prijavite se novom lozinkom.");
-            Session.clear();
+            var message = "Lozinka je promijenjena. Prijavite se novom lozinkom.";
+            if (Session.isLoggedIn()) {
+              // Ends the old session too (the page reloads on the sign-in form).
+              Session.clear({ view: "sign_in", message: message, level: "success" });
+              return;
+            }
+            UI.toast.success(message);
             Router.go("sign_in");
           })
           .catch(function (err) { UI.showAlert("#reset-alert", "danger", err.message); });
@@ -186,19 +213,41 @@
 
   /* ---------- E-mail verification (link: #verify_email/token=...) ---------- */
 
+  var VERIFIED_KEY = "unisport.verifiedLink";
+
+  function rememberVerified(token) {
+    try { window.localStorage.setItem(VERIFIED_KEY, token); } catch (e) { /* not essential */ }
+  }
+
+  function wasVerified(token) {
+    try { return window.localStorage.getItem(VERIFIED_KEY) === token; } catch (e) { return false; }
+  }
+
   function verifyEmail(params) {
     var token = params && params.token;
     if (!token) {
       Router.go("home");
       return;
     }
-    Router.go("sign_in");
+    Router.go(Session.isLoggedIn() ? "home" : "sign_in");
+    // Mail apps and link scanners often open a link twice; the second time it is already used.
+    if (wasVerified(token)) {
+      UI.toast.success("Email je već potvrđen. Možete se prijaviti.");
+      return;
+    }
     Api.post("auth/verify-email", { token: token }, { auth: false })
       .then(function () {
+        rememberVerified(token);
         UI.toast.success("Email je potvrđen. Sada se možete prijaviti.");
       })
       .catch(function (err) {
-        UI.toast.error(err.status === 0 ? err.message : "Link za potvrdu nije važeći ili je istekao. Prijavite se da biste dobili novi.");
+        if (err.status === 0 || err.status === 429 || err.status >= 500) {
+          UI.toast.error(err.message);
+          return;
+        }
+        // Used or expired: not necessarily a problem, the account may already be confirmed.
+        UI.toast.info("Ovaj link je već iskorišten ili je istekao. Ako ste email već potvrdili, samo se prijavite. " +
+          "Ako niste, pri prijavi možete zatražiti novi link.");
       });
   }
 

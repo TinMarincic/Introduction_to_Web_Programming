@@ -43,9 +43,15 @@ const securityHeaders = loadHeaders();
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
+  // Like Cloudflare Pages ("pretty URLs"): /tpl/x.html redirects to /tpl/x, and /tpl/x serves x.html.
+  if (/\.html$/.test(url.pathname) && url.pathname !== "/index.html") {
+    res.writeHead(308, { Location: url.pathname.replace(/\.html$/, "") + url.search }).end();
+    return;
+  }
   let file = path.normalize(path.join(root, decodeURIComponent(url.pathname)));
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+  if (!fs.existsSync(file) && !path.extname(file) && fs.existsSync(file + ".html")) file += ".html";
   if (!fs.existsSync(file)) { res.writeHead(404, { "Content-Type": "text/plain" }).end("not found"); return; }
   const stat = fs.statSync(file);
   const type = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";

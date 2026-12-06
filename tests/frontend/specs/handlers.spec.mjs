@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { installMockApi, loginAs } from "../mock-api.mjs";
+import { installMockApi, loginAs, daysFromToday } from "../mock-api.mjs";
 import { gotoView, clickNav } from "./helpers.mjs";
 
 const count = (api, method, path) => api.calls.filter((c) => c.method === method && c.path === path).length;
@@ -41,7 +41,7 @@ test("admin create service sends exactly one request after visiting the panel th
   await expect(page.locator("#serviceModal")).toBeHidden();
   expect(count(api, "POST", "api/services")).toBe(1);
   expect(api.calls.find((c) => c.method === "POST" && c.path === "api/services").body)
-    .toEqual({ name: "1 na 3", category: "private_instruction", description: "Tri polaznika", price: 100 });
+    .toEqual({ name: "1 na 3", category: "private_instruction", description: "Tri polaznika", price: 100, ski_level: null });
 });
 
 test("booking date change loads instructors once after several visits", async ({ page }) => {
@@ -55,7 +55,7 @@ test("booking date change loads instructors once after several visits", async ({
   await clickNav(page, "booking");
   await page.click('label.choice-card:has(input[value="privateInstruction"])');
   const before = count(api, "GET", "instructors/available");
-  await page.evaluate(() => document.querySelector("#booking-date")._flatpickr.setDate(new Date(), true));
+  await page.evaluate((d) => document.querySelector("#booking-date")._flatpickr.setDate(d, true), daysFromToday(1));
   await expect(page.locator("#booking-instructor-select option")).toHaveCount(3);
   expect(count(api, "GET", "instructors/available") - before).toBe(1);
 });

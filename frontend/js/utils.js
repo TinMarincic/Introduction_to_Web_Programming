@@ -9,21 +9,31 @@
     return String(value).replace(/[&<>"'`]/g, function (ch) { return HTML_ESCAPES[ch]; });
   }
 
-  /* Only http(s) URLs or plain relative paths are allowed into src/href attributes. */
+  /*
+   * URLs from the API that go into src/href attributes. Allowed: absolute http(s) URLs and
+   * relative paths on this site (instructor photos such as "assets/img/team/Goran Crnoja U1.jpg").
+   * Anything with control characters, surrounding whitespace or another scheme (javascript:, data:,
+   * //other-host) gets the fallback. The result is the browser-resolved, percent-encoded URL.
+   */
+  var UNSAFE_URL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029"'<>\\`]/;
+
   function safeUrl(value, fallback) {
     fallback = fallback || "";
-    if (typeof value !== "string") return fallback;
-    var url = value.trim();
-    if (!url) return fallback;
-    if (/^https?:\/\//i.test(url)) {
-      return /^https?:\/\/[^\s"'<>\\]+$/i.test(url) ? url : fallback;
-    }
-    // Relative paths only: no scheme (javascript:, data:, ...), no protocol-relative //host.
-    if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.indexOf("//") === 0 || /["'<>\\]/.test(url)) {
+    if (typeof value !== "string" || !value) return fallback;
+    if (UNSAFE_URL_CHARS.test(value) || /^\s|\s$/.test(value)) return fallback;
+    var absolute = /^https?:\/\//i.test(value);
+    // Spaces are only expected in relative file names; absolute URLs must already be encoded.
+    if (absolute && /\s/.test(value)) return fallback;
+    if (!absolute && (/^[a-z][a-z0-9+.-]*:/i.test(value) || /^[\\/]{2}/.test(value))) return fallback;
+    var url;
+    try {
+      url = new URL(value, window.location.href);
+    } catch (e) {
       return fallback;
     }
-    // Team photos have spaces and non-ASCII letters in their file names.
-    return url.indexOf("%") === -1 ? encodeURI(url) : url;
+    if (url.protocol !== "http:" && url.protocol !== "https:") return fallback;
+    if (!absolute && url.origin !== window.location.origin) return fallback;
+    return url.href;
   }
 
   function pad(n) { return n < 10 ? "0" + n : String(n); }
@@ -45,9 +55,42 @@
     return d;
   }
 
+  /*
+   * The school works in Europe/Sarajevo time and the API decides what is "past" in that zone,
+   * so "today" and "now" must not depend on the visitor's own time zone.
+   */
+  var ZONE = "Europe/Sarajevo";
+  var zoneFormat;
+
+  function zoneParts(at) {
+    var d = at || new Date();
+    if (zoneFormat === undefined) {
+      try {
+        zoneFormat = new Intl.DateTimeFormat("en-CA", {
+          timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+        });
+      } catch (e) {
+        zoneFormat = null;
+      }
+    }
+    if (!zoneFormat) {
+      return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes() };
+    }
+    var p = {};
+    zoneFormat.formatToParts(d).forEach(function (part) { p[part.type] = part.value; });
+    return { year: Number(p.year), month: Number(p.month), day: Number(p.day), hour: Number(p.hour) % 24, minute: Number(p.minute) };
+  }
+
+  /* Current date and hour in Sarajevo: { date: "yyyy-mm-dd", hour: 0-23, minute } */
+  function zoneNow() {
+    var p = zoneParts();
+    return { date: p.year + "-" + pad(p.month) + "-" + pad(p.day), hour: p.hour, minute: p.minute };
+  }
+
+  /* Today's date in Sarajevo as a local Date at midnight (for calendar arithmetic and pickers). */
   function today() {
-    var now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var p = zoneParts();
+    return new Date(p.year, p.month - 1, p.day);
   }
 
   /* "2027-01-04" -> "04.01.2027." */
@@ -55,6 +98,14 @@
     var d = parseIsoDate(value);
     if (!d) return value ? String(value) : "";
     return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear() + ".";
+  }
+
+  /* "2027-01-04", "2027-01-08" -> "04.01. – 08.01.2027." */
+  function formatRange(start, end) {
+    var a = parseIsoDate(start), b = parseIsoDate(end);
+    if (!a || !b) return formatDate(start) + (end ? " – " + formatDate(end) : "");
+    var left = pad(a.getDate()) + "." + pad(a.getMonth() + 1) + "." + (a.getFullYear() !== b.getFullYear() ? a.getFullYear() + "." : "");
+    return left + " – " + formatDate(end);
   }
 
   var WEEKDAYS_SHORT = ["Ned", "Pon", "Uto", "Sri", "Čet", "Pet", "Sub"];
@@ -92,6 +143,24 @@
     return n + " " + plural(n, "slobodno mjesto", "slobodna mjesta", "slobodnih mjesta");
   }
 
+  /* Phone numbers for display: "+38761222333" -> "+387 61 222 333". Other formats are shown as stored. */
+  function formatPhone(value) {
+    var raw = value === null || value === undefined ? "" : String(value).trim();
+    var compact = raw.replace(/[\s/-]/g, "");
+    var m = /^(?:\+|00)387(\d{2})(\d{3})(\d{3,4})$/.exec(compact);
+    if (m) return "+387 " + m[1] + " " + m[2] + " " + m[3];
+    if (/^\+\d{8,15}$/.test(compact) && window.intlTelInputUtils) {
+      var formatted = window.intlTelInputUtils.formatNumber(compact, null, window.intlTelInputUtils.numberFormat.INTERNATIONAL);
+      if (formatted && formatted.replace(/\D/g, "") === compact.replace(/\D/g, "")) return formatted;
+    }
+    return raw;
+  }
+
+  /* tel: link for a stored number (digits and a leading + only). */
+  function telHref(value) {
+    return "tel:" + String(value || "").replace(/[^+\d]/g, "");
+  }
+
   function byteLength(str) {
     return new TextEncoder().encode(str || "").length;
   }
@@ -106,12 +175,65 @@
 
   var UI = {};
 
+  // Errors and warnings stay longer than confirmations: they usually ask the visitor to do something.
   UI.toast = {
     success: function (msg) { window.toastr.success(msg); },
-    error: function (msg) { window.toastr.error(msg); },
+    error: function (msg) { window.toastr.error(msg, "", { timeOut: 12000, extendedTimeOut: 4000 }); },
     info: function (msg) { window.toastr.info(msg); },
-    warning: function (msg) { window.toastr.warning(msg); }
+    warning: function (msg) { window.toastr.warning(msg, "", { timeOut: 9000, extendedTimeOut: 3000 }); }
   };
+
+  /*
+   * The free backend sleeps when idle and the first request can take up to a minute.
+   * After SLOW_AFTER_MS of waiting, every loading state and busy button explains that in place.
+   */
+  var SLOW_AFTER_MS = 5000;
+  var SLOW_TEXT = "Server se pokreće, ovo može potrajati do minute…";
+
+  function slowNote() {
+    var note = document.createElement("div");
+    note.className = "slow-note";
+    note.setAttribute("role", "status");
+    note.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>' + esc(SLOW_TEXT) + "</span>";
+    return note;
+  }
+
+  /* Calls place(noteElement) if the promise is still pending after SLOW_AFTER_MS; removes the note when it settles. */
+  UI.whenSlow = function (promise, place) {
+    var note = null;
+    var timer = setTimeout(function () {
+      note = slowNote();
+      place(note);
+    }, SLOW_AFTER_MS);
+    function done() {
+      clearTimeout(timer);
+      if (note && note.parentNode) note.parentNode.removeChild(note);
+    }
+    Promise.resolve(promise).then(done, done);
+    return promise;
+  };
+
+  /* Loading placeholders from UI.loading() get the same note; one timer checks them while any are on the page. */
+  var slowTimer = null;
+  function checkSlowStates() {
+    var pending = document.querySelectorAll(".state-loading[data-since]:not(.is-slow)");
+    var now = Date.now();
+    pending.forEach(function (el) {
+      if (now - Number(el.getAttribute("data-since")) < SLOW_AFTER_MS) return;
+      el.classList.add("is-slow");
+      var text = document.createElement("span");
+      text.className = "slow-text";
+      text.textContent = SLOW_TEXT;
+      el.appendChild(text);
+    });
+    if (!pending.length) {
+      clearInterval(slowTimer);
+      slowTimer = null;
+    }
+  }
+  function watchSlowStates() {
+    if (!slowTimer) slowTimer = setInterval(checkSlowStates, 1000);
+  }
 
   /*
    * Promise-based confirmation using the shared Bootstrap modal in index.html.
@@ -150,14 +272,23 @@
         settle(true);
         if (shown) modal.hide();
       }
+      // Bootstrap ignores hide() while the dialog is still fading in, so a quick "Odustani"
+      // is remembered here and applied once the dialog is shown.
+      function onDismiss(e) {
+        if (!e.target.closest("[data-bs-dismiss=modal]")) return;
+        settle(false);
+        if (shown) modal.hide();
+      }
       function onHidden() {
         okBtn.removeEventListener("click", onOk);
+        modalEl.removeEventListener("click", onDismiss);
         modalEl.removeEventListener("shown.bs.modal", onShown);
         modalEl.removeEventListener("hidden.bs.modal", onHidden);
         settle(false);
         resolveHidden();
       }
       okBtn.addEventListener("click", onOk);
+      modalEl.addEventListener("click", onDismiss);
       modalEl.addEventListener("shown.bs.modal", onShown);
       modalEl.addEventListener("hidden.bs.modal", onHidden);
       modal.show();
@@ -171,23 +302,35 @@
     return opened.then(function (d) { return d.answer; });
   };
 
-  /* Disables a button and shows a spinner while a promise runs. */
+  /*
+   * Disables a button and shows a spinner while a promise runs, then restores the label it had
+   * when this call started (never a label remembered from an earlier call).
+   */
   UI.busy = function (button, promise, busyText) {
     var $btn = $(button);
     if (!$btn.length) return promise;
-    var original = $btn.data("label") || $btn.html();
-    $btn.data("label", original);
+    var btn = $btn[0];
+    if (btn.getAttribute("aria-busy") === "true") return promise;
+    var original = btn.innerHTML;
     $btn.prop("disabled", true).attr("aria-busy", "true")
       .html('<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>' + esc(busyText || "Molimo sačekajte…"));
+    UI.whenSlow(promise, function (note) {
+      var group = btn.closest(".input-group, .panel-section-head");
+      var footer = btn.closest(".modal-footer");
+      if (footer) footer.insertBefore(note, footer.firstChild);
+      else if (group) group.parentNode.insertBefore(note, group.nextSibling);
+      else btn.parentNode.insertBefore(note, btn.nextSibling);
+    });
     function restore() {
       $btn.prop("disabled", false).removeAttr("aria-busy").html(original);
     }
     return promise.then(function (v) { restore(); return v; }, function (e) { restore(); throw e; });
   };
 
-  UI.loading = function (text) {
-    return '<div class="state state-loading" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>' +
-      esc(text || "Učitavanje…") + "</span></div>";
+  UI.loading = function (text, inline) {
+    watchSlowStates();
+    return '<div class="state state-loading' + (inline ? " state-inline" : "") + '" role="status" data-since="' + Date.now() + '">' +
+      '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>' + esc(text || "Učitavanje…") + "</span></div>";
   };
 
   UI.empty = function (text) {
@@ -233,7 +376,9 @@
     parseIsoDate: parseIsoDate,
     addDays: addDays,
     today: today,
+    zoneNow: zoneNow,
     formatDate: formatDate,
+    formatRange: formatRange,
     formatTime: formatTime,
     hourOf: hourOf,
     weekdayName: weekdayName,
@@ -241,6 +386,8 @@
     hoursLabel: hoursLabel,
     spotsLabel: spotsLabel,
     byteLength: byteLength,
+    formatPhone: formatPhone,
+    telHref: telHref,
     sessionTypeLabel: sessionTypeLabel,
     statusLabel: statusLabel,
     pad: pad

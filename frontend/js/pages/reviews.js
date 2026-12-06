@@ -12,13 +12,21 @@
     return '<div class="stars" role="img" aria-label="Ocjena ' + g + ' od 5">' + html + "</div>";
   }
 
-  function card(r) {
+  // After posting, the button stays hidden for this visit (the API allows a few reviews a day).
+  var postedThisVisit = false;
+
+  function card(r, isAdmin) {
     var note = (r.note || "").trim();
+    var author = r.user_full_name || "Polaznik";
     return '<article class="review-item">' +
-      "<header><h2>" + esc(r.user_full_name || "Polaznik") + "</h2>" +
+      "<header><h2>" + esc(author) + "</h2>" +
       (r.created_at ? '<time datetime="' + esc(String(r.created_at).slice(0, 10)) + '">' + esc(Utils.formatDate(r.created_at)) + "</time>" : "") +
       "</header>" + stars(r.grade) +
       (note ? '<blockquote><p>' + esc(note) + "</p></blockquote>" : "") +
+      (isAdmin && r.id !== undefined && r.id !== null
+        ? '<button type="button" class="btn btn-outline-danger btn-sm review-delete" data-action="delete-review" data-id="' + esc(r.id) +
+          '" data-author="' + esc(author) + '"><i class="bi bi-trash me-1" aria-hidden="true"></i>Obriši</button>'
+        : "") +
       "</article>";
   }
 
@@ -31,7 +39,8 @@
         return;
       }
       reviews.sort(function (a, b) { return String(b.created_at || "").localeCompare(String(a.created_at || "")) || (b.id - a.id); });
-      list.innerHTML = reviews.map(card).join("");
+      var isAdmin = Session.hasRole("admin");
+      list.innerHTML = reviews.map(function (r) { return card(r, isAdmin); }).join("");
     }).catch(function (err) {
       list.innerHTML = UI.errorState(err.message || "Nije moguće učitati recenzije.");
     });
@@ -40,7 +49,7 @@
   function checkCanReview() {
     var box = document.getElementById("add-review-container");
     box.hidden = true;
-    if (!Session.hasRole("user")) return;
+    if (!Session.hasRole("user") || postedThisVisit) return;
     Api.get("me/can-review").then(function (res) {
       box.hidden = !(res && res.can_review);
     }).catch(function () { box.hidden = true; });
@@ -48,6 +57,20 @@
 
   function onCreate(root) {
     $(root).on("click", "[data-action=retry]", loadReviews);
+
+    // Moderation: the admin can remove a review (DELETE /reviews/{id}).
+    $(root).on("click", "[data-action=delete-review]", function () {
+      var id = this.getAttribute("data-id");
+      var author = this.getAttribute("data-author") || "";
+      UI.confirm("Obrisati recenziju koju je napisao/la " + author + "? Ova radnja se ne može poništiti.", { confirmText: "Obriši", title: "Brisanje recenzije" })
+        .then(function (ok) {
+          if (!ok) return;
+          Api.del("reviews/" + encodeURIComponent(id)).then(function () {
+            UI.toast.success("Recenzija je obrisana.");
+            loadReviews();
+          }).catch(function (err) { Api.report(err, "Recenziju nije moguće obrisati."); });
+        });
+    });
 
     var $form = $("#review-form");
     $form.validate({
@@ -72,6 +95,7 @@
         UI.modal("addReviewModal").hide();
         $form[0].reset();
         $("#review-note-count").text("0");
+        postedThisVisit = true;
         loadReviews();
         checkCanReview();
       }).catch(function (err) { Api.report(err, "Recenziju nije moguće objaviti."); });

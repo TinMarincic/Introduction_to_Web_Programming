@@ -72,14 +72,17 @@
     window.AOS.init({ duration: 600, easing: "ease-in-out", once: true, mirror: false, disable: "phone" });
   }
 
-  /* toastr: escape HTML in every message (names and API messages are user-controlled). */
+  /*
+   * toastr: escape HTML in every message (names and API messages are user-controlled).
+   * Toasts sit at the bottom so they never cover the page heading and its main action button.
+   */
   window.toastr.options = {
     escapeHtml: true,
     closeButton: true,
     newestOnTop: true,
-    positionClass: "toast-top-right",
-    timeOut: 5000,
-    extendedTimeOut: 2000,
+    positionClass: "toast-bottom-right",
+    timeOut: 6000,
+    extendedTimeOut: 3000,
     preventDuplicates: true
   };
 
@@ -108,8 +111,15 @@
     digits: "Unesite cijeli broj.",
     min: $.validator.format("Vrijednost mora biti najmanje {0}."),
     max: $.validator.format("Vrijednost može biti najviše {0}."),
+    range: $.validator.format("Unesite vrijednost od {0} do {1}."),
+    step: $.validator.format("Unesite višekratnik broja {0}."),
     minlength: $.validator.format("Unesite najmanje {0} znakova."),
-    maxlength: $.validator.format("Unesite najviše {0} znakova.")
+    maxlength: $.validator.format("Unesite najviše {0} znakova."),
+    rangelength: $.validator.format("Unesite od {0} do {1} znakova."),
+    equalTo: "Unesite istu vrijednost ponovo.",
+    url: "Unesite ispravnu web adresu.",
+    date: "Unesite ispravan datum.",
+    dateISO: "Unesite ispravan datum."
   });
   $.validator.addMethod("maxBytes", function (value, el, max) {
     return this.optional(el) || Utils.byteLength(value) <= max;
@@ -123,15 +133,55 @@
     return this.optional(el) || /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/.test(value);
   }, "Unesite ispravnu email adresu.");
 
-  /* intl-tel-input defaults shared by all phone fields. */
+  /* intl-tel-input defaults shared by all phone fields, with Bosnian country names. */
+  var PREFERRED_COUNTRIES = ["ba", "hr", "rs", "me", "si", "de", "at", "ch"];
+  var COUNTRY_NAMES_BS = {
+    ba: "Bosna i Hercegovina", hr: "Hrvatska", rs: "Srbija", me: "Crna Gora", si: "Slovenija",
+    de: "Njemačka", at: "Austrija", ch: "Švicarska"
+  };
+  var localizedCountries = null;
+
+  function countryNames() {
+    if (localizedCountries) return localizedCountries;
+    localizedCountries = {};
+    try {
+      // The browser's own Bosnian names for every country, where it has Bosnian locale data.
+      var names = new Intl.DisplayNames(["bs"], { type: "region" });
+      if (/^bs\b/.test(names.resolvedOptions().locale)) {
+        window.intlTelInputGlobals.getCountryData().forEach(function (c) {
+          var name = names.of(c.iso2.toUpperCase());
+          if (name && name.toUpperCase() !== c.iso2.toUpperCase()) localizedCountries[c.iso2] = name;
+        });
+      }
+    } catch (e) { /* no Intl.DisplayNames: use the list below */ }
+    Object.keys(COUNTRY_NAMES_BS).forEach(function (k) { localizedCountries[k] = COUNTRY_NAMES_BS[k]; });
+    return localizedCountries;
+  }
+
   window.initPhoneInput = function (input) {
     if (!input || window.intlTelInputGlobals.getInstance(input)) return window.intlTelInputGlobals.getInstance(input);
     return window.intlTelInput(input, {
       initialCountry: "ba",
-      preferredCountries: ["ba", "hr", "rs", "me", "si", "de", "at", "ch"],
+      preferredCountries: PREFERRED_COUNTRIES,
+      localizedCountries: countryNames(),
       separateDialCode: true,
       autoPlaceholder: "aggressive",
       utilsScript: "vendor/intl-tel-input/js/utils.js"
     });
+  };
+
+  /*
+   * The number to send to the API, in the spaced international form ("+387 61 222 333") that
+   * registration and the seed data use, so all numbers look the same in the panels.
+   * The API accepts digits and spaces only, at most 21 characters; otherwise E.164 is sent.
+   */
+  window.phoneForApi = function (input) {
+    var iti = window.intlTelInputGlobals.getInstance(input);
+    if (!iti) return input.value.trim();
+    var e164 = iti.getNumber();
+    var utils = window.intlTelInputUtils;
+    if (!utils) return e164;
+    var spaced = String(iti.getNumber(utils.numberFormat.INTERNATIONAL) || "").replace(/[^\d+]+/g, " ").replace(/\s+/g, " ").trim();
+    return /^\+[0-9][0-9 ]{5,19}$/.test(spaced) && spaced.replace(/\D/g, "") === e164.replace(/\D/g, "") ? spaced : e164;
   };
 })();

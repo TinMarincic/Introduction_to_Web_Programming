@@ -21,9 +21,10 @@
     }
   }
 
-  function notify() {
+  function notify(reason) {
+    var current = read();
     listeners.forEach(function (fn) {
-      try { fn(read()); } catch (e) { /* ignore listener errors */ }
+      try { fn(current, reason || null); } catch (e) { /* ignore listener errors */ }
     });
   }
 
@@ -45,11 +46,15 @@
       Session.set(s.token, user);
     },
 
-    clear: function () {
+    /*
+     * Ends the session. `reason` ({ view, message, level, returnTo }) is passed to the listeners;
+     * app.js then reloads the page so no data of the ended session stays in the DOM.
+     */
+    clear: function (reason) {
       try {
         window.localStorage.removeItem(KEY);
       } catch (e) { /* ignore */ }
-      notify();
+      notify(reason);
     },
 
     token: function () {

@@ -2,18 +2,19 @@
 (function () {
   "use strict";
   var esc = Utils.esc;
-  var DEFAULT_PHOTO = "assets/img/team/default.jpg";
+  // Neutral placeholder for instructors without a photo (also used if a photo fails to load).
+  var DEFAULT_PHOTO = "assets/img/team/default.svg";
 
   function card(i) {
     var name = [i.name, i.surname].filter(Boolean).join(" ");
     var photo = Utils.safeUrl(i.image_url, DEFAULT_PHOTO);
     return '<article class="team-member">' +
-      '<div class="pic"><img src="' + esc(photo) + '" alt="' + esc(name) + '" width="600" height="900" loading="lazy" decoding="async"></div>' +
+      '<div class="pic"><img src="' + esc(photo) + '" alt="' + esc(name) + '" width="400" height="500" loading="lazy" decoding="async"></div>' +
       '<div class="member-info">' +
       "<h2>" + esc(name) + "</h2>" +
       (i.licence ? '<span class="licence">' + esc(i.licence) + "</span>" : "") +
-      '<p class="role">Instruktor skijanja</p>' +
-      '<a href="#booking" class="btn btn-primary btn-sm" data-hide-for="instructor">Rezervišite termin</a>' +
+      '<a href="#booking/instructor=' + esc(encodeURIComponent(String(i.id))) + '" class="btn btn-outline-primary btn-sm" data-hide-for="instructor"' +
+      ' aria-label="Rezervišite termin kod: ' + esc(name) + '">Rezervišite termin</a>' +
       "</div></article>";
   }
 

@@ -31,9 +31,22 @@
   var carousel = null;
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /*
+   * The hero has a desktop variant (photo) and a mobile variant (video with poster). Their media
+   * only carry data-src / data-poster in the template, so the variant that is removed here is
+   * never downloaded; the kept one gets its real src now.
+   */
   function setupHero(root) {
     var mobile = window.matchMedia("(max-width: 768px)").matches;
     root.querySelectorAll(mobile ? "[data-desktop-only]" : "[data-mobile-only]").forEach(function (el) { el.remove(); });
+    root.querySelectorAll("#hero-carousel [data-src]").forEach(function (el) {
+      el.setAttribute("src", el.getAttribute("data-src"));
+      el.removeAttribute("data-src");
+    });
+    root.querySelectorAll("#hero-carousel [data-poster]").forEach(function (el) {
+      el.setAttribute("poster", el.getAttribute("data-poster"));
+      el.removeAttribute("data-poster");
+    });
 
     var items = root.querySelectorAll("#hero-carousel .carousel-item");
     items.forEach(function (el, i) { el.classList.toggle("active", i === 0); });
@@ -50,9 +63,12 @@
       indicators.appendChild(b);
     });
 
+    // With "reduce motion" the video does not play by itself: its poster stays as a still image.
     var video = root.querySelector(".hero-video");
-    if (video) {
-      video.play().catch(function () { /* autoplay blocked: the poster stays */ });
+    if (video && !reduceMotion) {
+      video.setAttribute("autoplay", "");
+      var played = video.play();
+      if (played && played.catch) played.catch(function () { /* autoplay blocked: the poster stays */ });
     }
 
     carousel = new window.bootstrap.Carousel(root.querySelector("#hero-carousel"), {
@@ -62,36 +78,97 @@
     });
   }
 
-  function mediaHtml(item, isAdmin) {
-    var url = Utils.safeUrl(item.url);
-    if (!url) return "";
+  /*
+   * Gallery tiles are links with a lazy-loaded still (photo thumbnail or video poster).
+   * Videos only load and play inside the lightbox, never in the grid.
+   */
+  function tileHtml(item, index, count, isAdmin) {
     var del = isAdmin && item.key
-      ? '<button type="button" class="btn btn-danger btn-sm gallery-delete" data-key="' + esc(item.key) + '" aria-label="Obriši">' +
+      ? '<button type="button" class="btn btn-danger btn-sm gallery-delete" data-key="' + esc(item.key) + '" aria-label="Obriši stavku ' + (index + 1) + '">' +
         '<i class="bi bi-trash" aria-hidden="true"></i></button>'
       : "";
-    if (item.type === "video") {
-      var poster = Utils.safeUrl(item.poster);
-      return '<figure class="gallery-item">' +
-        '<video class="gallery-media" controls muted playsinline preload="none"' + (poster ? ' poster="' + esc(poster) + '"' : "") + ">" +
-        '<source src="' + esc(url) + '"></video>' + del + "</figure>";
+    var isVideo = item.type === "video";
+    var still = isVideo ? item.safePoster : (item.safeThumb || item.safeUrl);
+    var label = (isVideo ? "Pusti video " : "Uvećaj fotografiju ") + (index + 1) + " od " + count;
+    return '<figure class="gallery-item' + (isVideo ? " is-video" : "") + '">' +
+      '<a href="' + esc(item.safeUrl) + '" class="gallery-open" data-index="' + index + '" aria-label="' + esc(label) + '">' +
+      (still
+        ? '<img class="gallery-media" src="' + esc(still) + '" alt="" loading="lazy" decoding="async">'
+        : '<span class="gallery-media gallery-placeholder"></span>') +
+      (isVideo ? '<span class="play-badge" aria-hidden="true"><i class="bi bi-play-fill"></i></span>' : "") +
+      "</a>" + del + "</figure>";
+  }
+
+  /* The lightbox video gets its source only when its slide is shown (see slide_changed below). */
+  function videoElement(url, poster) {
+    var v = document.createElement("video");
+    v.className = "lightbox-video";
+    v.controls = true;
+    v.playsInline = true;
+    v.preload = "none";
+    v.setAttribute("data-src", url);
+    if (poster) v.poster = poster;
+    return v;
+  }
+
+  function activateVideo(slide) {
+    var v = slide && slide.querySelector("video");
+    if (!v) return;
+    if (!v.getAttribute("src") && v.getAttribute("data-src")) {
+      v.preload = "metadata";
+      v.src = v.getAttribute("data-src");
     }
-    var thumb = Utils.safeUrl(item.thumb) || url;
-    return '<figure class="gallery-item">' +
-      '<a href="' + esc(url) + '" class="glightbox" data-gallery="unisport" aria-label="Uvećaj sliku">' +
-      '<img class="gallery-media" src="' + esc(thumb) + '" alt="Unisport galerija" loading="lazy" decoding="async"></a>' +
-      del + "</figure>";
+    if (!reduceMotion && v.paused) {
+      var p = v.play();
+      if (p && p.catch) p.catch(function () { /* autoplay refused: the controls stay available */ });
+    }
+  }
+
+  function pauseAll() {
+    document.querySelectorAll(".glightbox-container video").forEach(function (v) { v.pause(); });
   }
 
   function render(items, isAdmin) {
     var grid = document.getElementById("gallery-grid");
-    grid.innerHTML = items.map(function (it) { return mediaHtml(it, isAdmin); }).join("");
+    var usable = items.map(function (it) {
+      return {
+        type: it.type === "video" ? "video" : "image",
+        key: it.key,
+        safeUrl: Utils.safeUrl(it.url),
+        safeThumb: Utils.safeUrl(it.thumb),
+        safePoster: Utils.safeUrl(it.poster)
+      };
+    }).filter(function (it) { return !!it.safeUrl; });
+
+    grid.innerHTML = usable.map(function (it, i) { return tileHtml(it, i, usable.length, isAdmin); }).join("");
+
     if (lightbox) lightbox.destroy();
-    lightbox = window.GLightbox({ selector: "#gallery-grid .glightbox", touchNavigation: true, loop: true });
+    lightbox = window.GLightbox({
+      elements: usable.map(function (it) {
+        return it.type === "video"
+          ? { content: videoElement(it.safeUrl, it.safePoster), width: "960px", height: "auto" }
+          : { href: it.safeUrl, type: "image" };
+      }),
+      touchNavigation: true,
+      loop: true,
+      autoplayVideos: false
+    });
+    // A slide's content can arrive just before or just after it becomes the current one.
+    lightbox.on("slide_changed", function (data) {
+      pauseAll();
+      activateVideo(data && data.current && data.current.slideNode);
+    });
+    lightbox.on("slide_after_load", function (data) {
+      if (data && lightbox && data.index === lightbox.index) activateVideo(data.slideNode);
+    });
+    lightbox.on("close", pauseAll);
   }
 
   function loadGallery() {
     var isAdmin = Session.hasRole("admin");
+    var grid = document.getElementById("gallery-grid");
     document.getElementById("gallery-upload-form").hidden = !isAdmin;
+    if (!grid.children.length) grid.innerHTML = '<div class="gallery-loading">' + UI.loading("Učitavanje galerije…") + "</div>";
     return Api.get("gallery", { auth: false }).then(function (items) {
       if (Array.isArray(items) && items.length) {
         render(items.filter(function (i) { return i && (i.type === "image" || i.type === "video"); }), isAdmin);
@@ -136,6 +213,11 @@
         input.value = "";
         return loadGallery();
       }).catch(function (err) { Api.report(err, "Otpremanje nije uspjelo."); });
+    });
+
+    $(root).on("click", ".gallery-open", function (e) {
+      e.preventDefault();
+      if (lightbox) lightbox.openAt(parseInt(this.getAttribute("data-index"), 10) || 0);
     });
 
     $(root).on("click", ".gallery-delete", function () {

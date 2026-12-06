@@ -39,11 +39,12 @@
             <button type="button" class="btn btn-outline-primary btn-sm" data-action="add-week"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Dodaj sedmicu</button>
           </div>
           <div class="table-responsive">
-            <table class="table align-middle">
-              <thead><tr><th scope="col">Naziv</th><th scope="col">Od</th><th scope="col">Do</th><th scope="col">Mjesta</th><th scope="col">Slobodno</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>
+            <table class="table align-middle table-stack">
+              <thead><tr><th scope="col">Naziv</th><th scope="col">Termin</th><th scope="col">Mjesta</th><th scope="col">Slobodno</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>
               <tbody id="weeks-body"></tbody>
             </table>
           </div>
+          <button type="button" class="btn btn-link btn-sm px-0 mt-2" id="toggle-past-weeks" aria-controls="weeks-body" aria-expanded="false" hidden></button>
         </div>
         <div class="panel-section">
           <h2>Prijave</h2>
@@ -59,7 +60,7 @@
             <button type="button" class="btn btn-outline-primary btn-sm" data-action="add-service"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nova usluga</button>
           </div>
           <div class="table-responsive">
-            <table class="table align-middle">
+            <table class="table align-middle table-stack">
               <thead><tr><th scope="col">Usluga</th><th scope="col">Vrsta</th><th scope="col">Opis</th><th scope="col">Cijena</th><th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>
               <tbody id="services-body"></tbody>
             </table>
@@ -75,7 +76,7 @@
             <button type="button" class="btn btn-outline-primary btn-sm" data-action="add-instructor"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Novi instruktor</button>
           </div>
           <div class="table-responsive">
-            <table class="table align-middle">
+            <table class="table align-middle table-stack">
               <thead><tr><th scope="col"><span class="visually-hidden">Slika</span></th><th scope="col">Ime</th><th scope="col">Licenca</th><th scope="col">Email</th><th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>
               <tbody id="team-body"></tbody>
             </table>
@@ -136,13 +137,23 @@
             <option value="other">Ostalo</option>
           </select>
         </div>
+        <div class="field mb-3" id="service-level-field" hidden>
+          <label for="service-level" class="form-label">Nivo polaznika</label>
+          <select class="form-select" id="service-level" name="ski_level" disabled aria-describedby="service-level-help">
+            <option value="">Svi nivoi</option>
+            <option value="početnik">Početnik</option>
+            <option value="napredni">Napredni</option>
+          </select>
+          <div class="form-text" id="service-level-help">Prijava u školu skijanja koristi cijenu za nivo koji je izabran za polaznika.</div>
+        </div>
         <div class="field mb-3">
           <label for="service-description" class="form-label">Opis</label>
           <textarea class="form-control" id="service-description" name="description" rows="3" maxlength="255"></textarea>
         </div>
         <div class="field">
           <label for="service-price" class="form-label">Cijena (KM)</label>
-          <input type="number" class="form-control" id="service-price" name="price" min="0" step="1">
+          <input type="number" class="form-control" id="service-price" name="price" min="0" inputmode="numeric" aria-describedby="service-price-help">
+          <div class="form-text" id="service-price-help">Cijeli iznos u KM. Prazno polje znači „cijena na upit”.</div>
         </div>
       </div>
       <div class="modal-footer">
@@ -175,7 +186,7 @@
           <div class="col-12 field">
             <label for="instructor-licence" class="form-label">Licenca</label>
             <select class="form-select" id="instructor-licence" name="licence" required>
-              <option value="">Izaberite</option>
+              <option value="">Izaberite licencu</option>
               <option value="Asistent učitelja">Asistent učitelja</option>
               <option value="U1">U1</option>
               <option value="U2">U2</option>

@@ -5,7 +5,8 @@
   function onCreate() {
     var $form = $("#contact-form");
     $form.validate({
-      rules: { subject: { required: true, maxlength: 150 }, message: { required: true, maxlength: 5000 } }
+      rules: { subject: { required: true, maxlength: 150 }, message: { required: true, maxlength: 5000 } },
+      messages: { subject: { required: "Unesite predmet poruke." }, message: { required: "Unesite poruku." } }
     });
 
     $form.on("submit", function (e) {

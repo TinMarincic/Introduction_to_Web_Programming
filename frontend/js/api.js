@@ -48,16 +48,25 @@
     return "Zahtjev nije uspio.";
   }
 
+  // Bosnian fallbacks for error codes whose response has no message of its own.
+  var CODE_MESSAGES = {
+    too_many_bookings: "Već imate najveći dozvoljeni broj aktivnih rezervacija. Za dodatne termine nas kontaktirajte.",
+    too_many_signups: "Za ovu sedmicu ste prijavili najveći dozvoljeni broj polaznika. Za dodatne prijave nas kontaktirajte."
+  };
+
   var expiredNotified = false;
 
   function handleExpiredSession() {
-    Session.clear();
-    if (!expiredNotified) {
-      expiredNotified = true;
-      UI.toast.warning("Vaša sesija je istekla. Prijavite se ponovo.");
-      setTimeout(function () { expiredNotified = false; }, 3000);
-    }
-    if (window.Router) window.Router.go("sign_in");
+    if (expiredNotified) return;
+    expiredNotified = true;
+    // Ends the session and reloads on the sign-in page (see app.js), so nothing the previous
+    // session rendered stays in the page; the visitor returns to this view after signing in.
+    Session.clear({
+      view: "sign_in",
+      message: "Vaša sesija je istekla. Prijavite se ponovo.",
+      level: "warning",
+      returnTo: window.Router ? window.Router.currentTarget() : null
+    });
   }
 
   function request(method, path, body, options) {
@@ -93,12 +102,16 @@
       return parse.then(function (data) {
         if (res.ok) return data;
         var retryAfter = res.headers.get("Retry-After");
-        var message = (data && typeof data.error === "string" && data.error) || defaultMessage(res.status, retryAfter);
+        var code = data && typeof data.code === "string" ? data.code : "";
+        var message = (data && typeof data.error === "string" && data.error) ||
+          (Object.prototype.hasOwnProperty.call(CODE_MESSAGES, code) && CODE_MESSAGES[code]) || defaultMessage(res.status, retryAfter);
         if (res.status === 429 && retryMinutes(retryAfter)) message = defaultMessage(429, retryAfter);
         var err = new ApiError(res.status, message, data, { retryAfter: retryAfter });
+        // Only a 401 for the token that is still stored ends the session: a slow request sent
+        // with an older token must not log out someone who has signed in again since.
         if (res.status === 401 && token) {
           err.handled = true;
-          handleExpiredSession();
+          if (Session.token() === token) handleExpiredSession();
         }
         throw err;
       });
