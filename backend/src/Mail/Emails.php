@@ -151,6 +151,11 @@ final class Emails
         $subject = trim((string) preg_replace('/[\r\n]+/', ' ', $subject));
         $wrapped = '<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5">'
             . $html . '</body></html>';
+        if ($replyTo === null) {
+            // Replies to automatic emails go to the school's inbox, not to the no-reply sender.
+            $replyTo = MailerFactory::replyToAddress();
+            $replyToName = $replyTo === null ? null : 'Unisport';
+        }
         return MailerFactory::get()->send(new Message($to, $toName, $subject, $wrapped, $text, $replyTo, $replyToName));
     }
 

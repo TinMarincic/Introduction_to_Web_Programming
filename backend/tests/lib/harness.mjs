@@ -194,6 +194,7 @@ function serverEnv(database, dir, mailLog, port, extraEnv) {
     MAIL_DRIVER: 'log',
     MAIL_LOG_PATH: mailLog,
     MAIL_ADMIN_ADDRESS: 'admin-inbox@unisport.test',
+    MAIL_REPLY_TO: 'inbox@unisport.test',
     STORAGE_DRIVER: 'local',
     STORAGE_LOCAL_PATH: join(dir, 'storage'),
     STORAGE_PUBLIC_BASE_URL: `http://127.0.0.1:${port}/media`,

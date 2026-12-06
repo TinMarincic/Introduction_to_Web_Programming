@@ -43,6 +43,20 @@ final class MailerFactory
         return Config::get('MAIL_ADMIN_ADDRESS', Config::get('MAIL_FROM_ADDRESS', 'unisportskolaskijanja@gmail.com'));
     }
 
+    /**
+     * Reply-To for automatic emails: MAIL_REPLY_TO, else the admin inbox.
+     * Null when it would just repeat the sender address.
+     */
+    public static function replyToAddress(): ?string
+    {
+        $replyTo = Config::get('MAIL_REPLY_TO', self::adminAddress());
+        $from = Config::get('MAIL_FROM_ADDRESS', 'no-reply@skiunisport.com');
+        if ($replyTo === '' || filter_var($replyTo, FILTER_VALIDATE_EMAIL) === false || strcasecmp($replyTo, $from) === 0) {
+            return null;
+        }
+        return $replyTo;
+    }
+
     public static function set(?Mailer $mailer): void
     {
         self::$instance = $mailer;

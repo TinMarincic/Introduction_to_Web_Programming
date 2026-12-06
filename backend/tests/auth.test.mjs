@@ -43,6 +43,8 @@ test('registration ignores mass-assignment fields and sends a verification email
   assert.match(row.verification_token_hash, /^[a-f0-9]{64}$/);
   const token = app.tokenFor('novi2@example.test', 'verify_email');
   assert.ok(token, 'verification link was emailed');
+  const verifyMail = app.mails().filter((m) => m.to === 'novi2@example.test').pop();
+  assert.equal(verifyMail.reply_to, 'inbox@unisport.test', 'automatic emails reply to the school inbox');
   assert.notEqual(token, row.verification_token_hash, 'only the hash is stored');
 });
 
