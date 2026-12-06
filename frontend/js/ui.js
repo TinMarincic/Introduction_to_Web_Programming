@@ -91,6 +91,12 @@
     errorElement: "div",
     errorClass: "invalid-feedback",
     ignore: ":hidden, :disabled",
+    // Leaving a field only re-checks it once the form was submitted or the field already shows an error.
+    // (The plugin's default also checks a new value on blur: the message that appears moves the submit
+    // button away during the click, so the click was lost and the other empty fields showed nothing.)
+    onfocusout: function (el) {
+      if (!this.checkable(el) && (el.name in this.submitted || el.name in this.invalid)) this.element(el);
+    },
     highlight: function (el) { $(el).addClass("is-invalid").attr("aria-invalid", "true"); },
     unhighlight: function (el) { $(el).removeClass("is-invalid").removeAttr("aria-invalid"); },
     errorPlacement: function (error, el) {
