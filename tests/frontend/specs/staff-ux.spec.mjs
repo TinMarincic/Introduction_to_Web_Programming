@@ -246,3 +246,104 @@ test.describe("admin: other tabs", () => {
     expect(border).toBe("0px");
   });
 });
+
+test.describe("instructor panel", () => {
+  test("S9: on a phone the save button follows the screen while there are unsaved changes", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 480 });
+    const api = await installMockApi(page, { data: { availability: [], instructorBookings: [] } });
+    await loginAs(page, "instructor");
+    await gotoView(page, "instructor_panel");
+    await expect(page.locator("#save-bar")).toBeHidden();
+    await expect(page.locator("#save-availability")).toBeHidden();
+    const last = page.locator(`.day-toggle[data-date="${daysFromToday(13)}"]`);
+    await last.scrollIntoViewIfNeeded();
+    await last.click();
+    const bar = page.locator("#save-availability-bar");
+    await expect(bar).toHaveText("Sačuvaj promjene (1)");
+    // Back up to the first days: the grid's end (and the bar's own place) is below the screen.
+    await page.locator("#availability-title").evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await page.waitForTimeout(100);
+    const box = await bar.boundingBox();
+    expect(Math.round(box.y + box.height)).toBe(480 - 12);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await bar.click();
+    await expect(page.locator(".toast-success")).toContainText("Dostupnost je sačuvana");
+    await expect(page.locator("#save-bar")).toBeHidden();
+    expect(api.calls.filter((c) => c.method === "POST" && c.path === "availability").map((c) => c.body)).toEqual([{ date: daysFromToday(13), status: "active" }]);
+  });
+
+  test("S9: leaving with unsaved changes asks first; staying keeps the changes, leaving drops them", async ({ page }) => {
+    const api = await installMockApi(page, { data: { availability: [], instructorBookings: [] } });
+    await loginAs(page, "instructor");
+    await gotoView(page, "instructor_panel");
+    await page.click(`.day-toggle[data-date="${daysFromToday(3)}"]`);
+    await page.click('#nav-links a[data-view="services"]');
+    await expect(page.locator("#confirm-modal-message")).toHaveText("Niste sačuvali promjene dostupnosti (1). Napustiti stranicu bez spremanja?");
+    await page.click("#confirm-modal .btn-outline-secondary");
+    await expect(page.locator("#confirm-modal")).toBeHidden();
+    await expect(page.locator("section#view-instructor_panel.is-active")).toBeVisible();
+    expect(new URL(page.url()).hash).toBe("#instructor_panel");
+    await expect(page.locator("#save-availability")).toHaveText("Sačuvaj promjene (1)");
+
+    await page.click('#nav-links a[data-view="services"]');
+    await page.click("#confirm-modal-ok");
+    await expect(page.locator("section#view-services.is-active")).toBeVisible();
+    expect(new URL(page.url()).hash).toBe("#services");
+    // Coming back shows the saved state, and nothing was sent.
+    await page.goBack();
+    await expect(page.locator("section#view-instructor_panel.is-active")).toBeVisible();
+    await expect(page.locator(`.day-toggle[data-date="${daysFromToday(3)}"]`)).toContainText("Nedostupan");
+    await expect(page.locator("#save-availability")).toBeDisabled();
+    expect(api.calls.filter((c) => c.method === "POST" || c.method === "PUT")).toEqual([]);
+  });
+
+  test("S9: Odjava with unsaved changes asks first", async ({ page }) => {
+    await installMockApi(page, { data: { availability: [], instructorBookings: [] } });
+    await loginAs(page, "instructor");
+    await gotoView(page, "instructor_panel");
+    await page.click(`.day-toggle[data-date="${daysFromToday(3)}"]`);
+    await page.click("#auth-button");
+    await expect(page.locator("#confirm-modal-message")).toContainText("Niste sačuvali promjene dostupnosti");
+    await page.click("#confirm-modal .btn-outline-secondary");
+    await expect(page.locator("#confirm-modal")).toBeHidden();
+    await expect(page.locator("#auth-button")).toHaveText("Odjava");
+    await page.click("#auth-button");
+    await page.click("#confirm-modal-ok");
+    await expect(page.locator("#auth-button")).toHaveText("Prijava");
+    await expect(page.locator("section#view-home.is-active")).toBeVisible();
+  });
+
+  test("S9: without changes the panel is left without a question", async ({ page }) => {
+    await installMockApi(page);
+    await loginAs(page, "instructor");
+    await gotoView(page, "instructor_panel");
+    await page.click('#nav-links a[data-view="services"]');
+    await expect(page.locator("section#view-services.is-active")).toBeVisible();
+    await expect(page.locator("#confirm-modal")).toBeHidden();
+  });
+
+  test("S9: reloading with unsaved changes gets the browser's leave question", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "beforeunload dialogs are only reported reliably by Chromium");
+    await installMockApi(page, { data: { availability: [], instructorBookings: [] } });
+    await loginAs(page, "instructor");
+    await gotoView(page, "instructor_panel");
+    await page.click(`.day-toggle[data-date="${daysFromToday(3)}"]`);
+    const seen = [];
+    page.on("dialog", (d) => { seen.push(d.type()); d.dismiss(); });
+    await page.close({ runBeforeUnload: true });
+    await expect.poll(() => seen).toEqual(["beforeunload"]);
+  });
+
+  test("S23: from 576 px the day grid's columns are Pon … Ned", async ({ page }) => {
+    await installMockApi(page);
+    await loginAs(page, "instructor");
+    await gotoView(page, "instructor_panel");
+    const tiles = page.locator(".day-toggle");
+    // Every tile in the first column is a Monday.
+    const firstColumnNames = await tiles.evaluateAll((els) => {
+      const left = Math.min(...els.map((e) => e.getBoundingClientRect().left));
+      return els.filter((e) => Math.abs(e.getBoundingClientRect().left - left) < 2).map((e) => e.querySelector(".day-name").textContent);
+    });
+    expect(new Set(firstColumnNames)).toEqual(new Set(["Pon"]));
+  });
+});
