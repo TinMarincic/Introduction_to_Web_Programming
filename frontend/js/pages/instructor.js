@@ -4,54 +4,77 @@
   var esc = Utils.esc;
 
   var state = { existing: {}, bookedDates: {}, selected: {}, days: [] };
+  var DAYS_AHEAD = 14;
 
   function buildDays() {
-    // This week from today, plus all of next week (Monday to Sunday).
+    // Today (Sarajevo time) and the next 13 days.
     var t = Utils.today();
-    var daysToSunday = (7 - t.getDay()) % 7;
-    var thisWeek = [], nextWeek = [];
-    for (var i = 0; i <= daysToSunday; i++) thisWeek.push(Utils.addDays(t, i));
-    for (var j = 1; j <= 7; j++) nextWeek.push(Utils.addDays(t, daysToSunday + j));
-    return [{ title: "Ova sedmica", days: thisWeek }, { title: "Sljedeća sedmica", days: nextWeek }];
+    var days = [];
+    for (var i = 0; i < DAYS_AHEAD; i++) days.push(Utils.addDays(t, i));
+    return days;
+  }
+
+  function dayState(iso) {
+    return { on: !!state.selected[iso], locked: !!state.bookedDates[iso] };
+  }
+
+  function tileInner(d) {
+    var iso = Utils.isoDate(d);
+    var st = dayState(iso);
+    return '<span class="day-name">' + esc(Utils.weekdayName(d, true)) + "</span>" +
+      '<span class="day-date">' + Utils.pad(d.getDate()) + "." + Utils.pad(d.getMonth() + 1) + ".</span>" +
+      '<span class="day-state">' + (st.locked
+        ? '<span class="booked-badge">Rezervisano</span>'
+        : st.on ? '<i class="bi bi-check-lg" aria-hidden="true"></i>Dostupan' : "Nedostupan") + "</span>";
+  }
+
+  /* Sets classes, pressed state and text of one day button (the text says the state in words). */
+  function paintTile(btn, d) {
+    var st = dayState(Utils.isoDate(d));
+    btn.className = "day-toggle" + (st.on ? " available" : "") + (st.locked ? " locked" : "");
+    btn.setAttribute("aria-pressed", st.on ? "true" : "false");
+    btn.innerHTML = tileInner(d);
   }
 
   function renderAvailability() {
-    var html = state.days.map(function (week) {
-      return '<div class="week-block"><h3 class="h6">' + esc(week.title) + '</h3><div class="day-grid">' +
-        week.days.map(function (d) {
-          var iso = Utils.isoDate(d);
-          var on = !!state.selected[iso];
-          var locked = !!state.bookedDates[iso];
-          return '<button type="button" class="day-toggle' + (on ? " available" : "") + (locked ? " locked" : "") + '" data-date="' + iso + '"' +
-            ' aria-pressed="' + (on ? "true" : "false") + '">' +
-            '<span class="day-name">' + esc(Utils.weekdayName(d, true)) + "</span>" +
-            '<span class="day-date">' + Utils.pad(d.getDate()) + "." + Utils.pad(d.getMonth() + 1) + ".</span>" +
-            (locked ? '<i class="bi bi-lock-fill" aria-label="Ima rezervaciju"></i>' : "") +
-            "</button>";
-        }).join("") + "</div></div>";
-    }).join("");
-    document.getElementById("availability-weeks").innerHTML = html;
+    var grid = document.createElement("div");
+    grid.className = "day-grid";
+    state.days.forEach(function (d) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("data-date", Utils.isoDate(d));
+      paintTile(btn, d);
+      grid.appendChild(btn);
+    });
+    var box = document.getElementById("availability-weeks");
+    box.innerHTML = "";
+    box.appendChild(grid);
     updateSaveButton();
   }
 
   function changes() {
     var out = [];
-    state.days.forEach(function (w) {
-      w.days.forEach(function (d) {
-        var iso = Utils.isoDate(d);
-        var wasOn = !!(state.existing[iso] && state.existing[iso].status === "active");
-        var isOn = !!state.selected[iso];
-        if (wasOn !== isOn) out.push({ date: iso, on: isOn, row: state.existing[iso] || null });
-      });
+    state.days.forEach(function (d) {
+      var iso = Utils.isoDate(d);
+      var wasOn = !!(state.existing[iso] && state.existing[iso].status === "active");
+      var isOn = !!state.selected[iso];
+      if (wasOn !== isOn) out.push({ date: iso, on: isOn, row: state.existing[iso] || null });
     });
     return out;
   }
 
+  var saving = false;
+
   function updateSaveButton() {
-    var n = changes().length;
     var btn = document.getElementById("save-availability");
+    if (saving) return; // stays disabled until the saved state has been reloaded
+    var n = changes().length;
     btn.disabled = n === 0;
     btn.textContent = n ? "Sačuvaj promjene (" + n + ")" : "Sačuvaj promjene";
+  }
+
+  function cell(label, html) {
+    return '<td data-label="' + esc(label) + '">' + html + "</td>";
   }
 
   function loadBookings() {
@@ -65,17 +88,18 @@
         box.innerHTML = UI.empty("Nemate nadolazećih časova.");
         return;
       }
-      box.innerHTML = '<div class="table-responsive"><table class="table align-middle"><thead><tr>' +
-        '<th scope="col">Datum</th><th scope="col">Vrijeme</th><th scope="col">Klijent</th><th scope="col">Telefon</th><th scope="col">Vrsta</th><th scope="col">Status</th></tr></thead><tbody>' +
+      box.innerHTML = '<div class="table-responsive"><table class="table align-middle table-stack"><thead><tr>' +
+        '<th scope="col">Datum</th><th scope="col">Vrijeme</th><th scope="col">Klijent</th><th scope="col">Telefon</th><th scope="col">Vrsta</th></tr></thead><tbody>' +
         list.map(function (b) {
           var h = Utils.hourOf(b.start_time), n = parseInt(b.num_of_hours, 10) || 0;
           var day = Utils.parseIsoDate(b.date);
-          return "<tr><td>" + esc((day ? Utils.weekdayName(day, true) + " " : "") + Utils.formatDate(b.date)) + "</td>" +
-            "<td>" + esc(Utils.formatTime(b.start_time) + (isFinite(h) && n ? "–" + Utils.pad(h + n) + ":00" : "")) + "</td>" +
-            "<td>" + esc(b.client_name) + "</td>" +
-            "<td>" + (b.phone ? '<a href="tel:' + esc(String(b.phone).replace(/[^+\d]/g, "")) + '">' + esc(b.phone) + "</a>" : "–") + "</td>" +
-            "<td>" + esc(Utils.sessionTypeLabel(b.session_type)) + "</td>" +
-            '<td><span class="status status-' + esc(b.status) + '">' + esc(Utils.statusLabel(b.status)) + "</span></td></tr>";
+          // The lesson type ("1 na 2") when the API sends it, otherwise the session type.
+          var type = b.service_name || Utils.sessionTypeLabel(b.session_type);
+          return "<tr>" + cell("Datum", esc((day ? Utils.weekdayName(day, true) + " " : "") + Utils.formatDate(b.date))) +
+            cell("Vrijeme", esc(Utils.formatTime(b.start_time) + (isFinite(h) && n ? "–" + Utils.pad(h + n) + ":00" : ""))) +
+            cell("Klijent", esc(b.client_name)) +
+            cell("Telefon", b.phone ? '<a href="' + esc(Utils.telHref(b.phone)) + '">' + esc(Utils.formatPhone(b.phone)) + "</a>" : "–") +
+            cell("Vrsta", esc(type)) + "</tr>";
         }).join("") + "</tbody></table></div>";
     }).catch(function (err) {
       box.innerHTML = UI.errorState(err.message || "Časovi nisu učitani.");
@@ -104,11 +128,12 @@
     });
   }
 
+  /* Reloads everything; the promise resolves when the availability grid shows the saved state. */
   function refresh() {
     state.days = buildDays();
     document.getElementById("availability-weeks").innerHTML = UI.loading();
     loadSummary();
-    Promise.all([loadAvailability(), loadBookings().catch(function () { /* table shows the error */ })])
+    return Promise.all([loadAvailability(), loadBookings().catch(function () { /* table shows the error */ })])
       .then(renderAvailability)
       .catch(function (err) {
         document.getElementById("availability-weeks").innerHTML = UI.errorState(err.message || "Dostupnost nije učitana.");
@@ -117,13 +142,16 @@
 
   function save() {
     var list = changes();
-    if (!list.length) return;
+    if (!list.length || saving) return;
     var requests = list.map(function (c) {
       if (c.on && !c.row) return Api.post("availability", { date: c.date, status: "active" });
       return Api.put("availability/" + encodeURIComponent(c.row.id), { date: c.date, status: c.on ? "active" : "not_active" });
     });
     var btn = document.getElementById("save-availability");
-    UI.busy(btn, Promise.allSettled(requests), "Spremanje…").then(function (results) {
+    saving = true;
+    // The button stays busy until the panel has reloaded the saved state, so a second click
+    // cannot send the same changes again.
+    var done = Promise.allSettled(requests).then(function (results) {
       var failed = results.filter(function (r) { return r.status === "rejected"; });
       if (!failed.length) {
         UI.toast.success("Dostupnost je sačuvana.");
@@ -133,7 +161,11 @@
           UI.toast.error("Nije sačuvano " + failed.length + " od " + results.length + " promjena. " + ((first && first.message) || ""));
         }
       }
-      refresh();
+      return refresh();
+    });
+    UI.busy(btn, done, "Spremanje…").then(function () {
+      saving = false;
+      updateSaveButton();
     });
   }
 
@@ -145,8 +177,7 @@
         return;
       }
       state.selected[iso] = !state.selected[iso];
-      this.classList.toggle("available", !!state.selected[iso]);
-      this.setAttribute("aria-pressed", state.selected[iso] ? "true" : "false");
+      paintTile(this, Utils.parseIsoDate(iso));
       updateSaveButton();
     });
     $("#save-availability").on("click", save);

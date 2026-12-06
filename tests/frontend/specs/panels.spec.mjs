@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { installMockApi, loginAs, daysFromToday } from "../mock-api.mjs";
-import { gotoView } from "./helpers.mjs";
+import { gotoView, fmt } from "./helpers.mjs";
 
 test("instructor toggles a day and saves exactly that change", async ({ page }) => {
   const api = await installMockApi(page, { data: { availability: [], instructorBookings: [] } });
@@ -81,7 +81,7 @@ test("admin closes the resort for a date range and can reopen a blocked day", as
   await page.fill("#range-end", end);
   await page.click("#range-form [type=submit]");
   await page.click("#confirm-modal-ok");
-  await expect(page.locator(".toast-success")).toContainText("Otkazano 3");
+  await expect(page.locator(".toast-success")).toContainText(`Otkazane 3 rezervacije. Blokirani su dani od ${fmt(start)} do ${fmt(end)}`);
   expect(api.calls.find((c) => c.method === "DELETE" && c.path === "admin/bookings/range").body).toEqual({ start_date: start, end_date: end });
   await page.click("[data-action=unblock]");
   await page.click("#confirm-modal-ok");
