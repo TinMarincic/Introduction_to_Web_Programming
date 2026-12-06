@@ -442,6 +442,14 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
    Booking
 ------------------------------------------------------------------ */
 .booking-form { position: relative; z-index: 1; }
+/* Jumps and focus moves on the booking page stop below the sticky header. */
+html:has(#view-booking.is-active) { scroll-padding-top: calc(var(--header-h) + 16px); }
+/* Phones: the scroll-to-top button would cover form controls and booking cards; the header is always there. */
+@media (max-width: 575px) {
+  body:has(#view-booking.is-active) .scroll-top,
+  body:has(main#spapp > section.is-active > .auth-page) .scroll-top { display: none !important; }
+}
+.my-bookings-jump { margin-top: 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
 .choice-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 @media (max-width: 479px) { .choice-cards { grid-template-columns: 1fr; } }
 .choice-card { position: relative; display: block; cursor: pointer; margin: 0; }
@@ -461,6 +469,12 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .admin-box { background: var(--accent-soft); border: 1px solid #f3c6ca; border-radius: var(--radius-sm); padding: 16px; margin-bottom: 20px; }
 .admin-box h2 { color: var(--accent-dark); margin-bottom: 12px; }
 .field-note { margin-top: 8px; color: var(--warning); font-size: 0.92rem; }
+.booking-closed { margin: 24px 0 0; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--bg-soft); color: var(--heading); }
+.booking-closed a { display: inline-block; padding: 10px 0; margin: -10px 0; }
+.date-wrap { position: relative; }
+.date-wrap .form-control { padding-right: 42px; }
+.date-wrap .form-control.is-invalid { background-image: none; }
+.date-icon { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 
 .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
 .slot-placeholder { grid-column: 1 / -1; color: var(--muted); padding: 10px 12px; background: var(--bg-soft); border-radius: var(--radius-sm); font-size: 0.95rem; }
@@ -477,21 +491,30 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
   margin: 24px 0 0; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--bg-soft);
   border-left: 4px solid var(--accent); color: var(--heading); font-weight: 500;
 }
+.booking-summary > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 2px 0; }
+.booking-summary dt { font-weight: 400; color: var(--muted); }
+.booking-summary dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.booking-summary .summary-price { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; }
+.booking-summary .summary-price dd { font-weight: 700; font-size: 1.15rem; }
 .booking-summary + .btn { margin-top: 12px !important; }
 .btn-group .btn { min-height: 44px; min-width: 64px; }
-.slot-state { font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+.slot-state { font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
 
 .my-bookings { margin-top: 48px; position: relative; z-index: 1; }
 .my-bookings h2 { font-size: 1.4rem; margin-bottom: 16px; }
 #my-bookings-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; }
-.booking-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; border-left: 4px solid var(--accent); }
-.booking-card header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+.booking-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; border-left: 4px solid var(--accent); transition: background-color 1s; }
+.booking-card.is-new { background: var(--accent-soft); }
+.booking-card header { margin-bottom: 10px; }
 .booking-card h3 { font-size: 1.05rem; margin: 0; }
+.booking-when { margin: 2px 0 0; font-weight: 600; color: var(--heading); }
+.booking-card .btn { min-height: 44px; }
 .booking-card dl { margin: 0 0 14px; display: grid; gap: 4px; }
 .booking-card dl div { display: grid; grid-template-columns: 140px 1fr; gap: 8px; font-size: 0.95rem; }
 .booking-card dt { color: var(--muted); font-weight: 400; }
 .booking-card dd { margin: 0; color: var(--heading); overflow-wrap: anywhere; }
-@media (max-width: 400px) { .booking-card dl div { grid-template-columns: 1fr; gap: 0; } }
+@media (max-width: 400px) { .booking-card dl div { grid-template-columns: 110px 1fr; } }
+@media (max-width: 359px) { .booking-card dl div { grid-template-columns: 1fr; gap: 0; } }
 
 /* Larger close buttons in dialogs (touch). */
 .modal-header .btn-close { box-sizing: content-box; padding: 14px; margin: -14px -10px -14px auto; }
@@ -499,6 +522,8 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 /* flatpickr in brand colours */
 .flatpickr-day.selected, .flatpickr-day.selected:hover { background: var(--accent); border-color: var(--accent); }
 .flatpickr-day.today { border-color: var(--accent); }
+/* No ring on a "today" that cannot be picked: it looked like the selected or suggested day. */
+.flatpickr-day.today.flatpickr-disabled, .flatpickr-day.today.flatpickr-disabled:hover { border-color: transparent; }
 
 /* Touch: 44 px day cells, month arrows and country rows (the libraries ship 39 px, 34 px and about 30 px). */
 @media (pointer: coarse), (max-width: 575px) {

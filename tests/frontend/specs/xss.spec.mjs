@@ -142,6 +142,7 @@ for (const bypassCSP of [false, true]) {
       await page.click("#login-form [type=submit]");
       await expectInert(page, "#login-alert", [P1]);
       await page.fill("#login-email", "ana@example.com");
+      await page.fill("#login-password", "whatever"); // cleared after the failed attempt
       await page.click("#login-form [type=submit]");
       await expect(page.locator(".toast-success")).toBeVisible();
       await expectInert(page, "#toast-container", [P2]);
