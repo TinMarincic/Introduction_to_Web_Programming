@@ -34,7 +34,7 @@ test('every admin endpoint refuses anonymous, user and instructor callers', asyn
     assert.equal((await app.request(method, path, { token: user1, body })).status, 403, `${method} ${path} user`);
     assert.equal((await app.request(method, path, { token: ana, body })).status, 403, `${method} ${path} instructor`);
   }
-  assert.equal((await app.query('SELECT COUNT(*) n FROM services'))[0].n, 4, 'nothing changed');
+  assert.equal((await app.query('SELECT COUNT(*) n FROM services'))[0].n, 5, 'nothing changed');
 });
 
 test('admin booking overviews', async () => {
@@ -116,6 +116,25 @@ test('services CRUD with field whitelist', async () => {
   const [upd] = await app.query('SELECT price, category FROM services WHERE id = ?', [c.json.id]);
   assert.deepEqual(upd, { price: 75, category: 'ski_school' });
   assert.equal((await app.request('PUT', '/api/services/9999', { token: admin, body: { price: 1 } })).status, 404);
+
+  // ski_level: only for ski_school services, one of the two levels.
+  const lvl = await app.request('POST', '/api/services', { token: admin, body: { name: 'Ski škola vikend', price: 200, category: 'ski_school', ski_level: 'napredni' } });
+  assert.equal(lvl.status, 201);
+  const levelOf = async (id) => (await app.query('SELECT ski_level FROM services WHERE id = ?', [id]))[0].ski_level;
+  assert.equal(await levelOf(lvl.json.id), 'napredni');
+  assert.equal((await app.request('GET', '/api/services')).json.find((x) => x.id === lvl.json.id).ski_level, 'napredni');
+  assert.equal((await app.request('POST', '/api/services', { token: admin, body: { name: 'x', category: 'ski_school', ski_level: 'expert' } })).status, 400);
+  assert.equal((await app.request('PUT', `/api/services/${lvl.json.id}`, { token: admin, body: { ski_level: 'početnik' } })).status, 200);
+  assert.equal(await levelOf(lvl.json.id), 'početnik');
+  assert.equal((await app.request('PUT', `/api/services/${lvl.json.id}`, { token: admin, body: { ski_level: null } })).status, 200);
+  assert.equal(await levelOf(lvl.json.id), null);
+  await app.request('PUT', `/api/services/${lvl.json.id}`, { token: admin, body: { ski_level: 'napredni' } });
+  assert.equal((await app.request('PUT', `/api/services/${lvl.json.id}`, { token: admin, body: { category: 'other' } })).status, 200);
+  assert.equal(await levelOf(lvl.json.id), null, 'leaving ski_school clears the level');
+  const other = await app.request('POST', '/api/services', { token: admin, body: { name: 'Najam', category: 'other', ski_level: 'napredni' } });
+  assert.equal(await levelOf(other.json.id), null, 'ignored outside ski_school');
+  await app.request('DELETE', `/api/services/${lvl.json.id}`, { token: admin });
+  await app.request('DELETE', `/api/services/${other.json.id}`, { token: admin });
 
   assert.equal((await app.request('DELETE', `/api/services/${c.json.id}`, { token: admin })).status, 200);
   assert.equal((await app.request('DELETE', '/api/services/1', { token: admin })).status, 409, 'used by bookings');

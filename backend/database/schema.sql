@@ -93,6 +93,7 @@ CREATE TABLE `services` (
   `valid_from` date DEFAULT NULL,
   `valid_to` date DEFAULT NULL,
   `category` enum('private_instruction','ski_school','other') NOT NULL DEFAULT 'private_instruction',
+  `ski_level` enum('početnik','napredni') DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

@@ -168,7 +168,7 @@ final class AdminRoutes
         // ---- Services --------------------------------------------------------
         Flight::route('POST /api/services', static function () use ($admin): void {
             $admin();
-            $f = self::serviceFields(Input::json(), true);
+            $f = self::serviceFields(Input::json(), null);
             $id = (new ServiceDao())->create($f);
             Response::json(['id' => $id, 'message' => 'Usluga je dodana.'], 201);
         });
@@ -177,10 +177,11 @@ final class AdminRoutes
             $admin();
             $serviceId = Input::id($id);
             $dao = new ServiceDao();
-            if ($dao->find($serviceId) === null) {
+            $current = $dao->find($serviceId);
+            if ($current === null) {
                 throw ApiException::notFound('Usluga nije pronađena.');
             }
-            $dao->update($serviceId, self::serviceFields(Input::json(), false));
+            $dao->update($serviceId, self::serviceFields(Input::json(), $current));
             Response::json(['message' => 'Usluga je ažurirana.']);
         });
 
@@ -357,8 +358,13 @@ final class AdminRoutes
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
-    private static function serviceFields(array $data, bool $create): array
+    /**
+     * @param array<string, mixed>|null $current the stored service when updating, null when creating
+     * @return array<string, mixed>
+     */
+    private static function serviceFields(array $data, ?array $current): array
     {
+        $create = $current === null;
         $f = [];
         if ($create || array_key_exists('name', $data)) {
             $f['name'] = Validator::line($data, 'name', 'Naziv', 1, 255);
@@ -371,6 +377,14 @@ final class AdminRoutes
         }
         if ($create || array_key_exists('category', $data)) {
             $f['category'] = Validator::enum($data, 'category', 'Kategorija', ServiceDao::CATEGORIES, false) ?? 'private_instruction';
+        }
+        // ski_level only means something for ski_school services.
+        if (array_key_exists('ski_level', $data)) {
+            $f['ski_level'] = Validator::enum($data, 'ski_level', 'Nivo', ServiceDao::SKI_LEVELS, false);
+        }
+        $category = $f['category'] ?? ($current['category'] ?? 'private_instruction');
+        if ($category !== 'ski_school' && ($create || array_key_exists('ski_level', $f) || array_key_exists('category', $f))) {
+            $f['ski_level'] = null;
         }
         if (array_key_exists('valid_from', $data)) {
             $f['valid_from'] = Validator::date($data, 'valid_from', 'Vrijedi od', false);

@@ -69,6 +69,7 @@ final class PublicRoutes
                 'description' => $s['description'] !== null ? (string) $s['description'] : null,
                 'price' => $s['price'] !== null ? (int) $s['price'] : null,
                 'category' => (string) $s['category'],
+                'ski_level' => $s['ski_level'] !== null ? (string) $s['ski_level'] : null,
             ], (new ServiceDao())->listAll()));
         });
 

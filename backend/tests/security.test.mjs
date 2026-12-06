@@ -31,7 +31,7 @@ test('SQL-injection-shaped JSON keys are ignored everywhere', async () => {
   const r = await app.request('PUT', '/api/services/1', { token: admin, body: { ...evilKeys, description: 'Novi opis' } });
   assert.equal(r.status, 200);
   const rows = await app.query('SELECT id, name, price, description FROM services ORDER BY id');
-  assert.equal(rows.length, 4);
+  assert.equal(rows.length, 5);
   assert.equal(rows[0].description, 'Novi opis');
   assert.equal(rows[0].name, '1 na 1');
   assert.equal(rows[1].price, 80);

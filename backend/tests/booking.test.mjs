@@ -173,6 +173,23 @@ test('ski school: booking, validation, capacity and inactive weeks', async () =>
     assert.equal((await app.request('POST', '/bookings/ski-school', { token: user1, body })).status, 400, JSON.stringify(body));
   }
 
+  // The service (price) follows the chosen level.
+  const adv = await app.request('POST', '/bookings/ski-school', { token: user1, body: child({ ski_level: 'napredni' }) });
+  assert.equal(adv.status, 201);
+  assert.equal((await app.query('SELECT service_id FROM bookings WHERE id = ?', [adv.json.booking_id]))[0].service_id, 5);
+  // Fallback: no service for the level -> the single ski_school service without a level.
+  await app.query('UPDATE services SET ski_level = NULL WHERE id IN (4, 5)');
+  const ambiguous = await app.request('POST', '/bookings/ski-school', { token: user1, body: child({ ski_level: 'napredni' }) });
+  assert.equal(ambiguous.status, 409, 'two ski_school services without a level: ambiguous');
+  assert.equal(ambiguous.json.code, 'ski_school_unavailable');
+  await app.query("UPDATE services SET category = 'other' WHERE id = 5");
+  const generic = await app.request('POST', '/bookings/ski-school', { token: user1, body: child({ ski_level: 'napredni' }) });
+  assert.equal(generic.status, 201);
+  assert.equal((await app.query('SELECT service_id FROM bookings WHERE id = ?', [generic.json.booking_id]))[0].service_id, 4);
+  await app.query("UPDATE services SET category = 'ski_school', ski_level = 'napredni' WHERE id = 5");
+  await app.query("UPDATE services SET ski_level = 'početnik' WHERE id = 4");
+  await app.query('DELETE FROM bookings WHERE id IN (?, ?)', [adv.json.booking_id, generic.json.booking_id]);
+
   const after1 = (await app.request('GET', '/ski-school/weeks')).json.find((w) => w.id === week.id);
   assert.equal(after1.spots_left, 99);
 

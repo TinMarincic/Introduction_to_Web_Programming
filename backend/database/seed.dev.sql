@@ -20,7 +20,10 @@ INSERT INTO services (id, name, description, price, category) VALUES
   (1, "1 na 1", "Privatni čas: jedan instruktor, jedan polaznik.", 60, "private_instruction"),
   (2, "1 na 2", "Privatni čas za dvije osobe.", 80, "private_instruction"),
   (3, "1 na 3", "Privatni čas za tri osobe.", 100, "private_instruction"),
-  (4, "Ski škola", "Sedmična ski škola, ponedjeljak–petak.", 250, "ski_school");
+  (4, "Ski škola za početnike", "Sedmična ski škola, ponedjeljak–petak.", 560, "ski_school"),
+  (5, "Ski škola za napredne", "Sedmična ski škola, ponedjeljak–petak.", 630, "ski_school");
+UPDATE services SET ski_level = "početnik" WHERE id = 4;
+UPDATE services SET ski_level = "napredni" WHERE id = 5;
 
 -- Each instructor is available on the next 14 days.
 INSERT INTO availabilitycalendar (instructor_id, date, status)

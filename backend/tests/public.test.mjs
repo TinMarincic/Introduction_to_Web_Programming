@@ -62,9 +62,12 @@ test('GET /instructors/available and busy validate the date', async () => {
 
 test('GET /api/services, /reviews and /ski-school/weeks shapes', async () => {
   const services = (await app.request('GET', '/api/services')).json;
-  assert.equal(services.length, 4);
+  assert.equal(services.length, 5);
   assert.equal(typeof services[0].price, 'number');
-  assert.ok(services.some((s) => s.category === 'ski_school'));
+  assert.deepEqual(Object.keys(services[0]).sort(), ['category', 'description', 'id', 'name', 'price', 'ski_level']);
+  assert.deepEqual(services.filter((s) => s.category === 'ski_school').map((s) => [s.id, s.ski_level, s.price]),
+    [[4, 'početnik', 560], [5, 'napredni', 630]]);
+  assert.ok(services.filter((s) => s.category !== 'ski_school').every((s) => s.ski_level === null));
 
   const reviews = (await app.request('GET', '/reviews')).json;
   assert.equal(reviews.length, 2);

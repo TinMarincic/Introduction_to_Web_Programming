@@ -25,7 +25,7 @@ final class BookingService
     public const CLOSING_HOUR = 16;
     public const MAX_HOURS = 6;
     public const MAX_DAYS_AHEAD = 365;
-    public const SKI_LEVELS = ['početnik', 'napredni'];
+    public const SKI_LEVELS = ServiceDao::SKI_LEVELS;
     /** Anti-hoarding caps for non-admin accounts. */
     public const MAX_ACTIVE_PRIVATE_PER_USER = 6;
     public const MAX_SKI_SCHOOL_PER_USER_WEEK = 6;
@@ -151,10 +151,12 @@ final class BookingService
             throw ApiException::badRequest('Datum rođenja nije ispravan.', 'validation');
         }
 
-        $serviceId = (new ServiceDao())->skiSchoolServiceId();
-        if ($serviceId === null) {
+        // The service (and so the price) depends on the level chosen.
+        $service = (new ServiceDao())->skiSchoolServiceFor($level);
+        if ($service === null) {
             throw ApiException::conflict('Prijave za ski školu trenutno nisu otvorene.', 'ski_school_unavailable');
         }
+        $serviceId = (int) $service['id'];
 
         $weeks = new SkiSchoolWeekDao();
         $users = new UserDao();
