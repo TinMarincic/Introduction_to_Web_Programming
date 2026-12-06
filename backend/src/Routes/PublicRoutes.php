@@ -6,6 +6,7 @@ namespace UniSport\Routes;
 
 use Flight;
 use UniSport\Clock;
+use UniSport\Config;
 use UniSport\Dao\AvailabilityDao;
 use UniSport\Dao\BlockedDateDao;
 use UniSport\Dao\BookingDao;
@@ -30,6 +31,23 @@ final class PublicRoutes
     {
         Flight::route('GET /health', static function (): void {
             Response::json(['status' => 'ok']);
+        });
+
+        // Readiness for the platform's health check: 503 when production
+        // configuration is incomplete or the database cannot be reached, so
+        // a broken deploy never replaces a working one. Says only which
+        // check failed, never why. /health stays a plain liveness probe.
+        Flight::route('GET /health/ready', static function (): void {
+            $config = !Config::isProduction() || Config::productionProblems() === [];
+            $db = true;
+            try {
+                Database::connection()->query('SELECT 1');
+            } catch (\Throwable $e) {
+                error_log('[unisport] health/ready: database check failed: ' . get_class($e));
+                $db = false;
+            }
+            Response::noStore();
+            Response::json(['status' => $config && $db ? 'ok' : 'not_ready', 'config' => $config, 'database' => $db], $config && $db ? 200 : 503);
         });
 
         Flight::route('GET /health/db', static function (): void {
