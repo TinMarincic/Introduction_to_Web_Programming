@@ -58,7 +58,7 @@ export function defaultData() {
     myBookings: [],
     gallery: [],
     canReview: true,
-    adminPrivate: { "Iman Sijerčić": [{ booking_id: 501, client_name: "Ana Anić", client_phone: "+38761111222", date: daysFromToday(2), start_time: "10:00:00", session_type: "Private_instruction", num_of_hours: 2, status: "confirmed" }] },
+    adminPrivate: { "Iman Sijerčić": [{ booking_id: 501, client_name: "Ana Anić", client_phone: "+38761111222", date: daysFromToday(2), start_time: "10:00:00", session_type: "Private_instruction", service_name: "1 na 2", num_of_hours: 2, status: "confirmed" }] },
     adminSchool: [{ week: { id: 11, label: "Sedmica 1 (4.–8. januar)", capacity: 100, spots_left: 73 }, bookings: [{ booking_id: 601, user_name: "Ana", user_surname: "Anić", child_first_name: "Lejla", child_last_name: "Anić", phone_number: "+38761111222", date_of_birth: "2016-05-01", ski_level: "početnik", address: "", allergies: "", is_vegetarian: 0, status: "confirmed" }] }],
     blocked: [{ date: daysFromToday(5), reason: "Vjetar" }],
     availability: [{ id: 900, date: daysFromToday(1), status: "active" }],

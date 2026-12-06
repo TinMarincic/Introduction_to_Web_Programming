@@ -47,6 +47,10 @@ test('admin booking overviews', async () => {
   assert.equal(priv.status, 200);
   assert.deepEqual(Object.keys(priv.json), ['Ana Primjer']);
   assert.equal(priv.json['Ana Primjer'][0].client_phone, '+387 61 100 001');
+  const booked = priv.json['Ana Primjer'].find((b) => b.date === date && b.start_time === '11:00');
+  assert.ok(booked, 'the new booking is listed');
+  assert.equal(booked.service_name, '1 na 1', 'the admin panel can show the lesson type');
+  assert.ok(priv.json['Ana Primjer'].every((b) => 'service_name' in b), 'every row has the field (null without a service)');
 
   const ski = await app.request('GET', '/admin/bookings/ski-school', { token: admin });
   assert.equal(ski.status, 200);

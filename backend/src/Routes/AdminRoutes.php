@@ -59,6 +59,7 @@ final class AdminRoutes
                     'date' => $b['date'],
                     'start_time' => $b['start_time'],
                     'session_type' => $b['session_type'],
+                    'service_name' => $b['service_name'],
                     'num_of_hours' => (int) $b['num_of_hours'],
                     'status' => $b['status'],
                 ];

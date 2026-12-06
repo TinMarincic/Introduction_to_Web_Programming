@@ -167,6 +167,26 @@ test.describe("admin: private lessons", () => {
     await expect(page.locator('#private-bookings td[data-label="Vrsta"]', { hasText: "Privatna instrukcija" })).toHaveCount(4);
   });
 
+  test("S8: the admin's private bookings show the lesson type from GET admin/bookings/private", async ({ page }) => {
+    // The default mock answers like the API does now: every row carries service_name.
+    await installMockApi(page);
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    const group = page.locator('#private-bookings details[data-group="private:Iman Sijerčić"]');
+    await expect(group.locator("thead th")).toHaveText(["Datum", "Vrijeme", "Klijent", "Telefon", "Vrsta", "Akcije"]);
+    await expect(group.locator('td[data-label="Vrsta"]')).toHaveText(["1 na 2"]);
+  });
+
+  test("S8: without service_name (older API) the lesson type column stays out", async ({ page }) => {
+    const data = lessons();
+    await installMockApi(page, { data: { adminPrivate: data } });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    await expect(page.locator('#private-bookings td[data-label="Klijent"]').first()).toBeVisible();
+    await expect(page.locator('#private-bookings th', { hasText: "Vrsta" })).toHaveCount(0);
+    await expect(page.locator('#private-bookings td[data-label="Vrsta"]')).toHaveCount(0);
+  });
+
   test("S6/S7: the cancel button says Otkaži and the dialog names client, day, time and instructor", async ({ page }) => {
     await installMockApi(page, { data: { adminPrivate: lessons() } });
     await loginAs(page, "admin");

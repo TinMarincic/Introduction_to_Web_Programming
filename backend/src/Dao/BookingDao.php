@@ -204,10 +204,12 @@ final class BookingDao extends BaseDao
         return $this->all(
             "SELECT CONCAT_WS(' ', i.name, i.surname) AS instructor_full_name, i.id AS instructor_id,
                     b.id AS booking_id, " . self::CLIENT_NAME . ' AS client_name, ' . self::CLIENT_PHONE . " AS client_phone,
-                    b.date, DATE_FORMAT(b.start_time, '%H:%i') AS start_time, b.session_type, b.num_of_hours, b.status
+                    b.date, DATE_FORMAT(b.start_time, '%H:%i') AS start_time, b.session_type, b.num_of_hours, b.status,
+                    s.name AS service_name
              FROM bookings b
              JOIN users i ON i.id = b.instructor_id
              JOIN users c ON c.id = b.user_id
+             LEFT JOIN services s ON s.id = b.service_id
              WHERE b.session_type = 'Private_instruction' AND b.date >= :today AND b.status <> 'cancelled' AND c.is_system = 0
              ORDER BY i.surname, i.name, i.id, b.date, b.start_time",
             ['today' => $today]

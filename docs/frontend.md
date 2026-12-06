@@ -31,9 +31,9 @@ Rules the code follows: every API value is escaped (`Utils.esc`) or set with `te
   to sign in comes back to the page they wanted. Instructors land on their panel.
 - **Slow start.** The API on Render's free plan sleeps when idle. After 5 s of waiting every loading state and busy
   button shows "Server se pokreće, ovo može potrajati do minute…". Requests time out after 75 s (`js/config.js`).
-- **Optional API fields.** The instructor panel shows `service_name`, and the visitor's booking cards show
-  `participant_first_name` / `participant_last_name` / `participant_phone` and `week_start_date` / `week_end_date`.
-  The pages also work when these are missing.
+- **Optional API fields.** The instructor panel and the admin's private bookings ("Vrsta") show `service_name`, and
+  the visitor's booking cards show `participant_first_name` / `participant_last_name` / `participant_phone` and
+  `week_start_date` / `week_end_date`. The pages also work when these are missing.
 - **Gallery.** Items uploaded in the admin panel replace the built-in gallery in `assets/img/gallery/`; the built-in
   files are shown only while nothing is uploaded.
 - **Phones.** Below 576 px the admin and instructor tables become cards (the nine-column ski-school sign-ups up to
