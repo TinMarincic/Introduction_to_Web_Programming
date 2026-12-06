@@ -10,7 +10,7 @@ Paths in the table are relative to `frontend/` unless they start with `tests/` o
 | `index.html` | Page shell: header, footer, one `<section id="view-NAME">` per page |
 | `tpl/*.html` | Page templates, loaded by the router on first visit (plain HTML, no scripts) |
 | `js/config.js` | API base URL (production `https://api.skiunisport.com/`, `http://localhost:8000/` on localhost) |
-| `js/api.js`, `js/session.js`, `js/router.js`, `js/utils.js`, `js/ui.js` | API client, login session, hash router, helpers, page chrome |
+| `js/api.js`, `js/session.js`, `js/router.js`, `js/utils.js`, `js/ui.js`, `js/app.js` | API client, login session, hash router, helpers, page chrome, start-up |
 | `js/pages/*.js` | One file per page (`onCreate` binds handlers once, `onReady` loads data on every visit) |
 | `css/main.css`, `css/fonts.css` | Styles and self-hosted Roboto |
 | `vendor/` | Self-hosted libraries, versions in `vendor/VERSIONS.md` |
@@ -20,6 +20,27 @@ Paths in the table are relative to `frontend/` unless they start with `tests/` o
 
 Rules the code follows: every API value is escaped (`Utils.esc`) or set with `textContent`, URLs go through
 `Utils.safeUrl`, no inline scripts or `onclick` attributes (the CSP forbids them), and nothing is loaded from a CDN.
+
+## Behaviour worth knowing
+
+- **Time zone.** All booking logic (today, bookable days, start times that are still open, the instructor's 14 days,
+  the admin's closed days) uses Europe/Sarajevo, whatever the visitor's own time zone is (`js/utils.js`).
+- **Calendar.** Days without a free instructor are disabled from `GET /availability/days`; if that call fails the
+  calendar stays usable and the API decides.
+- **Session.** Logging out, an expired session, or a logout in another tab reloads the page. A visitor who is sent
+  to sign in comes back to the page they wanted. Instructors land on their panel.
+- **Slow start.** The API on Render's free plan sleeps when idle. After 5 s of waiting every loading state and busy
+  button shows "Server se pokreće, ovo može potrajati do minute…". Requests time out after 75 s (`js/config.js`).
+- **Optional API fields.** The instructor panel shows `service_name`, and the visitor's booking cards show
+  `participant_first_name` / `participant_last_name` / `participant_phone` and `week_start_date` / `week_end_date`.
+  The pages also work when these are missing.
+- **Gallery.** Items uploaded in the admin panel replace the built-in gallery in `assets/img/gallery/`; the built-in
+  files are shown only while nothing is uploaded.
+- **Phones.** Below 576 px the admin and instructor tables become cards, and below 768 px the panel tabs wrap as
+  pills. Touch targets are at least 44 px, including calendar days and the phone country list.
+- **Templates** are requested without `.html` (`tpl/<view>`), as Cloudflare Pages serves them; `tests/frontend/server.mjs`
+  does the same and sends the `_headers` policy.
+- **CSP.** `style-src 'self'` with `style-src-attr 'unsafe-inline'`; the reason is written in `frontend/_headers`.
 
 ## Run locally
 
@@ -41,10 +62,18 @@ npx playwright test             # uses the installed Google Chrome (channel "chr
 ```
 
 The tests mock the API in the browser (`tests/frontend/mock-api.mjs`, same shapes as the backend contract), so they need no
-backend. They cover page loads without console/CSP errors, XSS payloads rendered as text, handlers firing once,
-booking flows, sign-in/registration/reset/verification, role-based navigation, 401/429 handling, the admin and
-instructor panels and the mobile menu. `specs/screens.spec.mjs` writes full-page screenshots at 1280 px and 375 px
-to `tests/frontend/screens/` (git-ignored).
+backend.
+
+| Spec | Covers |
+|---|---|
+| `pages`, `auth`, `booking`, `panels`, `handlers` | Page loads, sign-in/registration/reset/verification, booking flows, admin and instructor panels, handlers firing once |
+| `session` | Expiry, logout in another tab, return to the wanted page, retry after a failed page start |
+| `time` | Sarajevo time for visitors in New York and Tokyo |
+| `xss` | Hostile API values rendered as text in every view, with and without the CSP |
+| `csp` | No CSP violations in any view or role, or in the calendar, phone input, lightbox, dialogs and toasts |
+| `a11y` | axe-core on every page and on the booking states |
+| `review-fixes` | One regression test per QA/UX and security review finding (ids in the test names) |
+| `screens` | Full-page screenshots at 1280 px and 375 px in `tests/frontend/screens/` (git-ignored) |
 
 ### End-to-end against a real backend
 
