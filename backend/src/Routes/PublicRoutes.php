@@ -7,6 +7,7 @@ namespace UniSport\Routes;
 use Flight;
 use UniSport\Clock;
 use UniSport\Dao\AvailabilityDao;
+use UniSport\Dao\BlockedDateDao;
 use UniSport\Dao\BookingDao;
 use UniSport\Dao\ReviewDao;
 use UniSport\Dao\ServiceDao;
@@ -17,11 +18,14 @@ use UniSport\Http\ApiException;
 use UniSport\Http\Input;
 use UniSport\Http\Response;
 use UniSport\Http\Validator;
+use UniSport\Service\BookingService;
 use UniSport\Service\MediaService;
 
 /** Endpoints anyone may call. They only ever return public fields. */
 final class PublicRoutes
 {
+    public const MAX_AVAILABILITY_DAYS = 62;
+
     public static function register(): void
     {
         Flight::route('GET /health', static function (): void {
@@ -50,6 +54,45 @@ final class PublicRoutes
                 'name' => (string) ($r['name'] ?? ''),
                 'surname' => (string) ($r['surname'] ?? ''),
             ], $rows));
+        });
+
+        // Which days can be booked at all (for the date picker): not blocked,
+        // at least one instructor available, and for today a start hour left.
+        // At most 62 days per call; two indexed queries, no per-call writes.
+        Flight::route('GET /availability/days', static function (): void {
+            $from = Input::query('from');
+            $to = Input::query('to');
+            if ($from === null || $to === null || !Validator::isDate($from) || !Validator::isDate($to)) {
+                throw ApiException::badRequest('Parametri "from" i "to" moraju biti datumi (YYYY-MM-DD).', 'validation');
+            }
+            $now = Clock::now();
+            $today = $now->format('Y-m-d');
+            if ($from < $today) {
+                throw ApiException::badRequest('Početni datum ne može biti u prošlosti.', 'date_in_past');
+            }
+            if ($to < $from) {
+                throw ApiException::badRequest('Krajnji datum mora biti nakon početnog.', 'validation');
+            }
+            $first = new \DateTimeImmutable($from, Clock::zone());
+            $days = $first->diff(new \DateTimeImmutable($to, Clock::zone()))->days + 1;
+            if ($days > self::MAX_AVAILABILITY_DAYS) {
+                throw ApiException::badRequest('Najviše ' . self::MAX_AVAILABILITY_DAYS . ' dana odjednom.', 'range_too_long');
+            }
+            $withInstructors = array_flip((new AvailabilityDao())->datesWithInstructors($from, $to));
+            $blocked = array_flip((new BlockedDateDao())->datesBetween($from, $to));
+            $lastBookable = $now->modify('+' . BookingService::MAX_DAYS_AHEAD . ' days')->format('Y-m-d');
+            // Today: a start hour must still be ahead (bookings need start > current hour).
+            $todayOpen = (int) $now->format('G') < BookingService::LAST_START_HOUR;
+            $out = [];
+            for ($i = 0; $i < $days; $i++) {
+                $date = $first->modify("+{$i} days")->format('Y-m-d');
+                $out[] = [
+                    'date' => $date,
+                    'available' => isset($withInstructors[$date]) && !isset($blocked[$date])
+                        && $date <= $lastBookable && ($date !== $today || $todayOpen),
+                ];
+            }
+            Response::json($out);
         });
 
         Flight::route('GET /instructors/@id/busy', static function (string $id): void {

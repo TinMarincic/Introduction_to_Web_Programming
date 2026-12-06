@@ -26,6 +26,13 @@ final class BlockedDateDao extends BaseDao
         return $this->all('SELECT date, reason FROM blocked_dates WHERE date >= :t ORDER BY date', ['t' => $today]);
     }
 
+    /** @return list<string> Y-m-d */
+    public function datesBetween(string $from, string $to): array
+    {
+        $rows = $this->all("SELECT DATE_FORMAT(date, '%Y-%m-%d') AS d FROM blocked_dates WHERE date BETWEEN :f AND :t", ['f' => $from, 't' => $to]);
+        return array_map(static fn(array $r): string => (string) $r['d'], $rows);
+    }
+
     public function unblock(string $date): bool
     {
         return $this->exec('DELETE FROM blocked_dates WHERE date = :d', ['d' => $date]) > 0;

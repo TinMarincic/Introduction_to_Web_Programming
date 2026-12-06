@@ -162,7 +162,7 @@ Authenticated calls send `Authorization: Bearer <token>` from `POST /auth/login`
 
 | Who | Endpoints |
 |---|---|
-| Public | `GET /health`, `/health/db`, `/instructors`, `/instructors/available?date=`, `/instructors/{id}/busy?date=`, `/api/services`, `/reviews`, `/gallery`, `/ski-school/weeks`; `POST /auth/register`, `/auth/login`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/forgot-password`, `/auth/reset-password` |
+| Public | `GET /health`, `/health/db`, `/instructors`, `/instructors/available?date=`, `/availability/days?from=&to=`, `/instructors/{id}/busy?date=`, `/api/services`, `/reviews`, `/gallery`, `/ski-school/weeks`; `POST /auth/register`, `/auth/login`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/forgot-password`, `/auth/reset-password` |
 | Signed in | `GET /me`, `/me/bookings`, `/me/can-review`; `POST /bookings`, `/bookings/ski-school`, `/reviews` (users), `/contact`; `DELETE /bookings/{id}` (own) |
 | Instructor | `GET /me/instructor/summary`, `/me/instructor/bookings`, `/me/availability`; `POST /availability`; `PUT`/`DELETE /availability/{id}` (own) |
 | Admin | `GET /admin/diagnostics/request`, `/admin/bookings/private`, `/admin/bookings/ski-school`, `/admin/blocked-dates`, `/admin/ski-school/weeks`, `/admin/instructors`; `DELETE /admin/bookings/range`, `/admin/blocked-dates/{date}`; weeks, services (`/api/services`), instructors (`/instructors`, `/instructors/{id}/image`), gallery and review management |

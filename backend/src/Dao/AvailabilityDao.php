@@ -55,6 +55,24 @@ final class AvailabilityDao extends BaseDao
         ) !== null;
     }
 
+    /**
+     * Dates in [from, to] on which at least one (non-deleted) instructor has
+     * active availability. Blocked dates are not filtered here.
+     *
+     * @return list<string> Y-m-d
+     */
+    public function datesWithInstructors(string $from, string $to): array
+    {
+        $rows = $this->all(
+            "SELECT DISTINCT DATE_FORMAT(a.date, '%Y-%m-%d') AS d FROM availabilitycalendar a
+             JOIN users u ON u.id = a.instructor_id
+             WHERE a.date BETWEEN :from AND :to AND a.status = 'active' AND u.role = 'instructor'
+               AND u.deleted_at IS NULL AND u.is_system = 0",
+            ['from' => $from, 'to' => $to]
+        );
+        return array_map(static fn(array $r): string => (string) $r['d'], $rows);
+    }
+
     /** Instructors with active availability on a date that is not blocked. @return list<array<string, mixed>> */
     public function availableInstructors(string $date): array
     {
