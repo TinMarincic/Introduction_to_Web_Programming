@@ -73,13 +73,18 @@ export function runMigrate(database) {
   return { code: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
-/** Creates a migrated, seeded database and starts the API on a free port. */
-export async function startApp(name, extraEnv = {}) {
+/**
+ * Creates a migrated, seeded database and starts the API on a free port.
+ * With opts.fixture (an SQL file), that file is loaded before migrating and
+ * the dev seed is skipped (e.g. an old production structure).
+ */
+export async function startApp(name, extraEnv = {}, opts = {}) {
   const database = `unisport_t_${name}`;
   await createDatabase(database);
+  if (opts.fixture) await loadSqlFile(database, opts.fixture);
   const m = runMigrate(database);
   if (m.code !== 0) throw new Error(`migrate failed: ${m.stderr}${m.stdout}`);
-  await loadSqlFile(database, join(BACKEND, 'database', 'seed.dev.sql'));
+  if (!opts.fixture) await loadSqlFile(database, join(BACKEND, 'database', 'seed.dev.sql'));
 
   const dir = join(TMP, name);
   rmSync(dir, { recursive: true, force: true });
@@ -119,6 +124,7 @@ export async function startApp(name, extraEnv = {}) {
   const app = {
     base,
     database,
+    migrateLog: m.stdout,
     dir,
     env,
     log: () => serverLog,

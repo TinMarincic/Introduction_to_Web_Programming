@@ -75,7 +75,7 @@ test('GET /api/services, /reviews and /ski-school/weeks shapes', async () => {
   assert.equal(typeof reviews[0].grade, 'number');
 
   const weeks = (await app.request('GET', '/ski-school/weeks')).json;
-  assert.deepEqual(weeks.map((w) => w.label), ['Jan 4–8', 'Jan 11–15', 'Jan 18–22', 'Jan 25–29']);
+  assert.deepEqual(weeks.map((w) => w.label), ['4.–8. januar 2027.', '11.–15. januar 2027.', '18.–22. januar 2027.', '25.–29. januar 2027.']);
   assert.equal(weeks[0].spots_left, 100);
   assert.equal(weeks[0].start_date, '2027-01-04');
 });

@@ -54,7 +54,7 @@ test('admin booking overviews', async () => {
   assert.equal(w.bookings.length, 1);
   assert.equal(w.bookings[0].child_first_name, '<b>Mia</b>');
   assert.equal(w.week.spots_left, 99);
-  assert.ok(ski.json.some((x) => x.week.label === 'Jan 5–9 2026' && x.week.is_active === false));
+  assert.ok(ski.json.some((x) => x.week.label === '5.–9. januar 2026.' && x.week.is_active === false));
 });
 
 test('ski-school weeks CRUD with validation; weeks with bookings cannot be deleted', async () => {

@@ -166,16 +166,17 @@ return static function (Migrator $m): void {
     }
     $weeks = [
         // 2025/26 season (weeks the old code hard-coded), kept for history.
-        ['sedmica_1', 'Jan 5–9 2026', '2026-01-05', '2026-01-09', 0],
-        ['sedmica_2', 'Jan 12–16 2026', '2026-01-12', '2026-01-16', 0],
-        ['sedmica_3', 'Jan 19–23 2026', '2026-01-19', '2026-01-23', 0],
-        ['sedmica_4', 'Jan 26–30 2026', '2026-01-26', '2026-01-30', 0],
+        ['sedmica_1', '5.–9. januar 2026.', '2026-01-05', '2026-01-09', 0],
+        ['sedmica_2', '12.–16. januar 2026.', '2026-01-12', '2026-01-16', 0],
+        ['sedmica_3', '19.–23. januar 2026.', '2026-01-19', '2026-01-23', 0],
+        ['sedmica_4', '26.–30. januar 2026.', '2026-01-26', '2026-01-30', 0],
         // 2026/27 season, confirmed by the school.
-        ['2027_1', 'Jan 4–8', '2027-01-04', '2027-01-08', 1],
-        ['2027_2', 'Jan 11–15', '2027-01-11', '2027-01-15', 1],
-        ['2027_3', 'Jan 18–22', '2027-01-18', '2027-01-22', 1],
-        ['2027_4', 'Jan 25–29', '2027-01-25', '2027-01-29', 1],
+        ['2027_1', '4.–8. januar 2027.', '2027-01-04', '2027-01-08', 1],
+        ['2027_2', '11.–15. januar 2027.', '2027-01-11', '2027-01-15', 1],
+        ['2027_3', '18.–22. januar 2027.', '2027-01-18', '2027-01-22', 1],
+        ['2027_4', '25.–29. januar 2027.', '2027-01-25', '2027-01-29', 1],
     ];
+    // INSERT IGNORE: rows that exist (e.g. labels edited by the admin) are never changed.
     foreach ($weeks as [$code, $label, $start, $end, $active]) {
         $m->exec(
             'INSERT IGNORE INTO ski_school_weeks (code, label, start_date, end_date, capacity, is_active)
