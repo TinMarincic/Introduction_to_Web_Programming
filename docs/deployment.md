@@ -63,9 +63,20 @@ Render's free plan blocks SMTP ports, so the API sends email over Brevo's HTTPS 
    - `JWT_SECRET`: at least 32 random bytes. Use Render's **Generate** button, or `openssl rand -base64 48`.
    - `CRON_SECRET`: at least 24 random characters (Generate, or `openssl rand -hex 24`).
    - `DB_*` from step 1 with `DB_SSL=1`, the storage variables from step 2 and the mail variables from step 3.
+   - In production the API refuses to start serving (503) with development-only settings such as
+     `MAIL_DRIVER=log`, `STORAGE_DRIVER=local` or `DB_SSL=0`. `ALLOW_INSECURE_CONFIG=1` overrides that for a short
+     smoke test only; never leave it on.
 4. Settings → Custom domains → `api.skiunisport.com`, then add the CNAME Render shows in Cloudflare DNS
    (DNS only, grey cloud).
 5. Check `https://api.skiunisport.com/health` and `https://api.skiunisport.com/health/db`.
+6. Client IP for rate limits: sign in as admin and open `GET /admin/diagnostics/request`. It shows the
+   proxy headers Render sends. Set `CLIENT_IP_HEADER` to the header that holds the visitor's IP (for example
+   `True-Client-IP` or `CF-Connecting-IP`) if there is one, otherwise set `TRUSTED_PROXY_HOPS` to the number of
+   proxy addresses Render appends to `X-Forwarded-For`. Without this, all visitors can end up sharing one rate
+   limit bucket.
+7. Race check on TiDB: in the TiDB SQL editor, `SELECT @@tidb_txn_mode;` must be `pessimistic` (the default).
+   Then run `backend/tests/staging/concurrency-check.mjs` against the deployed API (see `backend/README.md`):
+   parallel bookings for the same slot must give exactly one success.
 
 The free instance sleeps after 15 idle minutes and takes about a minute to wake up. The keep-alive job in step 6
 prevents that. One always-on service uses about 744 of the 750 free instance hours a month, so don't add a second
