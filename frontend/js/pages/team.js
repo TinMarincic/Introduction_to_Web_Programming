@@ -14,7 +14,7 @@
       "<h2>" + esc(name) + "</h2>" +
       (i.licence ? '<span class="licence">' + esc(i.licence) + "</span>" : "") +
       '<a href="#booking/instructor=' + esc(encodeURIComponent(String(i.id))) + '" class="btn btn-outline-primary btn-sm" data-hide-for="instructor"' +
-      ' aria-label="Rezervišite termin kod: ' + esc(name) + '">Rezervišite termin</a>' +
+      ' aria-label="Rezervišite termin kod: ' + esc(name) + '"><span class="label-long">Rezervišite termin</span><span class="label-short">Rezervišite</span></a>' +
       "</div></article>";
   }
 
