@@ -1,0 +1,13 @@
+{
+  "name": "unisport-frontend-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "serve": "node server.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "axe-core": "^4.14.1"
+  }
+}

@@ -1,41 +1,31 @@
-<section class="sign-in-form section">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-6 offset-lg-3">
-                <div class="form-box" data-aos="fade-up">
-                    <h3 class="text-center">Prijavite se sa Unisport</h3>
+<div class="page auth-page">
+  <div class="container">
+    <div class="auth-card">
+      <h1>Prijava</h1>
 
-                    <form id="login-form" onsubmit="console.log('Form submitted');">
+      <div id="login-alert" hidden></div>
+      <div id="login-unverified" class="alert alert-warning" role="alert" hidden>
+        <p class="mb-2">Vaš email još nije potvrđen. Kliknite na link koji smo vam poslali.</p>
+        <button type="button" class="btn btn-sm btn-outline-dark" id="resend-verification">Pošalji link ponovo</button>
+      </div>
 
-                        <div class="form-group">
-                            <label for="username">Email</label>
-                            <input type="email" class="form-control" id="username" name="username" required>
-                        </div>
-
-                        <div class="form-group position-relative">
-                            <label for="password">Lozinka</label>
-                            <input type="password" class="form-control" id="password" name="password" required>
-
-                            <!-- 👁️ CLEAN, NO INLINE STYLE -->
-                            <span id="toggleLoginPassword" class="bi bi-eye-slash-fill"></span>
-                        </div>
-
-                        <div class="text-center">
-                            <button type="submit" class="btn btn-primary">Prijavi se</button>
-                        </div>
-
-                    </form>
-
-                    <div class="text-center mt-3">
-                        <p>Nemate profil? <a href="#register">Registruj se</a></p>
-                    </div>
-                    <div class="text-center mt-2">
-                        <a href="#forgot_password">Zaboravili ste lozinku?</a>
-                    </div>
-
-
-                </div>
-            </div>
+      <form id="login-form" novalidate>
+        <div class="field mb-3">
+          <label for="login-email" class="form-label">Email</label>
+          <input type="email" class="form-control" id="login-email" name="username" autocomplete="username" required>
         </div>
+        <div class="field mb-2">
+          <label for="login-password" class="form-label">Lozinka</label>
+          <div class="password-wrap">
+            <input type="password" class="form-control" id="login-password" name="password" autocomplete="current-password" required>
+            <button type="button" class="password-toggle" data-target="#login-password" aria-label="Prikaži lozinku" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div class="text-end mb-3"><a href="#forgot_password" class="small">Zaboravili ste lozinku?</a></div>
+        <button type="submit" class="btn btn-primary w-100">Prijavi se</button>
+      </form>
+
+      <p class="auth-switch">Nemate profil? <a href="#register">Registrujte se</a></p>
     </div>
-</section>
+  </div>
+</div>

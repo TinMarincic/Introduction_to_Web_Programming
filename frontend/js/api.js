@@ -1,0 +1,126 @@
+/*
+ * JSON API client (fetch). Every call returns a Promise.
+ *   Api.get("instructors")
+ *   Api.post("auth/login", { username, password }, { auth: false })
+ *   Api.upload("gallery", formData)
+ * Rejections are ApiError objects with a user-facing Bosnian `message`.
+ * An expired session (401 on a request that carried a token) is handled here once:
+ * the session is cleared and the visitor is sent to the sign-in page.
+ */
+(function () {
+  "use strict";
+
+  function ApiError(status, message, data, extra) {
+    this.name = "ApiError";
+    this.status = status;
+    this.message = message;
+    this.data = data || null;
+    this.code = data && data.code ? data.code : null;
+    this.handled = false;
+    if (extra) {
+      for (var k in extra) {
+        if (Object.prototype.hasOwnProperty.call(extra, k)) this[k] = extra[k];
+      }
+    }
+  }
+  ApiError.prototype = Object.create(Error.prototype);
+  ApiError.prototype.constructor = ApiError;
+
+  function retryMinutes(header) {
+    var seconds = parseInt(header, 10);
+    if (!isFinite(seconds) || seconds <= 0) return null;
+    return Math.max(1, Math.ceil(seconds / 60));
+  }
+
+  function defaultMessage(status, retryAfter) {
+    if (status === 0) return "Server trenutno nije dostupan. Pokušajte ponovo za minutu.";
+    if (status === 401) return "Morate biti prijavljeni.";
+    if (status === 403) return "Nemate dozvolu za ovu radnju.";
+    if (status === 404) return "Traženi podatak nije pronađen.";
+    if (status === 409) return "Zahtjev je u sukobu s postojećim podacima.";
+    if (status === 413) return "Datoteka je prevelika.";
+    if (status === 429) {
+      var min = retryMinutes(retryAfter);
+      return min ? "Previše pokušaja. Pokušajte ponovo za " + min + " " + Utils.plural(min, "minutu", "minute", "minuta") + "."
+        : "Previše pokušaja. Pokušajte ponovo malo kasnije.";
+    }
+    if (status >= 500) return "Došlo je do greške na serveru. Pokušajte ponovo.";
+    return "Zahtjev nije uspio.";
+  }
+
+  var expiredNotified = false;
+
+  function handleExpiredSession() {
+    Session.clear();
+    if (!expiredNotified) {
+      expiredNotified = true;
+      UI.toast.warning("Vaša sesija je istekla. Prijavite se ponovo.");
+      setTimeout(function () { expiredNotified = false; }, 3000);
+    }
+    if (window.Router) window.Router.go("sign_in");
+  }
+
+  function request(method, path, body, options) {
+    options = options || {};
+    var useAuth = options.auth !== false;
+    var token = useAuth ? Session.token() : null;
+    var headers = { Accept: "application/json" };
+    var payload;
+
+    if (body instanceof FormData) {
+      payload = body;
+    } else if (body !== undefined && body !== null) {
+      headers["Content-Type"] = "application/json";
+      payload = JSON.stringify(body);
+    }
+    if (token) headers.Authorization = "Bearer " + token;
+
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, AppConfig.REQUEST_TIMEOUT_MS) : null;
+
+    return fetch(AppConfig.API_BASE_URL + String(path).replace(/^\//, ""), {
+      method: method,
+      headers: headers,
+      body: payload,
+      mode: "cors",
+      credentials: "omit",
+      cache: "no-store",
+      signal: controller ? controller.signal : undefined
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      var type = res.headers.get("Content-Type") || "";
+      var parse = type.indexOf("application/json") !== -1 ? res.json().catch(function () { return null; }) : res.text().then(function () { return null; });
+      return parse.then(function (data) {
+        if (res.ok) return data;
+        var retryAfter = res.headers.get("Retry-After");
+        var message = (data && typeof data.error === "string" && data.error) || defaultMessage(res.status, retryAfter);
+        if (res.status === 429 && retryMinutes(retryAfter)) message = defaultMessage(429, retryAfter);
+        var err = new ApiError(res.status, message, data, { retryAfter: retryAfter });
+        if (res.status === 401 && token) {
+          err.handled = true;
+          handleExpiredSession();
+        }
+        throw err;
+      });
+    }, function () {
+      if (timer) clearTimeout(timer);
+      throw new ApiError(0, defaultMessage(0), null);
+    });
+  }
+
+  /* Shows the error as a toast unless it was already handled (expired session). */
+  function report(err, fallback) {
+    if (err && err.handled) return;
+    UI.toast.error((err && err.message) || fallback || "Zahtjev nije uspio.");
+  }
+
+  window.ApiError = ApiError;
+  window.Api = {
+    get: function (path, options) { return request("GET", path, null, options); },
+    post: function (path, body, options) { return request("POST", path, body || {}, options); },
+    put: function (path, body, options) { return request("PUT", path, body || {}, options); },
+    del: function (path, body, options) { return request("DELETE", path, body, options); },
+    upload: function (path, formData, options) { return request("POST", path, formData, options); },
+    report: report
+  };
+})();

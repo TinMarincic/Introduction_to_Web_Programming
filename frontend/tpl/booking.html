@@ -1,209 +1,171 @@
-<section class="booking-section" id="bookingSection">
-    <div class="container">
-        <h1>"Rezervišite svoju ski sesiju"</h1>
-        <form id="bookingForm" novalidate>
-            <!-- Session Type -->
-            <div class="form-group">
-                <label for="sessionType">Izaberite tip usluge:</label>
-                <select id="sessionType" name="sessionType" onchange="toggleBookingOptions()" required>
-                    <option value="" disabled selected>Izaberite tip usluge</option>
-                    <option value="skiSchool">Škola Skijanja</option>
-                    <option value="privateInstruction">Privatne Instrukcije</option>
-                </select>
-            </div>
+<div class="page booking-page">
+  <div class="brand-circles" aria-hidden="true">
+    <span class="circle circle-red"></span>
+    <span class="circle circle-dark"></span>
+    <img src="assets/img/booking/skier.png" alt="" class="ski-figure" width="500" height="500" loading="lazy">
+  </div>
 
-            <!-- All Booking Options -->
-            <div id="bookingDetailsContainer" style="display: none;">
-                <!-- Ski School Options -->
-                <div id="skiSchoolOptions" style="display: none;">
-
-                    <div class="form-note"
-                        style="background-color: #fff3cd; border: 1px solid #ffeeba; padding: 10px; border-radius: 6px; margin-bottom: 15px; color: #856404;">
-                        <strong>Poruka:</strong> Možete rezervisati samo jedno mjesto odjednom.
-                    </div>
-
-                    <div class="form-group">
-                        <label for="firstName">Ime:</label>
-                        <input type="text" id="firstName" name="firstName">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="lastName">Prezime:</label>
-                        <input type="text" id="lastName" name="lastName">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="phoneNumber">Broj telefona (za Whatsapp grupu):</label>
-                        <input type="tel" id="phoneNumber" name="phoneNumber" class="phone-input">
-                    </div>
-
-
-                    <div class="form-group">
-                        <label for="week">Izaberi sedmicu:</label>
-                        <select id="week" name="week">
-                            <option value="" disabled selected>Izaberi sedmicu</option>
-                            <option value="sedmica_1">Jan 5–9 (sedmica 1)</option>
-                            <option value="sedmica_2">Jan 12–16 (sedmica 2)</option>
-                            <option value="sedmica_3">Jan 19–23 (sedmica 3)</option>
-                            <option value="sedmica_4">Jan 26–30 (sedmica 4)</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="dateOfBirth">Datum rođenja učesnika:</label>
-                        <input type="date" id="dateOfBirth" name="dateOfBirth">
-                    </div>
-
-
-                    <div class="form-group">
-                        <label for="skiLevel">Nivo Skijanja:</label>
-                        <select id="skiLevel" name="skiLevel">
-                            <option value="" disabled selected>Izaberite Nivo</option>
-                            <option value="početnik">Početnik</option>
-                            <option value="napredni">Napredni</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="address">
-                            Adresa stanovanja/kupljenja (ukoliko vam je potreban prevoz):
-                        </label>
-                        <input type="text" id="address" name="address" placeholder="Opcionalno">
-                        <small class="field-hint">
-                            Ako vam prevoz nije potreban, polje možete ostaviti prazno.
-                        </small>
-                    </div>
-
-
-                    <div class="form-group">
-                        <label>Da li je učesnik vegetarijanac?</label>
-                        <div>
-                            <label><input type="radio" name="isVegetarian" value="1"> Da</label>
-                            <label><input type="radio" name="isVegetarian" value="0"> Ne</label>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="allergies">Alergije ili druge napomene:</label>
-                        <textarea id="allergies" name="allergies" placeholder="(Opcionalno)"></textarea>
-                    </div>
-                </div>
-
-                <!-- Private Instruction Options -->
-                <div id="privateInstructionOptions" style="display: none;">
-                    <!-- Only visible for ADMIN -->
-                    <div id="adminParticipantFields" style="display: none; margin-bottom: 1.5rem;">
-                        <h4>Podaci o učesniku (telefon rezervacija)</h4>
-
-                        <div class="form-group">
-                            <label for="participantFirstName">Ime učesnika:</label>
-                            <input type="text" id="participantFirstName" name="participantFirstName">
-                        </div>
-
-                        <div class="form-group">
-                            <label for="participantLastName">Prezime učesnika:</label>
-                            <input type="text" id="participantLastName" name="participantLastName">
-                        </div>
-
-                        <div class="form-group">
-                            <label for="participantPhone">Broj telefona učesnika:</label>
-                            <input type="tel" id="participantPhone" name="participantPhone" class="phone-input">
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="service">Vrsta sesije:</label>
-                        <select id="service" name="service">
-                            <option value="" disabled selected>Izaberite Vrstu Sesije</option>
-                            <option value="82">1 na 1</option>
-                            <option value="83">1 na 2</option>
-                            <option value="84">1 na 3</option>
-                            <option value="85">nesto pored ponudjenih opcija</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <h6>Možete rezervisati termin u trenutnoj i narednoj sedmici</h6>
-                        <label for="sessionDate">Izaberite Datum:</label>
-                        <input type="text" id="sessionDate" name="sessionDate" class="form-control flatpickr"
-                            placeholder="Izaberite Datum">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="instructor">Izaberite Instruktora:</label>
-                        <select id="instructor" name="instructor">
-                            <option value="" disabled selected>Izaberite Instruktora</option>
-
-                            <!-- Originalni -->
-                            <option value="Vedad Šarić">Vedad Šarić</option>
-                            <option value="Haris Šarić">Haris Šarić</option>
-                            <option value="Iman Sijerčić">Iman Sijerčić</option>
-                            <option value="Ilma Ćatović">Ilma Ćatović</option>
-                            <option value="Tin Marinčić">Tin Marinčić</option>
-                            <option value="Muhamed Šarić">Muhamed Šarić</option>
-
-                            <!-- Dodani iz staticImages -->
-                            <option value="Amila Bilal">Amila Bilal</option>
-                            <option value="Anes Mešetović">Anes Mešetović</option>
-                            <option value="Armin Muharemović">Armin Muharemović</option>
-                            <option value="Edin Mujan">Edin Mujan</option>
-                            <option value="Goran Crnoja">Goran Crnoja</option>
-                            <option value="Jasmin Selimović">Jasmin Selimović</option>
-                            <option value="Amila Fejzić">Amila Fejzić</option>
-                            <option value="Anes Škamo">Anes Škamo</option>
-                            <option value="Armina Džigal">Armina Džigal</option>
-                            <option value="Nermin Mehmedić">Nermin Mehmedić</option>
-                            <option value="Sara Ibrica">Sara Ibrica</option>
-                            <option value="Zerina Čajić">Zerina Čajić</option>
-                        </select>
-                    </div>
-
-
-                    <div class="form-group">
-                        <label for="startTime">Početno Vrijeme:</label>
-                        <select id="startTime" name="startTime" onchange="updateHoursOptions()">
-                            <option value="" disabled selected>Izaberite Početno Vrijeme</option>
-                            <option value="10:00">10:00 AM</option>
-                            <option value="11:00">11:00 AM</option>
-                            <option value="12:00">12:00 PM</option>
-                            <option value="13:00">1:00 PM</option>
-                            <option value="14:00">2:00 PM</option>
-                            <option value="15:00">3:00 PM</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="hours">Broj Sati:</label>
-                        <select id="hours" name="hours">
-                            <option value="" disabled selected>Izaberite Broj Sati</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <button type="submit">Rezervišite sada</button>
-        </form>
+  <div class="container narrow">
+    <div class="page-heading text-center">
+      <h1>Rezervacija</h1>
+      <p>Škola skijanja ili privatni čas s instruktorom.</p>
     </div>
-</section>
 
-<section id="loginReminder" class="container" style="display: none; text-align: center; margin-top: 3rem;">
-    <h2>Morate biti prijavljeni da biste rezervisali ski sesiju.</h2>
-    <p>Molim Vas <a href="#sign_in">prijavite se</a> ili <a href="#register">registrujte se</a></p>
-</section>
+    <div id="booking-login" class="card-panel text-center" hidden>
+      <i class="bi bi-person-lock display-6 text-accent" aria-hidden="true"></i>
+      <h2 class="h5 mt-3">Prijavite se da biste rezervisali termin</h2>
+      <div class="mt-3">
+        <a href="#sign_in" class="btn btn-primary">Prijava</a>
+        <a href="#register" class="btn btn-outline-primary ms-2">Registracija</a>
+      </div>
+    </div>
 
+    <div id="booking-instructor" class="card-panel text-center" hidden>
+      <h2 class="h5">Rezervacije prave polaznici i administrator.</h2>
+      <a href="#instructor_panel" class="btn btn-primary mt-2">Moj panel</a>
+    </div>
 
-<!-- User Bookings Section -->
-<div class="container mt-5" style="display: none;">
-    <h2 id="userBookingsHeading">Vaše buduće rezervacije</h2>
-    <div id="userBookingsContainer"></div>
-</div>
+    <form id="booking-form" class="card-panel booking-form" novalidate hidden>
+      <fieldset class="field">
+        <legend class="form-label">Vrsta rezervacije</legend>
+        <div class="choice-cards">
+          <label class="choice-card">
+            <input type="radio" name="sessionType" value="privateInstruction" required>
+            <span class="choice-body">
+              <i class="bi bi-person-check" aria-hidden="true"></i>
+              <span class="choice-title">Privatni čas</span>
+              <span class="choice-sub">Termin s instruktorom po izboru</span>
+            </span>
+          </label>
+          <label class="choice-card">
+            <input type="radio" name="sessionType" value="skiSchool">
+            <span class="choice-body">
+              <i class="bi bi-people" aria-hidden="true"></i>
+              <span class="choice-title">Škola skijanja</span>
+              <span class="choice-sub">Sedmični program u januaru</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
 
+      <!-- Private instruction -->
+      <fieldset id="private-fields" class="booking-fields" disabled hidden>
+        <legend class="visually-hidden">Privatni čas</legend>
 
-<div class="decorative-elements">
-    <div class="circle red"></div>
-    <div class="circle black"></div>
-    <div class="circle black small"></div>
-    <div class="circle black small2"></div>
-    <div class="circle red small"></div>
-    <img src="assets/img/booking/skier.png" alt="Ski Figure" class="ski-figure">
+        <div id="admin-participant" class="admin-box" hidden>
+          <h2 class="h6">Podaci o polazniku (rezervacija telefonom)</h2>
+          <div class="row g-3">
+            <div class="col-sm-6 field">
+              <label for="participant-first-name" class="form-label">Ime</label>
+              <input type="text" class="form-control" id="participant-first-name" name="participantFirstName" maxlength="100">
+            </div>
+            <div class="col-sm-6 field">
+              <label for="participant-last-name" class="form-label">Prezime</label>
+              <input type="text" class="form-control" id="participant-last-name" name="participantLastName" maxlength="100">
+            </div>
+            <div class="col-12 field">
+              <label for="participant-phone" class="form-label">Broj telefona</label>
+              <input type="tel" class="form-control" id="participant-phone" name="participantPhone">
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6 field">
+            <label for="booking-service" class="form-label">Vrsta časa</label>
+            <select id="booking-service" name="service" class="form-select" required>
+              <option value="">Izaberite</option>
+            </select>
+          </div>
+          <div class="col-md-6 field">
+            <label for="booking-date" class="form-label">Datum</label>
+            <input type="text" id="booking-date" name="sessionDate" class="form-control" placeholder="Izaberite datum"
+              autocomplete="off" required>
+          </div>
+          <div class="col-12 field">
+            <label for="booking-instructor-select" class="form-label">Instruktor</label>
+            <select id="booking-instructor-select" name="instructor" class="form-select" required disabled>
+              <option value="">Prvo izaberite datum</option>
+            </select>
+            <div class="field-note" id="instructor-note" hidden></div>
+          </div>
+          <div class="col-12 field">
+            <span class="form-label d-block" id="start-label">Početak</span>
+            <div class="slot-grid" id="start-slots" role="radiogroup" aria-labelledby="start-label">
+              <span class="slot-placeholder">Prvo izaberite instruktora</span>
+            </div>
+            <input type="hidden" id="booking-start" name="startTime">
+            <div class="field-error" id="start-error" role="alert" hidden>Izaberite početak.</div>
+          </div>
+          <div class="col-md-6 field">
+            <label for="booking-hours" class="form-label">Trajanje</label>
+            <select id="booking-hours" name="hours" class="form-select" required disabled>
+              <option value="">Prvo izaberite početak</option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- Ski school -->
+      <fieldset id="school-fields" class="booking-fields" disabled hidden>
+        <legend class="visually-hidden">Škola skijanja</legend>
+        <div class="row g-3">
+          <div class="col-12 field">
+            <label for="school-week" class="form-label">Sedmica</label>
+            <select id="school-week" name="week" class="form-select" required>
+              <option value="">Učitavanje…</option>
+            </select>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="school-first-name" class="form-label">Ime polaznika</label>
+            <input type="text" id="school-first-name" name="firstName" class="form-control" maxlength="100" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="school-last-name" class="form-label">Prezime polaznika</label>
+            <input type="text" id="school-last-name" name="lastName" class="form-control" maxlength="100" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="school-dob" class="form-label">Datum rođenja</label>
+            <input type="date" id="school-dob" name="dateOfBirth" class="form-control" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="school-level" class="form-label">Nivo skijanja</label>
+            <select id="school-level" name="skiLevel" class="form-select" required>
+              <option value="">Izaberite</option>
+              <option value="početnik">Početnik</option>
+              <option value="napredni">Napredni</option>
+            </select>
+          </div>
+          <div class="col-12 field">
+            <label for="school-phone" class="form-label">Broj telefona (za WhatsApp grupu)</label>
+            <input type="tel" id="school-phone" name="phoneNumber" class="form-control" required>
+          </div>
+          <div class="col-12 field">
+            <label for="school-address" class="form-label">Adresa za prevoz <span class="optional">(opcionalno)</span></label>
+            <input type="text" id="school-address" name="address" class="form-control" maxlength="255">
+          </div>
+          <fieldset class="col-sm-6 field">
+            <legend class="form-label">Vegetarijanska ishrana</legend>
+            <div class="btn-group" role="group">
+              <input type="radio" class="btn-check" name="isVegetarian" id="veg-no" value="0" checked>
+              <label class="btn btn-outline-secondary" for="veg-no">Ne</label>
+              <input type="radio" class="btn-check" name="isVegetarian" id="veg-yes" value="1">
+              <label class="btn btn-outline-secondary" for="veg-yes">Da</label>
+            </div>
+          </fieldset>
+          <div class="col-12 field">
+            <label for="school-allergies" class="form-label">Alergije i napomene <span class="optional">(opcionalno)</span></label>
+            <textarea id="school-allergies" name="allergies" class="form-control" rows="2" maxlength="500"></textarea>
+          </div>
+        </div>
+      </fieldset>
+
+      <button type="submit" class="btn btn-primary btn-lg w-100 mt-4" id="booking-submit" hidden>Potvrdite rezervaciju</button>
+    </form>
+
+    <section id="my-bookings" class="my-bookings" aria-labelledby="my-bookings-title" hidden>
+      <h2 id="my-bookings-title">Vaše rezervacije</h2>
+      <div id="my-bookings-list"></div>
+    </section>
+  </div>
 </div>
