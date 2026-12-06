@@ -40,9 +40,16 @@ final class Emails
         return self::send($email, $name, 'Potvrdite vašu email adresu / Verify your email address', $html, $text);
     }
 
+    /**
+     * The link carries the account's address too (…&email=…), so the reset page can tell
+     * password managers which account the new password is for. It is in the fragment, so it
+     * never reaches a server. rawurlencode gives %2B for "+" (the frontend reads a bare "+"
+     * as a space) and %40 for "@".
+     */
     public static function passwordReset(string $email, string $name, string $token): bool
     {
-        $link = Config::frontendUrl() . '/#reset_password/token=' . rawurlencode($token);
+        $link = Config::frontendUrl() . '/#reset_password/token=' . rawurlencode($token)
+            . '&email=' . rawurlencode($email);
         $n = self::e($name);
         $l = self::e($link);
         $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p>"

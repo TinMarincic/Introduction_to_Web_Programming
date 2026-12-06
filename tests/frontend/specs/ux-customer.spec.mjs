@@ -75,6 +75,20 @@ test.describe("password reset", () => {
     expect(api.calls.find((c) => c.path === "auth/reset-password").body).toEqual({ token: "reset-token-1234567890", password: "nova-lozinka-123" });
   });
 
+  test("C3: the address in the e-mailed link (…&email=, as backend Emails::passwordReset writes it) names the account", async ({ page }) => {
+    const api = await installMockApi(page);
+    // Another device: nothing remembered from the forgot-password page. "+" and "@" arrive as %2B and %40.
+    await page.goto(RESET_LINK + "&email=ana%2Breset%40example.com");
+    await expect(page.locator("#reset-form")).toBeVisible();
+    const user = page.locator("#reset-username");
+    await expect(user).toHaveValue("ana+reset@example.com");
+    await expect(user).toBeEnabled();
+    await page.fill("#reset-password-input", "nova-lozinka-123");
+    await page.click("#reset-form [type=submit]");
+    await expect(page.locator("#login-email")).toHaveValue("ana+reset@example.com");
+    expect(api.calls.find((c) => c.path === "auth/reset-password").body).toEqual({ token: "reset-token-1234567890", password: "nova-lozinka-123" });
+  });
+
   test("C3: without a known address the username field stays out of the form", async ({ page }) => {
     await installMockApi(page);
     await page.goto(RESET_LINK);

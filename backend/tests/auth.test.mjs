@@ -160,6 +160,31 @@ test('password reset: generic answer, single-use token, expiry, old sessions rev
   assert.equal((await app.request('POST', '/auth/reset-password', { body: { token: t2, password: 'NovaLozinka#2026' } })).status, 400);
 });
 
+test('password reset link carries the account e-mail, encoded the way the frontend router reads it', async () => {
+  const address = 'ana+reset@example.test';
+  await app.query("INSERT INTO users (name, surname, username, password, role, email_verified) VALUES ('Ana', 'Plus', ?, ?, 'user', 1)",
+    [address, (await app.query('SELECT password FROM users WHERE id = 5'))[0].password]);
+  const r = await app.request('POST', '/auth/forgot-password', { body: { email: 'Ana+Reset@example.test' } });
+  assert.equal(r.status, 200);
+  const token = await app.tokenFor(address, 'reset_password');
+  assert.ok(token);
+  const mail = app.mails().filter((m) => m.to === address).pop();
+  const link = `https://skiunisport.test/#reset_password/token=${token}&email=ana%2Breset%40example.test`;
+  assert.ok(mail.text.includes(link), mail.text);
+  assert.ok(mail.html.includes(link.replace('&', '&amp;')), 'HTML part escapes the & in the link');
+
+  // frontend/js/router.js parseHash: split on "&", "+" means space, then decodeURIComponent.
+  const query = link.slice(link.indexOf('#reset_password/') + '#reset_password/'.length);
+  const params = Object.fromEntries(query.split('&').map((pair) => {
+    const i = pair.indexOf('=');
+    return [pair.slice(0, i), decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' '))];
+  }));
+  assert.deepEqual(params, { token, email: address });
+
+  const ok = await app.request('POST', '/auth/reset-password', { body: { token, password: 'NovaLozinka#2026' } });
+  assert.equal(ok.status, 200, 'the token taken from the new link format still works');
+});
+
 test('forged, tampered and alg=none tokens are rejected', async () => {
   const good = await app.login(SEED.user1);
   const [h, p, s] = good.split('.');
