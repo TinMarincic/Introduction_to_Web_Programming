@@ -1,2 +1,4 @@
 .env
-/vendor
+/vendor/
+/tests/node_modules/
+/tests/.tmp/

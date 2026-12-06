@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace UniSport\Mail;
+
+use RuntimeException;
+use UniSport\Config;
+
+final class MailerFactory
+{
+    private static ?Mailer $instance = null;
+
+    public static function get(): Mailer
+    {
+        if (self::$instance !== null) {
+            return self::$instance;
+        }
+        $driver = Config::get('MAIL_DRIVER', Config::isProduction() ? 'brevo' : 'log');
+        $fromEmail = Config::get('MAIL_FROM_ADDRESS', 'no-reply@skiunisport.com');
+        $fromName = Config::get('MAIL_FROM_NAME', 'Unisport Škola Skijanja');
+
+        self::$instance = match ($driver) {
+            'brevo' => new BrevoMailer(Config::required('BREVO_API_KEY'), $fromEmail, $fromName),
+            'smtp' => new SmtpMailer(
+                Config::required('SMTP_HOST'),
+                Config::int('SMTP_PORT', 587),
+                Config::required('SMTP_USERNAME'),
+                Config::required('SMTP_PASSWORD'),
+                Config::get('SMTP_ENCRYPTION', 'tls'),
+                $fromEmail,
+                $fromName
+            ),
+            'log' => new LogMailer(Config::get('MAIL_LOG_PATH', sys_get_temp_dir() . '/unisport-mail.log')),
+            'null' => new NullMailer(),
+            default => throw new RuntimeException('Unknown MAIL_DRIVER ' . $driver),
+        };
+        return self::$instance;
+    }
+
+    public static function adminAddress(): string
+    {
+        return Config::get('MAIL_ADMIN_ADDRESS', Config::get('MAIL_FROM_ADDRESS', 'unisportskolaskijanja@gmail.com'));
+    }
+
+    public static function set(?Mailer $mailer): void
+    {
+        self::$instance = $mailer;
+    }
+}
