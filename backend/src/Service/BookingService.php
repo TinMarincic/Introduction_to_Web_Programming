@@ -1,0 +1,271 @@
+<?php
+
+declare(strict_types=1);
+
+namespace UniSport\Service;
+
+use DateTimeImmutable;
+use UniSport\Clock;
+use UniSport\Dao\AvailabilityDao;
+use UniSport\Dao\BlockedDateDao;
+use UniSport\Dao\BookingDao;
+use UniSport\Dao\ServiceDao;
+use UniSport\Dao\SkiSchoolWeekDao;
+use UniSport\Dao\UserDao;
+use UniSport\Http\ApiException;
+use UniSport\Http\Validator;
+use UniSport\Mail\Emails;
+use UniSport\Security\CurrentUser;
+use UniSport\Security\RateLimiter;
+
+final class BookingService
+{
+    public const FIRST_HOUR = 9;
+    public const LAST_START_HOUR = 15;
+    public const CLOSING_HOUR = 16;
+    public const MAX_HOURS = 6;
+    public const MAX_DAYS_AHEAD = 365;
+    public const SKI_LEVELS = ['početnik', 'napredni'];
+
+    private BookingDao $bookings;
+
+    public function __construct()
+    {
+        $this->bookings = new BookingDao();
+    }
+
+    /** @param array<string, mixed> $data */
+    public function createPrivate(CurrentUser $user, array $data): int
+    {
+        RateLimiter::hit('booking:user', (string) $user->id, 30, 3600);
+
+        $instructorId = (int) Validator::int($data, 'instructor_id', 'Instruktor', 1, PHP_INT_MAX >> 1);
+        $serviceId = (int) Validator::int($data, 'service_id', 'Usluga', 1, PHP_INT_MAX >> 1);
+        $date = (string) Validator::date($data, 'date', 'Datum');
+        $start = Validator::hourTime($data, 'start_time', 'Početno vrijeme');
+        $hours = (int) Validator::int($data, 'num_of_hours', 'Broj sati', 1, self::MAX_HOURS);
+
+        $participant = ['first' => null, 'last' => null, 'phone' => null];
+        if ($user->isAdmin()) {
+            $participant['first'] = Validator::line($data, 'participant_first_name', 'Ime učesnika', 1, 100, false);
+            $participant['last'] = Validator::line($data, 'participant_last_name', 'Prezime učesnika', 1, 100, false);
+            $participant['phone'] = Validator::phone($data, 'participant_phone', 'Telefon učesnika', false);
+        }
+
+        $startHour = (int) substr($start, 0, 2);
+        if ($startHour < self::FIRST_HOUR || $startHour > self::LAST_START_HOUR) {
+            throw ApiException::badRequest('Početno vrijeme mora biti između 09:00 i 15:00.', 'validation');
+        }
+        if ($startHour + $hours > self::CLOSING_HOUR) {
+            throw ApiException::badRequest('Termin mora završiti najkasnije u 16:00.', 'validation');
+        }
+        $this->assertBookableDate($date, $startHour);
+
+        $service = (new ServiceDao())->find($serviceId);
+        if ($service === null || $service['category'] === 'ski_school') {
+            throw ApiException::badRequest('Odabrana usluga nije dostupna za privatne časove.', 'invalid_service');
+        }
+
+        $users = new UserDao();
+        $availability = new AvailabilityDao();
+        $blocked = new BlockedDateDao();
+
+        $bookingId = $this->bookings->transaction(function () use ($users, $availability, $blocked, $instructorId, $date, $start, $hours, $user, $serviceId, $participant): int {
+            // Serialises concurrent bookings for the same instructor.
+            if (!$users->lockInstructor($instructorId)) {
+                throw ApiException::badRequest('Odabrani instruktor ne postoji.', 'invalid_instructor');
+            }
+            if ($blocked->isBlocked($date)) {
+                throw ApiException::conflict('Na odabrani datum nije moguće rezervisati termin.', 'date_blocked');
+            }
+            if (!$availability->isActive($instructorId, $date)) {
+                throw ApiException::conflict('Odabrani instruktor nije dostupan na ovaj datum.', 'instructor_unavailable');
+            }
+            if ($this->bookings->hasConflict($instructorId, $date, $start, $hours)) {
+                throw ApiException::conflict('Instruktor je već zauzet u ovom terminu.', 'slot_taken');
+            }
+            return $this->bookings->createPrivate([
+                'user_id' => $user->id,
+                'instructor_id' => $instructorId,
+                'service_id' => $serviceId,
+                'date' => $date,
+                'start_time' => $start,
+                'num_of_hours' => $hours,
+                'participant_first_name' => $participant['first'],
+                'participant_last_name' => $participant['last'],
+                'participant_phone' => $participant['phone'],
+            ]);
+        });
+
+        $details = $this->bookings->findDetailed($bookingId);
+        if ($details !== null && !empty($details['instructor_email'])) {
+            Emails::instructorNewBooking(
+                (string) $details['instructor_email'],
+                (string) $details['instructor_name'],
+                (string) ($details['client_name'] ?? ''),
+                (string) $details['date'],
+                substr((string) $details['start_time'], 0, 5),
+                (int) $details['num_of_hours']
+            );
+        }
+        return $bookingId;
+    }
+
+    /** @param array<string, mixed> $data */
+    public function createSkiSchool(CurrentUser $user, array $data): int
+    {
+        RateLimiter::hit('booking:user', (string) $user->id, 30, 3600);
+
+        $weekId = (int) Validator::int($data, 'week_id', 'Sedmica', 1, PHP_INT_MAX >> 1);
+        $first = (string) Validator::line($data, 'first_name', 'Ime', 1, 100);
+        $last = (string) Validator::line($data, 'last_name', 'Prezime', 1, 100);
+        $phone = (string) Validator::phone($data, 'phone_number');
+        $dob = (string) Validator::date($data, 'date_of_birth', 'Datum rođenja');
+        $level = (string) Validator::enum($data, 'ski_level', 'Nivo skijanja', self::SKI_LEVELS);
+        $address = Validator::string($data, 'address', 'Adresa', 1, 255, false);
+        $veg = Validator::bool01($data, 'is_vegetarian', 'Vegetarijanac');
+        $allergies = Validator::string($data, 'allergies', 'Alergije / napomene', 1, 500, false);
+
+        $today = Clock::today();
+        $minDob = Clock::now()->modify('-100 years')->format('Y-m-d');
+        if ($dob > $today || $dob < $minDob) {
+            throw ApiException::badRequest('Datum rođenja nije ispravan.', 'validation');
+        }
+
+        $serviceId = (new ServiceDao())->skiSchoolServiceId();
+        if ($serviceId === null) {
+            throw ApiException::conflict('Prijave za ski školu trenutno nisu otvorene.', 'ski_school_unavailable');
+        }
+
+        $weeks = new SkiSchoolWeekDao();
+        return $this->bookings->transaction(function () use ($weeks, $weekId, $today, $user, $serviceId, $first, $last, $phone, $dob, $level, $address, $veg, $allergies): int {
+            $week = $weeks->find($weekId, true);
+            if ($week === null || (int) $week['is_active'] !== 1 || $week['end_date'] < $today) {
+                throw ApiException::badRequest('Odabrana sedmica nije dostupna.', 'invalid_week');
+            }
+            if ($this->bookings->countSkiSchoolForWeek($weekId) >= (int) $week['capacity']) {
+                throw ApiException::conflict('Nema više slobodnih mjesta za odabranu sedmicu.', 'week_full');
+            }
+            return $this->bookings->createSkiSchool([
+                'user_id' => $user->id,
+                'service_id' => $serviceId,
+                'week_id' => $weekId,
+                'first_name' => $first,
+                'last_name' => $last,
+                'phone_number' => $phone,
+                'date_of_birth' => $dob,
+                'ski_level' => $level,
+                'address' => $address,
+                'is_vegetarian' => $veg,
+                'allergies' => $allergies,
+            ]);
+        });
+    }
+
+    public function cancel(CurrentUser $user, int $bookingId): void
+    {
+        $booking = $this->bookings->findDetailed($bookingId);
+        if ($booking === null) {
+            throw ApiException::notFound('Rezervacija nije pronađena.');
+        }
+        $isOwner = (int) $booking['user_id'] === $user->id;
+        if (!$user->isAdmin() && !$isOwner) {
+            // Same answer as "not found": do not reveal other users' bookings.
+            throw ApiException::notFound('Rezervacija nije pronađena.');
+        }
+        if (!$user->isAdmin()) {
+            $today = Clock::today();
+            $past = $booking['session_type'] === 'Ski_school'
+                ? ($booking['week_end_date'] !== null && $booking['week_end_date'] < $today)
+                : ($booking['date'] !== null && $booking['date'] < $today);
+            if ($past) {
+                throw ApiException::conflict('Prošle rezervacije nije moguće otkazati.', 'booking_in_past');
+            }
+        }
+
+        $this->bookings->delete($bookingId);
+
+        $when = $booking['session_type'] === 'Ski_school'
+            ? 'Ski škola, ' . (string) ($booking['week_label'] ?? '')
+            : Emails::niceDate((string) $booking['date']) . ' ' . substr((string) $booking['start_time'], 0, 5);
+        $what = $booking['session_type'] === 'Ski_school'
+            ? 'Ski škola – ' . trim((string) $booking['first_name'] . ' ' . (string) $booking['last_name'])
+            : 'Privatni čas – ' . (string) ($booking['instructor_name'] ?? '');
+
+        if ($user->isAdmin() && !$isOwner) {
+            if ($booking['client_role'] !== 'admin' && !empty($booking['client_email'])) {
+                Emails::userCancellation((string) $booking['client_email'], (string) ($booking['client_name'] ?? ''), $when);
+            }
+            return;
+        }
+        if (!$user->isAdmin()) {
+            if ($booking['session_type'] === 'Private_instruction' && !empty($booking['instructor_email'])) {
+                Emails::instructorCancellation(
+                    (string) $booking['instructor_email'],
+                    (string) $booking['instructor_name'],
+                    (string) ($booking['client_name'] ?? ''),
+                    (string) $booking['date'],
+                    substr((string) $booking['start_time'], 0, 5)
+                );
+            }
+            Emails::adminCancellationAlert($user->fullName(), $user->username, $what, $when);
+        }
+    }
+
+    /** @return array{cancelled:int} */
+    public function cancelRange(string $start, string $end): array
+    {
+        if ($start > $end) {
+            throw ApiException::badRequest('Početni datum mora biti prije krajnjeg.', 'validation');
+        }
+        $span = (new DateTimeImmutable($start))->diff(new DateTimeImmutable($end))->days;
+        if ($span > 366) {
+            throw ApiException::badRequest('Raspon može biti najviše godinu dana.', 'validation');
+        }
+
+        $affected = $this->bookings->transaction(function () use ($start, $end): array {
+            $rows = $this->bookings->findInRange($start, $end);
+            $this->bookings->deleteInRange($start, $end);
+            $blocked = new BlockedDateDao();
+            $day = new DateTimeImmutable($start);
+            $last = new DateTimeImmutable($end);
+            while ($day <= $last) {
+                $blocked->block($day->format('Y-m-d'), 'Otkazano od strane administratora');
+                $day = $day->modify('+1 day');
+            }
+            return $rows;
+        });
+
+        foreach ($affected as $b) {
+            if ($b['user_role'] !== 'admin' && !empty($b['email'])) {
+                Emails::userCancellation((string) $b['email'], (string) $b['name'], Emails::niceDate((string) $b['date']) . ' ' . (string) $b['start_time']);
+            }
+            if (!empty($b['instructor_email'])) {
+                Emails::instructorCancellation(
+                    (string) $b['instructor_email'],
+                    (string) $b['instructor_name'],
+                    (string) $b['name'],
+                    (string) $b['date'],
+                    (string) $b['start_time']
+                );
+            }
+        }
+        return ['cancelled' => count($affected)];
+    }
+
+    private function assertBookableDate(string $date, int $startHour): void
+    {
+        $now = Clock::now();
+        $today = $now->format('Y-m-d');
+        if ($date < $today) {
+            throw ApiException::badRequest('Nije moguće rezervisati termine u prošlosti.', 'date_in_past');
+        }
+        if ($date === $today && $startHour <= (int) $now->format('G')) {
+            throw ApiException::badRequest('Odabrani termin je već prošao.', 'date_in_past');
+        }
+        $limit = $now->modify('+' . self::MAX_DAYS_AHEAD . ' days')->format('Y-m-d');
+        if ($date > $limit) {
+            throw ApiException::badRequest('Datum je predaleko u budućnosti.', 'validation');
+        }
+    }
+}

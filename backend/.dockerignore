@@ -1,0 +1,9 @@
+.env
+.env.*
+vendor/
+tests/
+*.md
+.git
+.gitignore
+.dockerignore
+database/seed.dev.sql
