@@ -3,7 +3,7 @@
   "use strict";
   var esc = Utils.esc;
 
-  var cache = { services: {}, instructors: {}, weeks: {} };
+  var cache = { services: {}, instructors: {}, weeks: {}, bookings: {} };
   var CATEGORY_LABELS = { private_instruction: "Privatni čas", ski_school: "Škola skijanja", other: "Ostalo" };
   var LEVEL_LABELS = { "početnik": "Početnik", napredni: "Napredni" };
   var MAX_PHOTO = 10 * 1024 * 1024;
@@ -36,26 +36,101 @@
     return Utils.formatTime(start) + (isFinite(h) && n ? "–" + Utils.pad(h + n) + ":00" : "");
   }
 
+  /* "Otkaži" button of a booking; the label names the booking for screen readers. */
+  function cancelButton(id, label) {
+    return '<button type="button" class="btn btn-sm btn-outline-danger btn-cancel" data-action="delete-booking" data-id="' + esc(id) +
+      '" aria-label="' + esc("Otkaži: " + label) + '"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Otkaži</button>';
+  }
+
+  function dayLabel(iso) {
+    var day = Utils.parseIsoDate(iso);
+    return (day ? Utils.weekdayName(day, true) + " " : "") + Utils.formatDate(iso);
+  }
+
+  /*
+   * Collapsible group (instructor or week). Phones get only the most relevant group open; a group the
+   * admin opened or closed keeps that state when the list is drawn again (e.g. after a cancellation).
+   */
+  var openGroups = {};
+
+  function isPhone() { return window.matchMedia("(max-width: 767px)").matches; }
+
+  function group(key, open, title, extra, body) {
+    if (Object.prototype.hasOwnProperty.call(openGroups, key)) open = openGroups[key];
+    return '<details class="panel-group" data-group="' + esc(key) + '"' + (open ? " open" : "") + ">" +
+      '<summary><h3 class="h6">' + title + "</h3>" + (extra || "") + "</summary>" + body + "</details>";
+  }
+
   /* ---------- private bookings ---------- */
+
+  var privateData = {};
+  var privateFilter = "all";
+
+  function lessonKey(b) { return String(b.date).slice(0, 10) + " " + Utils.formatTime(b.start_time); }
+
+  function lessonText(b, instructor) {
+    return (b.client_name || "Klijent") + ", " + dayLabel(b.date) + " " + timeRange(b.start_time, b.num_of_hours) +
+      (instructor ? " (" + instructor + ")" : "");
+  }
+
+  function renderPrivate() {
+    var box = document.getElementById("private-bookings");
+    var todayIso = Utils.zoneNow().date;
+    var tomorrowIso = Utils.isoDate(Utils.addDays(Utils.today(), 1));
+    var match = {
+      all: function () { return true; },
+      today: function (b) { return String(b.date).slice(0, 10) === todayIso; },
+      tomorrow: function (b) { return String(b.date).slice(0, 10) === tomorrowIso; }
+    };
+    var counts = { all: 0, today: 0, tomorrow: 0 };
+    var groups = Object.keys(privateData).map(function (name) {
+      var list = privateData[name].slice().sort(function (a, b) { return lessonKey(a).localeCompare(lessonKey(b)); });
+      list.forEach(function (b) { Object.keys(counts).forEach(function (k) { if (match[k](b)) counts[k]++; }); });
+      return { name: name, list: list.filter(match[privateFilter]) };
+    }).filter(function (g) { return g.list.length; });
+    Object.keys(counts).forEach(function (k) {
+      var el = document.querySelector('#pane-private [data-count="' + k + '"]');
+      if (el) el.textContent = counts[k];
+    });
+    if (!groups.length) {
+      box.innerHTML = UI.empty(privateFilter === "today" ? "Danas nema privatnih časova."
+        : privateFilter === "tomorrow" ? "Sutra nema privatnih časova." : "Nema nadolazećih privatnih časova.");
+      return;
+    }
+    // On phones only the instructor with the next lesson starts open (all of them for Danas/Sutra).
+    var first = groups.slice().sort(function (a, b) { return lessonKey(a.list[0]).localeCompare(lessonKey(b.list[0])); })[0];
+    var withType = groups.some(function (g) { return g.list.some(function (b) { return !!b.service_name; }); });
+    box.innerHTML = groups.map(function (g) {
+      var rows = g.list.map(function (b) {
+        cache.bookings[b.booking_id] = { text: lessonText(b, g.name), school: false };
+        return "<tr>" + td("Datum", esc(dayLabel(b.date)), "text-nowrap") +
+          td("Vrijeme", esc(timeRange(b.start_time, b.num_of_hours)), "text-nowrap") +
+          td("Klijent", esc(b.client_name), "cell-wrap") + td("Telefon", phoneLink(b.client_phone), "text-nowrap") +
+          (withType ? td("Vrsta", esc(b.service_name || Utils.sessionTypeLabel(b.session_type))) : "") +
+          td("", cancelButton(b.booking_id, lessonText(b)), "text-end cell-actions") + "</tr>";
+      }).join("");
+      var next = g.list[0];
+      var extra = '<span class="count">' + g.list.length + "</span>" +
+        '<span class="group-note">' + esc(dayLabel(next.date) + " " + Utils.formatTime(next.start_time)) + "</span>";
+      var open = !isPhone() || privateFilter !== "all" || g === first;
+      return group("private:" + g.name, open, esc(g.name), extra,
+        '<div class="table-responsive"><table class="table align-middle table-stack table-lessons">' +
+        '<colgroup><col class="c-date"><col class="c-time"><col><col class="c-phone">' + (withType ? '<col class="c-type">' : "") + '<col class="c-action"></colgroup>' +
+        '<thead><tr><th scope="col">Datum</th><th scope="col">Vrijeme</th><th scope="col">Klijent</th><th scope="col">Telefon</th>' +
+        (withType ? '<th scope="col">Vrsta</th>' : "") + '<th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>' +
+        "<tbody>" + rows + "</tbody></table></div>");
+    }).join("");
+  }
 
   function loadPrivate() {
     var box = document.getElementById("private-bookings");
     box.innerHTML = UI.loading();
     return Api.get("admin/bookings/private").then(function (data) {
-      var names = data && typeof data === "object" ? Object.keys(data) : [];
-      var html = names.filter(function (n) { return Array.isArray(data[n]) && data[n].length; }).map(function (name) {
-        var rows = data[name].map(function (b) {
-          var day = Utils.parseIsoDate(b.date);
-          return "<tr>" + td("Datum", esc((day ? Utils.weekdayName(day, true) + " " : "") + Utils.formatDate(b.date))) +
-            td("Vrijeme", esc(timeRange(b.start_time, b.num_of_hours))) +
-            td("Klijent", esc(b.client_name)) + td("Telefon", phoneLink(b.client_phone)) +
-            td("", iconButton("delete-booking", b.booking_id, "bi-x-circle", "Otkaži rezervaciju", "btn-outline-danger"), "text-end cell-actions") + "</tr>";
-        }).join("");
-        return '<div class="panel-section"><h3 class="h6">' + esc(name) + ' <span class="count">' + data[name].length + "</span></h3>" +
-          '<div class="table-responsive"><table class="table align-middle table-stack"><thead><tr><th scope="col">Datum</th><th scope="col">Vrijeme</th><th scope="col">Klijent</th><th scope="col">Telefon</th><th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>' +
-          "<tbody>" + rows + "</tbody></table></div></div>";
-      }).join("");
-      box.innerHTML = html || UI.empty("Nema nadolazećih privatnih časova.");
+      privateData = {};
+      (data && typeof data === "object" ? Object.keys(data) : []).forEach(function (name) {
+        if (Array.isArray(data[name]) && data[name].length) privateData[name] = data[name];
+      });
+      renderPrivate();
     }).catch(function (err) {
       box.innerHTML = UI.errorState(err.message || "Rezervacije nisu učitane.");
     });
@@ -67,7 +142,7 @@
     var active = isActiveWeek(w);
     var left = w.spots_left === undefined || w.spots_left === null ? "–" : w.spots_left;
     return "<tr" + (isPastWeek(w) ? ' class="week-past"' : "") + ">" + td("Naziv", esc(w.label)) +
-      td("Termin", esc(Utils.formatRange(w.start_date, w.end_date))) +
+      td("Termin", esc(Utils.formatRange(w.start_date, w.end_date)), "text-nowrap") +
       td("Mjesta", esc(w.capacity)) + td("Slobodno", esc(left)) +
       td("Status", '<span class="status ' + (active ? "status-confirmed" : "status-cancelled") + '">' + (active ? "Otvorena" : "Zatvorena") + "</span>") +
       td("", iconButton("edit-week", w.id, "bi-pencil", "Uredi sedmicu") + " " +
@@ -111,26 +186,44 @@
       groups = groups.filter(function (g) {
         var w = g.week || {};
         return !(w.end_date && isPastWeek(w)) || (Array.isArray(g.bookings) && g.bookings.length);
+      }).sort(function (a, b) {
+        return String((a.week || {}).start_date || "").localeCompare(String((b.week || {}).start_date || ""));
       });
+      // The week that is on now or comes next starts open; on phones it is the only open one.
+      var upcoming = groups.filter(function (g) { var w = g.week || {}; return !(w.end_date && isPastWeek(w)); })[0];
       var html = groups.map(function (g) {
         var w = g.week || {};
         var bookings = Array.isArray(g.bookings) ? g.bookings : [];
+        var weekName = w.label || "Sedmica";
         var dates = w.start_date && w.end_date ? Utils.formatRange(w.start_date, w.end_date) : "";
-        var head = '<h3 class="h6">' + esc(w.label || "Sedmica") + (dates ? ' <span class="text-muted fw-normal">' + esc(dates) + "</span>" : "") +
-          ' <span class="count">' + bookings.length + (w.capacity ? " / " + esc(w.capacity) : "") + "</span></h3>";
-        if (!bookings.length) return '<div class="panel-section">' + head + UI.empty("Nema prijava.") + "</div>";
+        // Labels such as "Sedmica 1 (4.–8. januar)" already say the dates.
+        var showDates = !!dates && !/\d\./.test(weekName);
+        var title = esc(weekName) + (showDates ? ' <span class="group-dates">' + esc(dates) + "</span>" : "");
+        var extra = '<span class="count">' + bookings.length + (w.capacity ? " / " + esc(w.capacity) : "") + "</span>";
+        var past = !!(w.end_date && isPastWeek(w));
+        var open = g === upcoming || (!isPhone() && !past);
+        var key = "school:" + (w.id || weekName);
+        if (!bookings.length) return group(key, open, title, extra, UI.empty("Nema prijava."));
         var rows = bookings.map(function (b) {
-          return "<tr>" + td("Polaznik", esc([b.child_first_name, b.child_last_name].filter(Boolean).join(" "))) +
-            td("Rođen/a", esc(Utils.formatDate(b.date_of_birth))) + td("Nivo", esc(LEVEL_LABELS[b.ski_level] || b.ski_level)) +
-            td("Prijavio/la", esc([b.user_name, b.user_surname].filter(Boolean).join(" "))) +
-            td("Telefon", phoneLink(b.phone_number)) +
-            td("Adresa", esc(b.address || "–")) + td("Veg.", String(b.is_vegetarian) === "1" ? "Da" : "Ne") +
-            td("Napomene", esc(b.allergies || "–")) +
-            td("", iconButton("delete-booking", b.booking_id, "bi-x-circle", "Otkaži prijavu", "btn-outline-danger"), "text-end cell-actions") + "</tr>";
+          var child = [b.child_first_name, b.child_last_name].filter(Boolean).join(" ");
+          var text = (child || "Polaznik") + ", " + weekName;
+          cache.bookings[b.booking_id] = { text: text + (showDates ? " (" + dates + ")" : ""), school: true };
+          var notes = b.allergies
+            ? '<span class="note-flag"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> ' + esc(b.allergies) + "</span>" : "–";
+          return "<tr>" + td("Polaznik", esc(child), "cell-wrap") +
+            td("Nivo", esc(LEVEL_LABELS[b.ski_level] || b.ski_level)) +
+            td("Napomene", notes, "cell-wrap") +
+            td("Telefon", phoneLink(b.phone_number), "text-nowrap") +
+            td("Rođen/a", esc(Utils.formatDate(b.date_of_birth)), "text-nowrap") +
+            td("Prijavio/la", esc([b.user_name, b.user_surname].filter(Boolean).join(" ")), "cell-wrap") +
+            td("Adresa", esc(b.address || "–"), "cell-wrap") + td("Veg.", String(b.is_vegetarian) === "1" ? "Da" : "Ne") +
+            td("", cancelButton(b.booking_id, text), "text-end cell-actions") + "</tr>";
         }).join("");
-        return '<div class="panel-section">' + head +
-          '<div class="table-responsive"><table class="table table-sm align-middle table-stack"><thead><tr><th scope="col">Polaznik</th><th scope="col">Rođen/a</th><th scope="col">Nivo</th><th scope="col">Prijavio/la</th><th scope="col">Telefon</th><th scope="col">Adresa</th><th scope="col">Veg.</th><th scope="col">Napomene</th><th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>' +
-          "<tbody>" + rows + "</tbody></table></div></div>";
+        return group(key, open, title, extra,
+          '<div class="table-responsive"><table class="table table-sm align-middle table-stack-lg table-signups">' +
+          '<colgroup><col class="c-name"><col class="c-level"><col class="c-notes"><col class="c-phone"><col class="c-dob"><col class="c-parent"><col class="c-address"><col class="c-veg"><col class="c-action"></colgroup>' +
+          '<thead><tr><th scope="col">Polaznik</th><th scope="col">Nivo</th><th scope="col">Napomene</th><th scope="col">Telefon</th><th scope="col">Rođen/a</th><th scope="col">Prijavio/la</th><th scope="col">Adresa</th><th scope="col">Veg.</th><th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>' +
+          "<tbody>" + rows + "</tbody></table></div>");
       }).join("");
       box.innerHTML = html || UI.empty("Nema prijava za školu skijanja.");
     }).catch(function (err) {
@@ -158,6 +251,13 @@
 
   /* ---------- services ---------- */
 
+  /* 100000 -> "100.000 KM" */
+  function formatKm(value) {
+    var n = Number(value);
+    if (!isFinite(n)) return value + " KM";
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " KM";
+  }
+
   function loadServices() {
     var body = document.getElementById("services-body");
     body.innerHTML = '<tr><td colspan="5">' + UI.loading() + "</td></tr>";
@@ -166,11 +266,11 @@
       cache.services = {};
       services.forEach(function (s) { cache.services[s.id] = s; });
       body.innerHTML = services.length ? services.map(function (s) {
-        var price = s.price === null || s.price === undefined || s.price === "" ? "Na upit" : s.price + " KM";
+        var price = s.price === null || s.price === undefined || s.price === "" ? "Na upit" : formatKm(s.price);
         var category = CATEGORY_LABELS[s.category] || s.category || "";
         if (s.category === "ski_school" && s.ski_level) category += " · " + (LEVEL_LABELS[s.ski_level] || s.ski_level);
-        return "<tr>" + td("Usluga", esc(s.name)) + td("Vrsta", esc(category)) +
-          td("Opis", esc(s.description || ""), "text-muted") + td("Cijena", esc(price), "text-nowrap") +
+        return "<tr>" + td("Usluga", esc(s.name), "cell-wrap") + td("Vrsta", esc(category), "text-nowrap") +
+          td("Opis", esc(s.description || ""), "text-muted cell-wrap") + td("Cijena", esc(price), "text-nowrap") +
           td("", iconButton("edit-service", s.id, "bi-pencil", "Uredi uslugu") + " " +
             iconButton("delete-service", s.id, "bi-trash", "Obriši uslugu", "btn-outline-danger"), "text-end text-nowrap cell-actions") + "</tr>";
       }).join("") : '<tr><td colspan="5">' + UI.empty("Nema usluga.") + "</td></tr>";
@@ -216,7 +316,7 @@
         var photo = Utils.safeUrl(i.image_url, DEFAULT_PHOTO);
         return "<tr>" + td("", '<img src="' + esc(photo) + '" alt="" class="avatar" width="40" height="40" loading="lazy">', "cell-avatar") +
           td("Ime", esc([i.name, i.surname].filter(Boolean).join(" "))) + td("Licenca", esc(i.licence || "–")) +
-          td("Email", esc(i.username || "")) +
+          td("Email", esc(i.username || ""), "cell-wrap") +
           td("", iconButton("edit-instructor", i.id, "bi-pencil", "Uredi instruktora") + " " +
             iconButton("delete-instructor", i.id, "bi-trash", "Obriši instruktora", "btn-outline-danger"), "text-end text-nowrap cell-actions") + "</tr>";
       }).join("") : '<tr><td colspan="5">' + UI.empty("Nema instruktora.") + "</td></tr>";
@@ -253,12 +353,35 @@
     return Api.get("admin/blocked-dates").then(function (dates) {
       dates = Array.isArray(dates) ? dates : [];
       var todayIso = Utils.zoneNow().date;
-      dates = dates.filter(function (d) { return String(d.date).slice(0, 10) >= todayIso; });
-      list.innerHTML = dates.length ? dates.map(function (d) {
-        var day = Utils.parseIsoDate(d.date);
-        return '<li><span><strong>' + esc(day ? Utils.weekdayName(day, true) + " " : "") + esc(Utils.formatDate(d.date)) + "</strong>" +
-          (d.reason ? ' <span class="text-muted">' + esc(d.reason) + "</span>" : "") + "</span>" +
-          '<button type="button" class="btn btn-sm btn-outline-secondary" data-action="unblock" data-id="' + esc(String(d.date).slice(0, 10)) + '">Otvori</button></li>';
+      dates = dates.filter(function (d) { return String(d.date).slice(0, 10) >= todayIso; })
+        .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+      // Consecutive days closed for the same reason are one row (a closure of the resort for a week).
+      var runs = [];
+      dates.forEach(function (d) {
+        var iso = String(d.date).slice(0, 10);
+        var last = runs[runs.length - 1];
+        var prev = last && last.days[last.days.length - 1];
+        if (last && (last.reason || "") === (d.reason || "") && Utils.isoDate(Utils.addDays(Utils.parseIsoDate(prev), 1)) === iso) {
+          last.days.push(iso);
+        } else {
+          runs.push({ reason: d.reason || "", days: [iso] });
+        }
+      });
+      function reopenButton(iso) {
+        return '<button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-action="unblock" data-id="' + esc(iso) +
+          '" aria-label="' + esc("Ponovo otvori " + dayLabel(iso)) + '">Ponovo otvori</button>';
+      }
+      function reason(r) { return r ? ' <span class="text-muted">' + esc(r) + "</span>" : ""; }
+      list.innerHTML = runs.length ? runs.map(function (run) {
+        var first = run.days[0], last = run.days[run.days.length - 1];
+        if (run.days.length === 1) {
+          return "<li><span><strong>" + esc(dayLabel(first)) + "</strong>" + reason(run.reason) + "</span>" + reopenButton(first) + "</li>";
+        }
+        var days = run.days.map(function (iso) { return "<li><span>" + esc(dayLabel(iso)) + "</span>" + reopenButton(iso) + "</li>"; }).join("");
+        var from = first.slice(0, 4) === last.slice(0, 4) ? dayLabel(first).replace(/\d{4}\.$/, "") : dayLabel(first);
+        return '<li class="blocked-run"><details><summary><strong>' + esc(from + " – " + dayLabel(last)) + "</strong>" +
+          ' <span class="count">' + run.days.length + " " + Utils.plural(run.days.length, "dan", "dana", "dana") + "</span>" + reason(run.reason) +
+          '</summary><ul class="blocked-list">' + days + "</ul></details></li>";
       }).join("") : "<li>" + UI.empty("Nema blokiranih dana.") + "</li>";
     }).catch(function (err) {
       list.innerHTML = "<li>" + UI.errorState(err.message || "Blokirani dani nisu učitani.") + "</li>";
@@ -476,7 +599,10 @@
 
     $root.on("click", "[data-action=delete-booking]", function () {
       var id = this.getAttribute("data-id");
-      UI.confirm("Otkazati ovu rezervaciju? Polaznik će dobiti email o otkazivanju.", { confirmText: "Otkaži rezervaciju" }).then(function (ok) {
+      var b = cache.bookings[id];
+      var msg = b ? (b.school ? "Otkazati prijavu: " : "Otkazati čas: ") + b.text + "?" : "Otkazati ovu rezervaciju?";
+      UI.confirm(msg + " Klijent će dobiti email o otkazivanju.",
+        { title: "Otkazivanje", confirmText: b && b.school ? "Otkaži prijavu" : "Otkaži čas" }).then(function (ok) {
         if (!ok) return;
         Api.del("bookings/" + encodeURIComponent(id)).then(function () {
           UI.toast.success("Rezervacija je otkazana.");
@@ -514,13 +640,23 @@
 
     $root.on("click", "[data-action=unblock]", function () {
       var date = this.getAttribute("data-id");
-      UI.confirm("Ponovo otvoriti " + Utils.formatDate(date) + " za rezervacije?", { confirmText: "Otvori", danger: false }).then(function (ok) {
+      UI.confirm("Ponovo otvoriti " + dayLabel(date) + " za rezervacije?", { confirmText: "Ponovo otvori", danger: false }).then(function (ok) {
         if (!ok) return;
         Api.del("admin/blocked-dates/" + encodeURIComponent(date)).then(function () {
           UI.toast.success("Dan je ponovo otvoren.");
           loadBlocked();
         }).catch(function (err) { fail(err, "Dan nije moguće otvoriti."); });
       });
+    });
+
+    $root.on("change", "input[name=private-day]", function () {
+      privateFilter = this.value;
+      renderPrivate();
+    });
+    // Remember groups the admin opened or closed (a click on the summary, also by keyboard).
+    $root.on("click", "details.panel-group > summary", function () {
+      var details = this.parentNode;
+      openGroups[details.getAttribute("data-group")] = !details.open;
     });
 
     $root.on("click", "#toggle-past-weeks", function () {

@@ -62,3 +62,187 @@ test.describe("forms", () => {
     await expect(page.locator("#instructor-email-error")).toBeHidden();
   });
 });
+
+const LONG_NOTE = "Alergija na kikiriki i orašaste plodove, nosi EpiPen u jakni; roditelj dolazi po dijete u 15:30 kod kase";
+function bigSchool() {
+  const week = (id, label, start, end) => ({ id, label, start_date: start, end_date: end, capacity: 30, spots_left: 10, is_active: 1 });
+  const kid = (id, first, last, allergies) => ({
+    booking_id: id, user_name: "Amra", user_surname: "Hadžiselimović-Kovačević", child_first_name: first, child_last_name: last,
+    phone_number: "+38761222333", date_of_birth: "2016-05-01", ski_level: "napredni",
+    address: "Ulica Maršala Tita 123, 71000 Sarajevo, Bosna i Hercegovina", allergies, is_vegetarian: 1, status: "confirmed"
+  });
+  return [
+    { week: week(11, "Sedmica 1", daysFromToday(3), daysFromToday(7)), bookings: [kid(601, "Muhamed-Abdurahman", "Hadžiselimović", LONG_NOTE), kid(602, "Lejla", "Anić", "")] },
+    { week: week(12, "Sedmica 2", daysFromToday(10), daysFromToday(14)), bookings: [kid(603, "Tarik", "Begić", "Laktoza")] }
+  ];
+}
+
+test.describe("admin: ski-school sign-ups", () => {
+  for (const width of [320, 576, 768, 990, 1024, 1280]) {
+    test(`S1: allergy notes and the cancel button are visible at ${width} px without sideways scrolling`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await installMockApi(page, { data: { adminSchool: bigSchool() } });
+      await loginAs(page, "admin");
+      await gotoView(page, "admin_panel");
+      await page.click("#tab-school");
+      const group = page.locator('#school-bookings details[data-group="school:11"]');
+      await expect(group).toHaveAttribute("open", "");
+      const section = await page.locator("#school-bookings").boundingBox();
+      const note = group.locator('td[data-label="Napomene"]').first();
+      await expect(note).toContainText("EpiPen");
+      const cancel = group.locator('[data-action="delete-booking"][data-id="601"]');
+      await expect(cancel).toHaveText("Otkaži");
+      for (const box of [await note.boundingBox(), await cancel.boundingBox()]) {
+        expect(box.x).toBeGreaterThanOrEqual(section.x - 1);
+        expect(box.x + box.width).toBeLessThanOrEqual(section.x + section.width + 1);
+      }
+      const scroll = await group.locator(".table-responsive").evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(scroll).toBeLessThanOrEqual(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+
+  test("S2/S3: on a phone only the upcoming week is open, and a closed week opens on tap", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await installMockApi(page, { data: { adminSchool: bigSchool() } });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    await page.click("#tab-school");
+    await expect(page.locator("#school-bookings .panel-section")).toHaveCount(0);
+    await expect(page.locator('#school-bookings details[data-group="school:11"]')).toHaveAttribute("open", "");
+    const later = page.locator('#school-bookings details[data-group="school:12"]');
+    await expect(later).not.toHaveAttribute("open", "");
+    await expect(later.locator("summary")).toContainText("Sedmica 2");
+    await later.locator("summary").click();
+    await expect(later.locator('td[data-label="Napomene"]')).toContainText("Laktoza");
+  });
+
+  test("S6: cancelling a sign-up names the child and the week", async ({ page }) => {
+    const api = await installMockApi(page, { data: { adminSchool: bigSchool() } });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    await page.click("#tab-school");
+    await page.click('[data-action="delete-booking"][data-id="602"]');
+    await expect(page.locator("#confirm-modal-message")).toContainText("Otkazati prijavu: Lejla Anić, Sedmica 1 (");
+    await expect(page.locator("#confirm-modal-ok")).toHaveText("Otkaži prijavu");
+    await page.click("#confirm-modal-ok");
+    await expect.poll(() => api.calls.some((c) => c.method === "DELETE" && c.path === "bookings/602")).toBe(true);
+  });
+});
+
+test.describe("admin: private lessons", () => {
+  function lessons() {
+    const l = (id, client, days, time, extra = {}) => ({ booking_id: id, client_name: client, client_phone: "+38761111222", date: daysFromToday(days), start_time: time, session_type: "Private_instruction", num_of_hours: 2, status: "confirmed", ...extra });
+    return {
+      "Iman Sijerčić": [l(503, "Kasni Klijent", 3, "13:00:00"), l(501, "Ana Anić", 0, "10:00:00"), l(502, "Sutrašnji Klijent", 1, "09:00:00")],
+      "Vedad Šarić": [l(504, "Mak Dalilić", 1, "14:00:00"), l(505, "Ilma Ćatić", 5, "09:00:00")]
+    };
+  }
+
+  test("S8: lessons are sorted by date and time, and Danas / Sutra / Sve filter them", async ({ page }) => {
+    await installMockApi(page, { data: { adminPrivate: lessons() } });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    const iman = page.locator('#private-bookings details[data-group="private:Iman Sijerčić"]');
+    await expect(iman.locator('td[data-label="Klijent"]')).toHaveText(["Ana Anić", "Sutrašnji Klijent", "Kasni Klijent"]);
+    await expect(page.locator('label[for="private-day-today"]')).toHaveText("Danas 1");
+    await expect(page.locator('label[for="private-day-tomorrow"]')).toHaveText("Sutra 2");
+    await expect(page.locator('label[for="private-day-all"]')).toHaveText("Sve 5");
+    await page.click('label[for="private-day-tomorrow"]');
+    await expect(page.locator('#private-bookings td[data-label="Klijent"]')).toHaveText(["Sutrašnji Klijent", "Mak Dalilić"]);
+    await page.click('label[for="private-day-today"]');
+    await expect(page.locator('#private-bookings td[data-label="Klijent"]')).toHaveText(["Ana Anić"]);
+    await expect(page.locator('#private-bookings details[data-group="private:Vedad Šarić"]')).toHaveCount(0);
+    await page.click('label[for="private-day-all"]');
+    await expect(page.locator('#private-bookings td[data-label="Klijent"]')).toHaveCount(5);
+  });
+
+  test("S8: the lesson type column appears when the API sends service_name", async ({ page }) => {
+    const data = lessons();
+    data["Iman Sijerčić"][0].service_name = "1 na 2";
+    await installMockApi(page, { data: { adminPrivate: data } });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    await expect(page.locator('#private-bookings td[data-label="Vrsta"]', { hasText: "1 na 2" })).toHaveCount(1);
+    await expect(page.locator('#private-bookings td[data-label="Vrsta"]', { hasText: "Privatna instrukcija" })).toHaveCount(4);
+  });
+
+  test("S6/S7: the cancel button says Otkaži and the dialog names client, day, time and instructor", async ({ page }) => {
+    await installMockApi(page, { data: { adminPrivate: lessons() } });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    const button = page.locator('[data-action="delete-booking"][data-id="504"]');
+    await expect(button).toHaveText("Otkaži");
+    await expect(button).toHaveAccessibleName(/^Otkaži: Mak Dalilić, /);
+    await button.click();
+    const [y, m, d] = daysFromToday(1).split("-");
+    await expect(page.locator("#confirm-modal-message")).toContainText(`Otkazati čas: Mak Dalilić, `);
+    await expect(page.locator("#confirm-modal-message")).toContainText(`${d}.${m}.${y}. 14:00–16:00 (Vedad Šarić)?`);
+    await expect(page.locator("#confirm-modal-ok")).toHaveText("Otkaži čas");
+  });
+
+  test("S3: on a phone only the instructor with the next lesson is open; a group stays as the admin left it", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await installMockApi(page, { data: { adminPrivate: lessons() } });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    const iman = page.locator('#private-bookings details[data-group="private:Iman Sijerčić"]');
+    const vedad = page.locator('#private-bookings details[data-group="private:Vedad Šarić"]');
+    await expect(iman).toHaveAttribute("open", "");
+    await expect(vedad).not.toHaveAttribute("open", "");
+    await vedad.locator("summary").click();
+    await page.click('label[for="private-day-tomorrow"]');
+    await page.click('label[for="private-day-all"]');
+    await expect(vedad).toHaveAttribute("open", "");
+  });
+});
+
+test.describe("admin: other tabs", () => {
+  test("S10: a long e-mail wraps and the instructor buttons stay in the table at 768 px", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
+    await installMockApi(page, {
+      data: { instructors: [{ id: 2, name: "Muhamed-Abdurahman", surname: "Hadžiselimović", licence: "Asistent učitelja", image_url: null, username: "muhamed.abdurahman.hadziselimovic.instruktor@skiunisport-bjelasnica.com" }] }
+    });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    await page.click("#tab-team");
+    const scroll = await page.locator("#pane-team .table-responsive").evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(scroll).toBeLessThanOrEqual(0);
+  });
+
+  test("S20: prices get a thousands separator", async ({ page }) => {
+    await installMockApi(page, { data: { services: [{ id: 1, name: "Sezona", description: "", price: 100000, category: "other", ski_level: null }] } });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    await page.click("#tab-services");
+    await expect(page.locator('#services-body td[data-label="Cijena"]')).toHaveText("100.000 KM");
+  });
+
+  test("S21: consecutive closed days are one row that opens into days with Ponovo otvori", async ({ page }) => {
+    const api = await installMockApi(page, {
+      data: { blocked: [3, 4, 5, 6].map((n) => ({ date: daysFromToday(n), reason: "Vjetar" })).concat([{ date: daysFromToday(9), reason: "Vjetar" }]) }
+    });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    await page.click("#tab-closed");
+    await expect(page.locator("#blocked-list > li")).toHaveCount(2);
+    const run = page.locator("#blocked-list > li.blocked-run");
+    await expect(run.locator("summary")).toContainText("4 dana");
+    await run.locator("summary").click();
+    await run.locator(`[data-action=unblock][data-id="${daysFromToday(4)}"]`).click();
+    await expect(page.locator("#confirm-modal-ok")).toHaveText("Ponovo otvori");
+    await page.click("#confirm-modal-ok");
+    await expect.poll(() => api.calls.some((c) => c.method === "DELETE" && c.path === "admin/blocked-dates/" + daysFromToday(4))).toBe(true);
+  });
+
+  test("S19: an empty weeks list is plain text on a phone, not a card", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await installMockApi(page, { data: { weeks: [], adminSchool: [] } });
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    await page.click("#tab-school");
+    await expect(page.locator("#weeks-body")).toContainText("Nema sedmica.");
+    const border = await page.locator("#weeks-body tr").evaluate((el) => getComputedStyle(el).borderTopWidth);
+    expect(border).toBe("0px");
+  });
+});
