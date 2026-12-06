@@ -49,7 +49,7 @@ The dev seed accounts and passwords are listed at the top of
 ```bash
 cd backend/tests
 npm install
-npm test                      # 63 API, migration and config tests
+npm test                      # 66 API, migration, S3 client and config tests
 cd .. && php tests/php/run.php   # SigV4 signer vs AWS test vectors
 ```
 
