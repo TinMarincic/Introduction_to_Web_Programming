@@ -84,6 +84,10 @@ final class MediaService
                 $items[] = ['key' => $key, 'url' => $url, 'type' => $upload['kind']];
             } catch (ApiException $e) {
                 $rejected[] = ['name' => $name, 'error' => $e->getMessage()];
+            } catch (Throwable $e) {
+                // e.g. the bucket refused the upload: report this file, keep the others.
+                error_log('[unisport] gallery upload failed: ' . get_class($e) . ': ' . $e->getMessage());
+                $rejected[] = ['name' => $name, 'error' => 'Fajl nije moguće spremiti. Pokušajte ponovo.'];
             }
         }
         $this->clearCache();
