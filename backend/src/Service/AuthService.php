@@ -22,8 +22,19 @@ final class AuthService
     private const REGISTERED = 'Registracija uspješna! Provjerite email i potvrdite svoju adresu.';
 
     private static ?string $dummyHash = null;
+    private static ?string $legacyDummyHash = null;
 
     private const GENERIC_EMAIL_SENT = 'Ako postoji račun s tom email adresom, poslali smo vam email s daljnjim uputama.';
+
+    /** Failed logins: per email + client IP (blocks), per email across IPs (backstop). */
+    public const LOGIN_FAILS_PER_IP = 10;
+    public const LOGIN_FAIL_WINDOW = 900;
+    public const LOGIN_FAILS_PER_EMAIL = 50;
+    public const LOGIN_FAIL_EMAIL_WINDOW = 3600;
+    /** A failed login never answers faster than this (blurs DB timing differences). */
+    private const FAILED_LOGIN_MIN_MS = 400;
+    /** Registrations per client IP and day (on top of 5 per hour). */
+    public const REGISTRATIONS_PER_IP_DAY = 10;
 
     public function __construct(private readonly UserDao $users = new UserDao())
     {
@@ -31,13 +42,57 @@ final class AuthService
 
     /**
      * Hash of a random discarded value made with the same algorithm and cost
-     * as real hashes (PASSWORD_DEFAULT: cost 10 on PHP 8.3, 12 on 8.4+), so
-     * checking a password for an unknown email takes as long as for a real
-     * account. Computed once per process.
+     * as real hashes (PASSWORD_DEFAULT: cost 10 on PHP 8.3, 12 on 8.4+).
+     * Computed once per process.
      */
     public static function dummyHash(): string
     {
         return self::$dummyHash ??= password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
+    }
+
+    /** Same, with the cost of the accounts migrated from the old site (bcrypt cost 10). */
+    private static function legacyDummyHash(): string
+    {
+        return self::$legacyDummyHash ??= password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT, ['cost' => 10]);
+    }
+
+    /**
+     * Checks the password so that every outcome costs the same: one bcrypt
+     * at the current cost plus one at the legacy cost 10. An unknown email
+     * checks both dummies; an account with a current hash adds the legacy
+     * dummy; an account still on a legacy hash adds the current dummy.
+     * Without this, cost-10 accounts answered in ~60 ms and unknown emails
+     * in ~350 ms, which revealed who has an account.
+     *
+     * @param array<string, mixed>|null $user
+     */
+    private function verifyPasswordConstantCost(string $password, ?array $user): bool
+    {
+        if (strlen($password) > 72) {
+            // Never verified (bcrypt ignores bytes after 72); same cost anyway.
+            password_verify($password, self::dummyHash());
+            password_verify($password, self::legacyDummyHash());
+            return false;
+        }
+        $hash = $user !== null && is_string($user['password'] ?? null) && $user['password'] !== '' ? $user['password'] : null;
+        if ($hash === null) {
+            password_verify($password, self::dummyHash());
+            password_verify($password, self::legacyDummyHash());
+            return false;
+        }
+        $valid = password_verify($password, $hash);
+        password_verify($password, password_needs_rehash($hash, PASSWORD_DEFAULT) ? self::dummyHash() : self::legacyDummyHash());
+        return $valid;
+    }
+
+    /** Sleeps until FAILED_LOGIN_MIN_MS have passed since $started (hrtime ns). */
+    private static function padFailure(int $started): void
+    {
+        $elapsedUs = intdiv(hrtime(true) - $started, 1000);
+        $remaining = self::FAILED_LOGIN_MIN_MS * 1000 - $elapsedUs;
+        if ($remaining > 0) {
+            usleep($remaining);
+        }
     }
 
     /**
@@ -50,6 +105,7 @@ final class AuthService
     public function register(array $data): string
     {
         RateLimiter::hit('register:ip', ClientIp::bucket(), 5, 3600);
+        RateLimiter::hit('register:ip:day', ClientIp::bucket(), self::REGISTRATIONS_PER_IP_DAY, 86400);
 
         $name = (string) Validator::line($data, 'name', 'Ime', 1, 100);
         $surname = (string) Validator::line($data, 'surname', 'Prezime', 1, 100);
@@ -110,6 +166,7 @@ final class AuthService
      */
     public function login(array $data): array
     {
+        $started = hrtime(true);
         RateLimiter::hit('login:ip', ClientIp::bucket(), 10, 900);
 
         $password = $data['password'] ?? null;
@@ -120,21 +177,29 @@ final class AuthService
         // full-width variants (equal under the DB collation) are refused, so
         // they cannot be used to get fresh rate-limit buckets.
         $email = Validator::email($data, 'username', 'Email');
-        RateLimiter::hit('login:email', $email, 10, 900);
+
+        // Only FAILED attempts count, so nobody can lock another person out
+        // by sending wrong passwords for their address: the blocking bucket
+        // is per email AND client IP (the owner signing in from elsewhere is
+        // not affected), plus a higher per-email cap across all IPs that
+        // only bounds distributed password guessing.
+        $pairKey = $email . '|' . ClientIp::bucket();
+        RateLimiter::check('login:fail:email-ip', $pairKey, self::LOGIN_FAILS_PER_IP, self::LOGIN_FAIL_WINDOW);
+        RateLimiter::check('login:fail:email', $email, self::LOGIN_FAILS_PER_EMAIL, self::LOGIN_FAIL_EMAIL_WINDOW);
 
         $user = strlen($password) <= 72 ? $this->users->findForLogin($email) : null;
         if ($user !== null && strtolower((string) $user['username']) !== $email) {
             $user = null;
         }
-        if ($user !== null) {
-            RateLimiter::hit('login:user', (string) $user['id'], 10, 900);
-        }
-        $hash = $user !== null && is_string($user['password']) && $user['password'] !== '' ? $user['password'] : self::dummyHash();
-        $valid = strlen($password) <= 72 && password_verify($password, $hash) && $user !== null;
+        $valid = $this->verifyPasswordConstantCost($password, $user);
 
         if (!$valid) {
+            RateLimiter::record('login:fail:email-ip', $pairKey, self::LOGIN_FAIL_WINDOW);
+            RateLimiter::record('login:fail:email', $email, self::LOGIN_FAIL_EMAIL_WINDOW);
+            self::padFailure($started);
             throw new ApiException(401, 'Pogrešan email ili lozinka.', 'invalid_credentials');
         }
+        RateLimiter::clear('login:fail:email-ip', $pairKey);
         if ((int) $user['email_verified'] !== 1) {
             throw new ApiException(403, 'Molimo potvrdite svoju email adresu prije prijave.', 'email_not_verified');
         }

@@ -99,14 +99,15 @@ test('F6: login accepts the canonical email only; look-alike variants are refuse
   }
   assert.equal((await app.request('POST', '/auth/login', { body: { username: 'KORISNIK1@Unisport.TEST', password: SEED.user1.password } })).status, 200, 'case is normalised');
 
-  // Case variants share one lockout bucket (per email and per account).
+  // Case variants share one lockout bucket (failed logins per email and client IP).
+  const ip = '198.51.100.66';
   let last;
   for (let i = 0; i < 10; i++) {
     const username = i % 2 ? SEED.marko.username.toUpperCase() : SEED.marko.username;
-    last = await app.request('POST', '/auth/login', { body: { username, password: 'Wrong#12345' } });
+    last = await app.request('POST', '/auth/login', { ip: i < 5 ? ip : `::ffff:${ip}`, body: { username, password: 'Wrong#12345' } });
     assert.equal(last.status, 401);
   }
-  last = await app.request('POST', '/auth/login', { body: { username: 'Marko.Instruktor@unisport.test', password: SEED.marko.password } });
+  last = await app.request('POST', '/auth/login', { ip, body: { username: 'Marko.Instruktor@unisport.test', password: SEED.marko.password } });
   assert.equal(last.status, 429);
 });
 

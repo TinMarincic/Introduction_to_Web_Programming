@@ -238,12 +238,22 @@ test('login is rate limited per IP (429 with Retry-After)', async () => {
   assert.equal((await app.request('POST', '/auth/login', { ip: '203.0.113.8', body: { username: 'x@example.test', password: 'Wrong#12345' } })).status, 401);
 });
 
-test('login is rate limited per email across IPs', async () => {
-  let last;
-  for (let i = 0; i < 11; i++) {
-    last = await app.request('POST', '/auth/login', { body: { username: SEED.lejla.username, password: 'Wrong#12345' } });
+test('failed logins are limited per email and IP; a higher per-email cap across IPs is the backstop', async () => {
+  // Per email + IP: the 11th attempt from the guessing IP is refused, even with the right password ...
+  const ip = '203.0.113.50';
+  for (let i = 0; i < 10; i++) {
+    assert.equal((await app.request('POST', '/auth/login', { ip, body: { username: SEED.lejla.username, password: 'Wrong#12345' } })).status, 401);
   }
-  assert.equal(last.status, 429);
+  assert.equal((await app.request('POST', '/auth/login', { ip, body: SEED.lejla })).status, 429);
+  // ... while the owner, from another IP, still signs in.
+  assert.equal((await app.request('POST', '/auth/login', { ip: '203.0.113.51', body: SEED.lejla })).status, 200);
+  // Across IPs: after 50 failures in an hour the address is refused everywhere.
+  const rest = await Promise.all(Array.from({ length: 40 }, () =>
+    app.request('POST', '/auth/login', { body: { username: SEED.lejla.username, password: 'Wrong#12345' } })));
+  assert.ok(rest.every((r) => r.status === 401), JSON.stringify(rest.map((r) => r.status)));
+  const blocked = await app.request('POST', '/auth/login', { ip: '203.0.113.52', body: SEED.lejla });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.json.code, 'rate_limited');
 });
 
 test('registration and forgot-password are rate limited', async () => {
