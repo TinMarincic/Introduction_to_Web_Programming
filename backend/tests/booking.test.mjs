@@ -50,6 +50,17 @@ test('the instructor is emailed about THIS booking (regression: used booking #1)
   assert.match(mail.text, new RegExp(`${d}\\.${m}\\.${y}\\.`));
 });
 
+test('the client gets a confirmation with date, time range, instructor, service and price', async () => {
+  const [mail] = await app.waitForMails((m) => m.to === SEED.user1.username && /potvrđena/.test(m.subject));
+  assert.ok(mail, 'confirmation sent');
+  const [d, m, y] = [D.slice(8, 10), D.slice(5, 7), D.slice(0, 4)];
+  for (const re of [new RegExp(`Datum: ${d}\\.${m}\\.${y}\\.`), /Vrijeme: 10:00–12:00/, /Instruktor: Ana Primjer/, /Usluga: 1 na 1/,
+    /Cijena: 120 KM \(60 KM × 2 h\)/, /Time: 10:00–12:00/, /Price: 120 KM/]) {
+    assert.match(mail.text, re);
+  }
+  assert.equal(mail.reply_to, 'inbox@unisport.test');
+});
+
 test('overlapping bookings for the same instructor are refused', async () => {
   for (const [start, hours] of [['10:00', 1], ['09:00', 2], ['11:00', 1], ['09:00', 4]]) {
     const r = await app.request('POST', '/bookings', { token: user2, body: lesson({ start_time: start, num_of_hours: hours }) });
@@ -98,6 +109,8 @@ test('booking validation: hours, times, dates, service, instructor', async () =>
 });
 
 test('admins can book on behalf of a phone client with participant details', async () => {
+  await app.settleMails();
+  const before = app.mails().length;
   const r = await app.request('POST', '/bookings', {
     token: admin,
     body: lesson({ instructor_id: SEED.lejla.id, start_time: '14:00', num_of_hours: 1, participant_first_name: 'Telefonski', participant_last_name: 'Gost', participant_phone: '+387 63 111 222' }),
@@ -106,6 +119,9 @@ test('admins can book on behalf of a phone client with participant details', asy
   const [row] = await app.query('SELECT participant_first_name, participant_phone, user_id FROM bookings WHERE id = ?', [r.json.booking_id]);
   assert.equal(row.participant_first_name, 'Telefonski');
   assert.equal(row.user_id, 1);
+  const sent = await app.mailsSince(before, 1);
+  assert.deepEqual(sent.map((x) => x.to), [SEED.lejla.username], 'instructor only: no confirmation for the admin\'s own phone booking');
+  assert.match(sent[0].subject, /Telefonski Gost/);
 });
 
 test('GET /me/bookings shows only the caller\'s bookings', async () => {
@@ -164,8 +180,23 @@ test('ski school: booking, validation, capacity and inactive weeks', async () =>
   const week = weeks[0];
   const child = (extra = {}) => ({ week_id: week.id, first_name: 'Mali', last_name: 'Skijaš', phone_number: '+387 61 222 333', date_of_birth: '2016-03-04', ski_level: 'početnik', address: 'Sarajevo', is_vegetarian: 1, allergies: 'kikiriki', ...extra });
 
+  await app.settleMails();
+  const mailsBefore = app.mails().length;
   const ok = await app.request('POST', '/bookings/ski-school', { token: user1, body: child({ user_id: SEED.user2.id, service_id: 1, status: 'pending' }) });
   assert.equal(ok.status, 201, JSON.stringify(ok.json));
+  // Confirmation to the parent, notice to the school inbox.
+  const signupMails = await app.mailsSince(mailsBefore, 2);
+  const parent = signupMails.find((x) => x.to === SEED.user1.username);
+  const inbox = signupMails.find((x) => x.to === 'admin-inbox@unisport.test');
+  assert.ok(parent && inbox, JSON.stringify(signupMails.map((x) => x.to)));
+  for (const re of [/Polaznik: Mali Skijaš/, new RegExp(`Sedmica: ${week.label}`), /04\.01\.2027\. – 08\.01\.2027\./, /Nivo: početnik/, /Cijena: 560 KM/, /Level: beginner/]) {
+    assert.match(parent.text, re);
+  }
+  for (const re of [/Polaznik: Mali Skijaš/, /Datum rođenja: 04\.03\.2016\./, /Alergije \/ napomene: kikiriki/, /Vegetarijanac: da/,
+    /Prijavio\/la: Korisnik Jedan \(korisnik1@unisport\.test\)/, /Telefon: \+387 61 222 333/]) {
+    assert.match(inbox.text, re);
+  }
+  assert.match(inbox.subject, /Nova prijava za ski školu – Mali Skijaš/);
   const [row] = await app.query('SELECT user_id, service_id, status, ski_school_week_id, is_vegetarian FROM bookings WHERE id = ?', [ok.json.booking_id]);
   assert.deepEqual(row, { user_id: SEED.user1.id, service_id: 4, status: 'confirmed', ski_school_week_id: week.id, is_vegetarian: 1 });
 

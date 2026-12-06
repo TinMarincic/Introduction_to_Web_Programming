@@ -119,11 +119,13 @@ final class BookingDao extends BaseDao
                     ' . self::CLIENT_NAME . ' AS client_name,
                     c.username AS client_email, c.role AS client_role,
                     CONCAT_WS(\' \', i.name, i.surname) AS instructor_name, i.username AS instructor_email,
-                    w.label AS week_label, w.end_date AS week_end_date
+                    w.label AS week_label, w.start_date AS week_start_date, w.end_date AS week_end_date,
+                    s.name AS service_name, s.price AS service_price
              FROM bookings b
              JOIN users c ON c.id = b.user_id
              LEFT JOIN users i ON i.id = b.instructor_id
              LEFT JOIN ski_school_weeks w ON w.id = b.ski_school_week_id
+             LEFT JOIN services s ON s.id = b.service_id
              WHERE b.id = :id',
             ['id' => $id]
         );
@@ -225,8 +227,9 @@ final class BookingDao extends BaseDao
     public function findInRange(string $start, string $end): array
     {
         return $this->all(
-            "SELECT b.id, b.date, DATE_FORMAT(b.start_time, '%H:%i') AS start_time, c.username AS email,
+            "SELECT b.id, b.date, DATE_FORMAT(b.start_time, '%H:%i') AS start_time, b.num_of_hours, c.username AS email,
                     CONCAT_WS(' ', c.name, c.surname) AS name, c.role AS user_role,
+                    " . self::CLIENT_NAME . " AS client_name,
                     i.username AS instructor_email, CONCAT_WS(' ', i.name, i.surname) AS instructor_name
              FROM bookings b
              JOIN users c ON c.id = b.user_id

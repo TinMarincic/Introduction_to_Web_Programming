@@ -100,6 +100,146 @@ final class Emails
         return self::send($email, $instructorName, 'Otkazana rezervacija – ' . $clientName, $html, $text);
     }
 
+    /** The admin closed the day(s) (range cancellation): not the client's doing. */
+    public static function instructorClosure(string $email, string $instructorName, string $clientName, string $date, string $time): bool
+    {
+        $html = '<p>Poštovani <strong>' . self::e($instructorName) . '</strong>,</p>'
+            . '<p>Škola skijanja ne radi na dan <strong>' . self::e(self::niceDate($date)) . '</strong> (dan je zatvoren), pa je vaš čas otkazan. '
+            . 'Klijent je obaviješten.</p>'
+            . self::rows(['Klijent' => $clientName, 'Datum' => self::niceDate($date), 'Vrijeme' => $time])
+            . self::signatureHtml();
+        $text = "Poštovani {$instructorName},
+
+Škola skijanja ne radi na dan " . self::niceDate($date) . " (dan je zatvoren), pa je vaš čas otkazan. "
+            . "Klijent je obaviješten.
+Klijent: {$clientName}
+Datum: " . self::niceDate($date) . "
+Vrijeme: {$time}
+
+" . self::SIGNATURE_BS;
+        return self::send($email, $instructorName, 'Škola ne radi ' . self::niceDate($date) . ' – čas otkazan', $html, $text);
+    }
+
+    /** The admin closed the day(s): tell the client why, and that they can rebook. */
+    public static function userClosureCancellation(string $email, string $name, string $date, string $time, string $instructorName): bool
+    {
+        $n = self::e($name);
+        $d = self::e(self::niceDate($date));
+        $w = self::e(self::niceDate($date) . ' ' . $time);
+        $i = self::e($instructorName);
+        $link = self::e(Config::frontendUrl() . '/#booking');
+        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p>"
+            . "<p>Nažalost, škola skijanja ne radi na dan <strong>{$d}</strong>, pa je vaša rezervacija za termin <strong>{$w}</strong>"
+            . ($instructorName !== '' ? " (instruktor: {$i})" : '') . ' otkazana.</p>'
+            . "<p>Izvinjavamo se zbog neugodnosti. Novi termin možete rezervisati ovdje: <a href=\"{$link}\">{$link}</a></p>"
+            . '<hr>'
+            . "<p>Dear <strong>{$n}</strong>,</p>"
+            . "<p>Unfortunately the ski school is closed on <strong>{$d}</strong>, so your booking for <strong>{$w}</strong>"
+            . ($instructorName !== '' ? " (instructor: {$i})" : '') . ' has been cancelled.</p>'
+            . "<p>We apologise for the inconvenience. You can book a new lesson here: <a href=\"{$link}\">{$link}</a></p>"
+            . self::signatureHtml();
+        $plainLink = Config::frontendUrl() . '/#booking';
+        $who = $instructorName !== '' ? " (instruktor: {$instructorName})" : '';
+        $whoEn = $instructorName !== '' ? " (instructor: {$instructorName})" : '';
+        $text = "Poštovani/Poštovana {$name},
+
+Nažalost, škola skijanja ne radi na dan " . self::niceDate($date)
+            . ", pa je vaša rezervacija za termin " . self::niceDate($date) . " {$time}{$who} otkazana.
+"
+            . "Novi termin: {$plainLink}
+
+"
+            . "Dear {$name},
+
+Unfortunately the ski school is closed on " . self::niceDate($date) . ", so your booking for "
+            . self::niceDate($date) . " {$time}{$whoEn} has been cancelled.
+Book a new lesson: {$plainLink}
+
+" . self::SIGNATURE_BS;
+        return self::send($email, $name, 'Škola ne radi – rezervacija otkazana / School closed – booking cancelled', $html, $text);
+    }
+
+    /** Confirmation to the client for a new private lesson. $pricePerHour null = price on request. */
+    public static function userBookingConfirmation(
+        string $email,
+        string $name,
+        string $date,
+        string $start,
+        int $hours,
+        string $instructorName,
+        string $serviceName,
+        ?int $pricePerHour
+    ): bool {
+        $end = sprintf('%02d:00', (int) substr($start, 0, 2) + $hours);
+        $range = "{$start}–{$end}";
+        $price = $pricePerHour === null ? null : ($pricePerHour * $hours) . " KM ({$pricePerHour} KM × {$hours} h)";
+        $rowsBs = ['Datum' => self::niceDate($date), 'Vrijeme' => $range, 'Instruktor' => $instructorName, 'Usluga' => $serviceName]
+            + ($price === null ? [] : ['Cijena' => $price]);
+        $rowsEn = ['Date' => self::niceDate($date), 'Time' => $range, 'Instructor' => $instructorName, 'Service' => $serviceName]
+            + ($price === null ? [] : ['Price' => $price]);
+        $n = self::e($name);
+        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p><p>Vaša rezervacija je potvrđena:</p>" . self::rows($rowsBs)
+            . '<p>Ako ne možete doći, otkažite rezervaciju na stranici (Moje rezervacije).</p>'
+            . '<hr>'
+            . "<p>Dear <strong>{$n}</strong>,</p><p>Your booking is confirmed:</p>" . self::rows($rowsEn)
+            . '<p>If you cannot come, please cancel it on the website (My bookings).</p>'
+            . self::signatureHtml();
+        $text = "Poštovani/Poštovana {$name},
+
+Vaša rezervacija je potvrđena:
+" . self::textRows($rowsBs)
+            . "
+Dear {$name},
+
+Your booking is confirmed:
+" . self::textRows($rowsEn) . "
+" . self::SIGNATURE_BS;
+        return self::send($email, $name, 'Rezervacija potvrđena / Booking confirmed – ' . self::niceDate($date) . ' ' . $range, $html, $text);
+    }
+
+    /**
+     * Confirmation of a ski-school sign-up to the parent.
+     *
+     * @param array{child:string, week:string, start:string, end:string, level:string, price:?int} $d
+     */
+    public static function userSkiSchoolConfirmation(string $email, string $name, array $d): bool
+    {
+        $dates = self::niceDate($d['start']) . ' – ' . self::niceDate($d['end']);
+        $rowsBs = ['Polaznik' => $d['child'], 'Sedmica' => $d['week'] . ' (' . $dates . ')', 'Nivo' => $d['level']]
+            + ($d['price'] === null ? [] : ['Cijena' => $d['price'] . ' KM']);
+        $rowsEn = ['Participant' => $d['child'], 'Week' => $d['week'] . ' (' . $dates . ')', 'Level' => $d['level'] === 'napredni' ? 'advanced' : 'beginner']
+            + ($d['price'] === null ? [] : ['Price' => $d['price'] . ' KM']);
+        $n = self::e($name);
+        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p><p>Prijava za ski školu je zaprimljena:</p>" . self::rows($rowsBs)
+            . '<hr>'
+            . "<p>Dear <strong>{$n}</strong>,</p><p>We have received the ski-school sign-up:</p>" . self::rows($rowsEn)
+            . self::signatureHtml();
+        $text = "Poštovani/Poštovana {$name},
+
+Prijava za ski školu je zaprimljena:
+" . self::textRows($rowsBs)
+            . "
+Dear {$name},
+
+We have received the ski-school sign-up:
+" . self::textRows($rowsEn) . "
+" . self::SIGNATURE_BS;
+        return self::send($email, $name, 'Prijava za ski školu / Ski-school sign-up – ' . $d['child'], $html, $text);
+    }
+
+    /**
+     * New ski-school sign-up, to the school inbox.
+     *
+     * @param array<string, string> $rows
+     */
+    public static function adminSkiSchoolSignup(string $childName, string $week, array $rows): bool
+    {
+        $html = '<p><strong>Nova prijava za ski školu</strong></p>' . self::rows($rows);
+        $text = "Nova prijava za ski školu
+" . self::textRows($rows);
+        return self::send(MailerFactory::adminAddress(), 'Unisport Admin', 'Nova prijava za ski školu – ' . $childName . ', ' . $week, $html, $text);
+    }
+
     public static function adminCancellationAlert(string $clientName, string $clientEmail, string $what, string $when): bool
     {
         $html = '<p><strong>Obavijest:</strong> Korisnik je otkazao rezervaciju.</p>'
@@ -224,6 +364,16 @@ final class Emails
         $out = '';
         foreach ($rows as $label => $value) {
             $out .= '<p><strong>' . self::e($label) . ':</strong> ' . self::e($value) . '</p>';
+        }
+        return $out;
+    }
+
+    /** @param array<string, string> $rows */
+    private static function textRows(array $rows): string
+    {
+        $out = '';
+        foreach ($rows as $label => $value) {
+            $out .= "{$label}: {$value}\n";
         }
         return $out;
     }

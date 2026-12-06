@@ -77,15 +77,24 @@ test('cancel a date range: deletes bookings, emails people, blocks the days, and
   const date = localDate(5);
   const b = await app.request('POST', '/bookings', { token: user1, body: { instructor_id: SEED.ana.id, service_id: 1, date, start_time: '09:00', num_of_hours: 1 } });
   assert.equal(b.status, 201);
-  await app.waitForMails((m) => m.to === SEED.ana.username); // booking notice
+  await app.waitForMails((m) => m.to === SEED.ana.username); // booking notice (+ client confirmation)
   await app.settleMails();
   const before = app.mails().length;
   const r = await app.request('DELETE', '/admin/bookings/range', { token: admin, body: { start_date: date, end_date: localDate(6) } });
   assert.equal(r.status, 200);
   assert.equal(r.json.cancelled, 1);
   const sent = await app.mailsSince(before, 2);
-  assert.ok(sent.some((m) => m.to === SEED.user1.username));
-  assert.ok(sent.some((m) => m.to === SEED.ana.username));
+  const toUser = sent.find((m) => m.to === SEED.user1.username);
+  const toInstructor = sent.find((m) => m.to === SEED.ana.username);
+  assert.ok(toUser && toInstructor);
+  // The school closed the day: neither email says the client cancelled.
+  assert.match(toUser.text, /škola skijanja ne radi na dan/);
+  assert.match(toUser.text, /ski school is closed on/);
+  assert.match(toUser.text, /instruktor: Ana Primjer/);
+  assert.match(toUser.text, /#booking/);
+  assert.match(toInstructor.text, /Škola skijanja ne radi na dan/);
+  assert.match(toInstructor.text, /Klijent: Korisnik Jedan/);
+  assert.doesNotMatch(toInstructor.text, /je otkazao/);
 
   assert.deepEqual((await app.request('GET', `/instructors/available?date=${date}`)).json, []);
   const again = await app.request('POST', '/bookings', { token: user1, body: { instructor_id: SEED.ana.id, service_id: 1, date, start_time: '10:00', num_of_hours: 1 } });

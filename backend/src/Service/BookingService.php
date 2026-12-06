@@ -116,6 +116,7 @@ final class BookingService
             ]);
         });
 
+        // Emails go out after the response (Deferred).
         $details = $this->bookings->findDetailed($bookingId);
         if ($details !== null && !empty($details['instructor_email'])) {
             Emails::instructorNewBooking(
@@ -125,6 +126,19 @@ final class BookingService
                 (string) $details['date'],
                 substr((string) $details['start_time'], 0, 5),
                 (int) $details['num_of_hours']
+            );
+        }
+        // Confirmation to the client (not for the admin's own phone bookings).
+        if ($details !== null && !$user->isAdmin() && !empty($details['client_email'])) {
+            Emails::userBookingConfirmation(
+                (string) $details['client_email'],
+                $user->fullName(),
+                (string) $details['date'],
+                substr((string) $details['start_time'], 0, 5),
+                (int) $details['num_of_hours'],
+                (string) ($details['instructor_name'] ?? ''),
+                (string) ($details['service_name'] ?? ''),
+                $details['service_price'] !== null ? (int) $details['service_price'] : null
             );
         }
         return $bookingId;
@@ -160,7 +174,7 @@ final class BookingService
 
         $weeks = new SkiSchoolWeekDao();
         $users = new UserDao();
-        return $this->bookings->transaction(function () use ($weeks, $users, $weekId, $today, $user, $serviceId, $first, $last, $phone, $dob, $level, $address, $veg, $allergies): int {
+        $bookingId = $this->bookings->transaction(function () use ($weeks, $users, $weekId, $today, $user, $serviceId, $first, $last, $phone, $dob, $level, $address, $veg, $allergies): int {
             // The week row lock serialises sign-ups; the counts are locking
             // reads (latest committed data on TiDB, see BaseDao::transaction).
             $week = $weeks->find($weekId, true);
@@ -193,6 +207,37 @@ final class BookingService
                 'allergies' => $allergies,
             ]);
         });
+
+        // Confirmation to the parent and a notice to the school inbox (after
+        // the response). Sign-ups the admin enters themselves send neither.
+        $details = $this->bookings->findDetailed($bookingId);
+        if ($details !== null && !$user->isAdmin()) {
+            $child = trim($first . ' ' . $last);
+            $price = $service['price'] !== null ? (int) $service['price'] : null;
+            $weekLabel = (string) ($details['week_label'] ?? '');
+            Emails::userSkiSchoolConfirmation($user->username, $user->fullName(), [
+                'child' => $child,
+                'week' => $weekLabel,
+                'start' => (string) ($details['week_start_date'] ?? ''),
+                'end' => (string) ($details['week_end_date'] ?? ''),
+                'level' => $level,
+                'price' => $price,
+            ]);
+            Emails::adminSkiSchoolSignup($child, $weekLabel, [
+                'Sedmica' => $weekLabel . ' (' . Emails::niceDate((string) ($details['week_start_date'] ?? '')) . ' – '
+                    . Emails::niceDate((string) ($details['week_end_date'] ?? '')) . ')',
+                'Polaznik' => $child,
+                'Datum rođenja' => Emails::niceDate($dob),
+                'Nivo' => $level,
+                'Telefon' => $phone,
+                'Adresa' => (string) ($address ?? '-'),
+                'Vegetarijanac' => $veg === 1 ? 'da' : 'ne',
+                'Alergije / napomene' => (string) ($allergies ?? '-'),
+                'Prijavio/la' => $user->fullName() . ' (' . $user->username . ')',
+                'Cijena' => $price === null ? 'na upit' : $price . ' KM',
+            ]);
+        }
+        return $bookingId;
     }
 
     public function cancel(CurrentUser $user, int $bookingId): void
@@ -277,15 +322,22 @@ final class BookingService
             return $rows;
         });
 
+        // The school closed these days: both emails say so (not "the client cancelled").
         foreach ($affected as $b) {
             if ($b['user_role'] !== 'admin' && !empty($b['email'])) {
-                Emails::userCancellation((string) $b['email'], (string) $b['name'], Emails::niceDate((string) $b['date']) . ' ' . (string) $b['start_time']);
+                Emails::userClosureCancellation(
+                    (string) $b['email'],
+                    (string) $b['name'],
+                    (string) $b['date'],
+                    (string) $b['start_time'],
+                    (string) ($b['instructor_name'] ?? '')
+                );
             }
             if (!empty($b['instructor_email'])) {
-                Emails::instructorCancellation(
+                Emails::instructorClosure(
                     (string) $b['instructor_email'],
                     (string) $b['instructor_name'],
-                    (string) $b['name'],
+                    (string) ($b['client_name'] ?? $b['name']),
                     (string) $b['date'],
                     (string) $b['start_time']
                 );
