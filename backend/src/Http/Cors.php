@@ -29,6 +29,8 @@ final class Cors
             $response->header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
             $response->header('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Requested-With');
             $response->header('Access-Control-Max-Age', '600');
+            // Lets the frontend read how long to wait after a 429.
+            $response->header('Access-Control-Expose-Headers', 'Retry-After');
         }
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {

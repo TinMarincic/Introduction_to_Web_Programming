@@ -107,6 +107,7 @@ test('invalid or non-object JSON bodies are rejected with 400', async () => {
 test('CORS: allowed origin is echoed, others get no CORS headers', async () => {
   const ok = await app.request('GET', '/health', { headers: { Origin: ORIGIN } });
   assert.equal(ok.headers.get('access-control-allow-origin'), ORIGIN);
+  assert.match(ok.headers.get('access-control-expose-headers') ?? '', /Retry-After/i);
   assert.equal(ok.headers.get('access-control-allow-credentials'), null);
   assert.match(ok.headers.get('vary'), /Origin/);
 
