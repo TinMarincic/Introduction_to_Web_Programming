@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
-
-Disallow: /admin_panel.html
-Disallow: /instructor_panel.html
+Disallow: /tpl/
+Disallow: /tests/
+Disallow: /tools/
 
 Sitemap: https://skiunisport.com/sitemap.xml
