@@ -325,6 +325,15 @@
     });
   }
 
+  var currentPhoto = DEFAULT_PHOTO;
+  var previewUrl = null;
+
+  function showPhotoPreview(file) {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = file && ["image/jpeg", "image/png", "image/webp"].indexOf(file.type) !== -1 ? URL.createObjectURL(file) : null;
+    document.getElementById("instructor-image-preview").src = previewUrl || currentPhoto;
+  }
+
   function openInstructor(instructor) {
     var form = document.getElementById("instructor-form");
     form.reset();
@@ -333,6 +342,11 @@
     $("#instructor-id").val(instructor ? instructor.id : "");
     $("#instructorModalLabel").text(instructor ? "Uredi instruktora" : "Novi instruktor");
     $(form).find("[data-create-only]").prop("hidden", !!instructor).find("input").prop("disabled", !!instructor);
+    // Current photo when editing; a newly chosen file replaces it in the preview.
+    currentPhoto = instructor ? Utils.safeUrl(instructor.image_url, DEFAULT_PHOTO) : DEFAULT_PHOTO;
+    showPhotoPreview(null);
+    $("#instructor-image-name").attr("data-empty", instructor ? "Trenutna fotografija" : "Nije izabrana");
+    window.updateFilePick(document.getElementById("instructor-image"));
     if (instructor) {
       $("#instructor-name").val(instructor.name);
       $("#instructor-surname").val(instructor.surname);
@@ -468,6 +482,8 @@
         }).catch(function (err) { fail(err, "Instruktora nije moguće obrisati."); });
       });
     });
+
+    $("#instructor-image").on("change", function () { showPhotoPreview(this.files[0] || null); });
 
     var $instructorForm = $("#instructor-form");
     $instructorForm.validate({

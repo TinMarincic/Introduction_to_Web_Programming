@@ -347,3 +347,93 @@ test.describe("instructor panel", () => {
     expect(new Set(firstColumnNames)).toEqual(new Set(["Pon"]));
   });
 });
+
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+
+test.describe("photos and gallery", () => {
+  test("S6/S25: deleting a gallery photo shows that photo in the dialog", async ({ page }) => {
+    await installMockApi(page, {
+      data: { gallery: [{ type: "image", key: "gallery/a1.jpg", url: "assets/img/gallery/gallery2.jpg", thumb: "assets/img/gallery/gallery2-thumb.jpg" }] }
+    });
+    await loginAs(page, "admin");
+    await gotoView(page, "home");
+    const del = page.locator(".gallery-delete");
+    await expect(del).toHaveAccessibleName("Obriši fotografiju 1");
+    await expect(del).toHaveClass(/btn-light/);
+    await del.click();
+    await expect(page.locator("#confirm-modal-message")).toHaveText("Obrisati ovu fotografiju iz galerije?");
+    await expect(page.locator("#confirm-modal-message img.confirm-image")).toHaveAttribute("src", /gallery2-thumb\.jpg$/);
+    await page.click("#confirm-modal .btn-outline-secondary");
+    await expect(page.locator("#confirm-modal")).toBeHidden();
+    // The next dialog does not keep the picture.
+    await page.evaluate(() => { UI.confirm("Druga potvrda?"); });
+    await expect(page.locator("#confirm-modal-message")).toHaveText("Druga potvrda?");
+    await expect(page.locator("#confirm-modal-message img")).toHaveCount(0);
+  });
+
+  test("S12: the gallery file picker is in Bosnian and names the chosen files", async ({ page }) => {
+    await installMockApi(page, { data: { gallery: [{ type: "image", key: "gallery/a1.jpg", url: "assets/img/gallery/gallery2.jpg" }] } });
+    await loginAs(page, "admin");
+    await gotoView(page, "home");
+    await expect(page.locator('label[for="gallery-media-input"]')).toHaveText("Izaberite datoteke");
+    await expect(page.locator("#gallery-media-name")).toHaveText("Nije izabrano");
+    await page.click("#gallery-upload-form [type=submit]");
+    await expect(page.locator(".toast-error")).toContainText("Izaberite slike ili video");
+    await page.setInputFiles("#gallery-media-input", [
+      { name: "staza.png", mimeType: "image/png", buffer: PNG },
+      { name: "vrh.png", mimeType: "image/png", buffer: PNG }
+    ]);
+    await expect(page.locator("#gallery-media-name")).toHaveText("2 datoteke");
+    await page.setInputFiles("#gallery-media-input", [{ name: "staza.png", mimeType: "image/png", buffer: PNG }]);
+    await expect(page.locator("#gallery-media-name")).toHaveText("staza.png");
+  });
+
+  test("S12/S13: editing an instructor shows the current photo and previews a new one", async ({ page }) => {
+    await installMockApi(page);
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    await page.click("#tab-team");
+    await page.click('[data-action=edit-instructor][data-id="2"]');
+    await expect(page.locator("#instructor-image-preview")).toHaveAttribute("src", /assets\/img\/team\/Iman\.jpg$/);
+    await expect(page.locator("#instructor-image-name")).toHaveText("Trenutna fotografija");
+    await page.setInputFiles("#instructor-image", { name: "nova.png", mimeType: "image/png", buffer: PNG });
+    await expect(page.locator("#instructor-image-name")).toHaveText("nova.png");
+    await expect(page.locator("#instructor-image-preview")).toHaveAttribute("src", /^blob:/);
+    await page.click("#instructorModal .btn-close");
+    await expect(page.locator("#instructorModal")).toBeHidden();
+    await page.click("[data-action=add-instructor]");
+    await expect(page.locator("#instructor-image-preview")).toHaveAttribute("src", /default\.svg$/);
+    await expect(page.locator("#instructor-image-name")).toHaveText("Nije izabrana");
+  });
+});
+
+test.describe("small fixes", () => {
+  test("S15: the toast close button is a 44 px target", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await installMockApi(page);
+    await gotoView(page, "home");
+    await page.evaluate(() => UI.toast.error("Probna poruka koja je dovoljno duga da pređe u drugi red na telefonu."));
+    const box = await page.locator("#toast-container .toast-close-button").boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    const toast = await page.locator("#toast-container .toast-error").boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(toast.x + toast.width + 1);
+  });
+
+  test("S24: the phone booking summary starts with the client", async ({ page }) => {
+    await installMockApi(page);
+    await loginAs(page, "admin");
+    await gotoView(page, "booking");
+    await page.click('label.choice-card:has(input[value="privateInstruction"])');
+    await page.selectOption("#booking-service", "82");
+    await page.evaluate((d) => document.querySelector("#booking-date")._flatpickr.setDate(d, true), daysFromToday(1));
+    await page.selectOption("#booking-instructor-select", "3");
+    await page.click('.slot[data-hour="10"]');
+    await page.selectOption("#booking-hours", "2");
+    await expect(page.locator("#booking-summary")).toHaveText(/^Vedad Šarić · /);
+    await page.fill("#participant-first-name", "Ana");
+    await page.fill("#participant-last-name", "Anić");
+    await page.fill("#participant-phone", "61 222 333");
+    await expect(page.locator("#booking-summary")).toHaveText(/^Ana Anić \(\+387 61 222 333\) · Vedad Šarić · /);
+  });
+});

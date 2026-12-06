@@ -139,6 +139,22 @@
     return this.optional(el) || /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/.test(value);
   }, "Unesite ispravnu email adresu.");
 
+  /*
+   * File pickers styled as a button: <div class="file-pick"><input type="file" class="file-input" id="x">
+   * <label for="x" class="btn …">…</label><span class="file-name" data-empty="…"></span></div>.
+   * The span shows the chosen file name (or how many files) instead of the browser's own English text.
+   */
+  window.updateFilePick = function (input) {
+    var box = input && input.closest(".file-pick");
+    var out = box && box.querySelector(".file-name");
+    if (!out) return;
+    var files = input.files || [];
+    out.textContent = !files.length ? (out.getAttribute("data-empty") || "")
+      : files.length === 1 ? files[0].name
+      : files.length + " " + Utils.plural(files.length, "datoteka", "datoteke", "datoteka");
+  };
+  $(document).on("change", ".file-pick input[type=file]", function () { window.updateFilePick(this); });
+
   /* intl-tel-input defaults shared by all phone fields, with Bosnian country names. */
   var PREFERRED_COUNTRIES = ["ba", "hr", "rs", "me", "si", "de", "at", "ch"];
   var COUNTRY_NAMES_BS = {

@@ -280,6 +280,18 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .section-heading p { color: var(--muted); margin: 0; }
 
 .gallery-admin { max-width: 620px; margin: 0 auto 28px; background: var(--surface); padding: 18px; border-radius: var(--radius); box-shadow: var(--shadow); }
+.gallery-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.gallery-upload-row .file-pick { flex: 1 1 260px; }
+.gallery-upload-row > .btn { min-height: 44px; }
+@media (max-width: 575px) { .gallery-upload-row > .btn { width: 100%; } }
+
+/* File pickers: the native input is hidden and a label styled as a button opens it (Bosnian text). */
+.file-pick { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.file-input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.file-input:focus-visible + .btn { outline: 3px solid var(--focus); outline-offset: 2px; }
+.file-pick .btn { min-height: 44px; display: inline-flex; align-items: center; margin: 0; }
+.file-name { flex: 1 1 120px; min-width: 0; color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
+.avatar-lg { width: 64px; height: 64px; }
 .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 991px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 575px) { .gallery-grid { gap: 10px; } .gallery-item { aspect-ratio: 1 / 1; } }
@@ -296,7 +308,11 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
   display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 2rem;
   border: 2px solid rgba(255, 255, 255, 0.85); pointer-events: none;
 }
-.gallery-delete { position: absolute; top: 10px; right: 10px; z-index: 2; min-width: 44px; min-height: 44px; }
+.gallery-delete {
+  position: absolute; top: 10px; right: 10px; z-index: 2; min-width: 44px; min-height: 44px;
+  border-radius: 50%; color: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.gallery-delete:hover, .gallery-delete:focus-visible { color: var(--accent-dark); }
 /* No lone tile in the last row: the last tile widens instead. */
 @media (min-width: 992px) {
   .gallery-item:last-child:nth-child(3n + 1) { grid-column: 1 / -1; aspect-ratio: 4 / 1; }
@@ -473,7 +489,7 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 }
 .booking-summary + .btn { margin-top: 12px !important; }
 .btn-group .btn { min-height: 44px; min-width: 64px; }
-.slot-state { font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+.slot-state { font-size: 0.78rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
 
 .my-bookings { margin-top: 48px; position: relative; z-index: 1; }
 .my-bookings h2 { font-size: 1.4rem; margin-bottom: 16px; }
@@ -489,6 +505,8 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 
 /* Larger close buttons in dialogs (touch). */
 .modal-header .btn-close { box-sizing: content-box; padding: 14px; margin: -14px -10px -14px auto; }
+/* Picture of what a confirmation is about (gallery photo to delete). */
+.confirm-image { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--radius-sm); background: #000; margin-bottom: 12px; }
 
 /* flatpickr in brand colours */
 .flatpickr-day.selected, .flatpickr-day.selected:hover { background: var(--accent); border-color: var(--accent); }
@@ -759,6 +777,11 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 #toast-container > .toast-info { background-color: #0a5f78; }
 #toast-container > .toast-warning { background-color: #7a4a00; }
 #toast-container > .toast-error { background-color: #b02a2f; }
+/* Close "×": a 44 px target in the toast's top-right corner (toastr ships about 11 × 20 px). */
+#toast-container .toast-close-button {
+  min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center;
+  position: relative; top: auto; right: auto; margin: -10px -10px 0 4px; font-size: 22px;
+}
 @media (max-width: 575px) {
   #toast-container.toast-bottom-right { left: 12px; right: 12px; bottom: 68px; }
   #toast-container.toast-bottom-right > div { width: auto; }

@@ -217,8 +217,14 @@
             </div>
           </div>
           <div class="col-12 field">
-            <label for="instructor-image" class="form-label">Fotografija <span class="optional">(opcionalno)</span></label>
-            <input type="file" class="form-control" id="instructor-image" name="image" accept="image/jpeg,image/png,image/webp">
+            <span class="form-label d-block" id="instructor-image-title">Fotografija <span class="optional">(opcionalno)</span></span>
+            <div class="file-pick">
+              <img src="assets/img/team/default.svg" alt="" class="avatar avatar-lg" id="instructor-image-preview" width="64" height="64">
+              <input type="file" class="file-input" id="instructor-image" name="image" accept="image/jpeg,image/png,image/webp"
+                aria-describedby="instructor-image-title instructor-image-name">
+              <label for="instructor-image" class="btn btn-outline-secondary">Izaberite fotografiju</label>
+              <span class="file-name" id="instructor-image-name" data-empty="Nije izabrana"></span>
+            </div>
           </div>
         </div>
       </div>

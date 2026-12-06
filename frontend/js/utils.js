@@ -248,7 +248,17 @@
       var modalEl = document.getElementById("confirm-modal");
       var okBtn = document.getElementById("confirm-modal-ok");
       document.getElementById("confirm-modal-title").textContent = options.title || "Potvrda";
-      document.getElementById("confirm-modal-message").textContent = message;
+      var messageEl = document.getElementById("confirm-modal-message");
+      messageEl.textContent = message;
+      // options.image: a picture of what the question is about (e.g. the gallery photo to delete).
+      var imageSrc = options.image ? safeUrl(options.image) : "";
+      if (imageSrc) {
+        var img = document.createElement("img");
+        img.className = "confirm-image";
+        img.alt = "";
+        img.src = imageSrc;
+        messageEl.insertBefore(img, messageEl.firstChild);
+      }
       okBtn.textContent = options.confirmText || "Potvrdi";
       okBtn.className = "btn " + (options.danger === false ? "btn-primary" : "btn-danger");
 
