@@ -85,6 +85,10 @@ p a, li p a, .auth-switch a, dd a, .form-text a { text-decoration: underline; te
 
 /* Buttons and form controls in the brand colour */
 .btn { border-radius: var(--radius-sm); font-weight: 500; }
+/* Touch widths and touch screens: every button is at least 44 px high (docs/frontend.md). */
+@media (max-width: 1199px), (pointer: coarse) {
+  .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+}
 .btn-primary {
   --bs-btn-bg: var(--accent); --bs-btn-border-color: var(--accent);
   --bs-btn-hover-bg: var(--accent-dark); --bs-btn-hover-border-color: var(--accent-dark);
