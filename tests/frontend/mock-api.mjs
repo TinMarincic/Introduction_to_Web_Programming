@@ -5,11 +5,24 @@ export const API = "http://localhost:8000/";
 function iso(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
+// "Today" as the site sees it: the calendar date in Europe/Sarajevo, whatever the test machine's zone.
+export function sarajevoToday(at = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Sarajevo", year: "numeric", month: "2-digit", day: "2-digit" })
+    .formatToParts(at).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+}
 export function daysFromToday(n) {
-  const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() + n);
-  return iso(d);
+  const [y, m, d] = sarajevoToday().split("-").map(Number);
+  const date = new Date(y, m - 1, d, 12);
+  date.setDate(date.getDate() + n);
+  return iso(date);
+}
+function eachDay(from, to) {
+  const out = [];
+  const [y, m, d] = from.split("-").map(Number);
+  const cur = new Date(y, m - 1, d, 12);
+  for (let i = 0; i < 60 && iso(cur) <= to; i++) { out.push(iso(cur)); cur.setDate(cur.getDate() + 1); }
+  return out;
 }
 
 export const USERS = {
@@ -22,12 +35,14 @@ export function defaultData() {
   return {
     instructors: [
       { id: 2, name: "Iman", surname: "Sijerčić", licence: "U1", image_url: "assets/img/team/Iman.jpg", username: "iman@example.com" },
-      { id: 3, name: "Vedad", surname: "Šarić", licence: "U2", image_url: null, username: "vedad@example.com" }
+      { id: 3, name: "Vedad", surname: "Šarić", licence: "U2", image_url: null, username: "vedad@example.com" },
+      { id: 6, name: "Goran", surname: "Crnoja", licence: "U1", image_url: "assets/img/team/Goran Crnoja U1.jpg", username: "goran@example.com" }
     ],
     services: [
-      { id: 4, name: "Ski škola", description: "Sedmični program", price: 250, category: "ski_school" },
-      { id: 82, name: "1 na 1", description: "Jedan polaznik", price: 60, category: "private_instruction" },
-      { id: 83, name: "1 na 2", description: "Dva polaznika", price: 80, category: "private_instruction" }
+      { id: 4, name: "Ski škola", description: "Sedmični program", price: 250, category: "ski_school", ski_level: "početnik" },
+      { id: 5, name: "Ski škola", description: "Sedmični program za skijaše", price: 280, category: "ski_school", ski_level: "napredni" },
+      { id: 82, name: "1 na 1", description: "Jedan polaznik", price: 60, category: "private_instruction", ski_level: null },
+      { id: 83, name: "1 na 2", description: "Dva polaznika", price: 80, category: "private_instruction", ski_level: null }
     ],
     reviews: [
       { id: 1, grade: 5, note: "Odlično iskustvo!", user_full_name: "Mak Dalilić", created_at: "2026-01-20 10:00:00" },
@@ -38,6 +53,7 @@ export function defaultData() {
       { id: 12, label: "Sedmica 2 (11.–15. januar)", start_date: "2027-01-11", end_date: "2027-01-15", capacity: 100, spots_left: 0, is_active: 1 }
     ],
     available: { default: [2, 3] },
+    unavailableDays: [],   // dates GET availability/days reports as available:false
     busy: { "2": [{ start_time: "10:00", num_of_hours: 2 }] },
     myBookings: [],
     gallery: [],
@@ -96,6 +112,9 @@ export async function installMockApi(page, overrides = {}) {
     if (key === "GET reviews") return json(200, data.reviews);
     if (key === "GET gallery") return json(200, data.gallery);
     if (key === "GET ski-school/weeks") return json(200, data.weeks.filter(w => w.is_active));
+    if (key === "GET availability/days") {
+      return json(200, eachDay(call.query.from, call.query.to).map((date) => ({ date, available: !data.unavailableDays.includes(date) })));
+    }
     if (key === "POST auth/login") {
       const u = Object.values(USERS).find(x => x.username === body.username);
       if (!u || body.password !== "correct-password") return json(401, { error: "Pogrešan email ili lozinka." });
@@ -117,6 +136,7 @@ export async function installMockApi(page, overrides = {}) {
     if (key === "POST bookings/ski-school") return json(201, { booking_id: 778 });
     if (method === "DELETE" && /^bookings\/\d+$/.test(path)) return json(200, { message: "Rezervacija je otkazana." });
     if (key === "POST reviews") return json(201, { id: 99 });
+    if (method === "DELETE" && /^reviews\/\d+$/.test(path)) return json(200, { message: "Recenzija je obrisana." });
     if (key === "POST contact") return json(200, { message: "ok" });
     if (key === "GET me/instructor/summary") return json(200, data.summary);
     if (key === "GET me/instructor/bookings") return json(200, data.instructorBookings);
@@ -139,7 +159,7 @@ export async function installMockApi(page, overrides = {}) {
     if (method === "DELETE" && /^api\/services\/\d+$/.test(path)) return json(200, {});
     if (key === "GET admin/blocked-dates") return json(200, data.blocked);
     if (method === "DELETE" && /^admin\/blocked-dates\//.test(path)) return json(200, {});
-    if (key === "DELETE admin/bookings/range") return json(200, { message: "Otkazano 3 rezervacije.", cancelled: 3 });
+    if (key === "DELETE admin/bookings/range") return json(200, { message: "Otkazano rezervacija: 3.", cancelled: 3 });
     if (key === "POST gallery") return json(201, { items: [] });
     if (key === "DELETE gallery") return json(200, {});
 

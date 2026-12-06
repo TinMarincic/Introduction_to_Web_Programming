@@ -74,7 +74,7 @@
           <div class="col-md-6 field">
             <label for="booking-service" class="form-label">Vrsta časa</label>
             <select id="booking-service" name="service" class="form-select" required>
-              <option value="">Izaberite</option>
+              <option value="">Izaberite vrstu časa</option>
             </select>
           </div>
           <div class="col-md-6 field">
@@ -113,7 +113,7 @@
           <div class="col-12 field">
             <label for="school-week" class="form-label">Sedmica</label>
             <select id="school-week" name="week" class="form-select" required>
-              <option value="">Učitavanje…</option>
+              <option value="">Učitavanje termina…</option>
             </select>
           </div>
           <div class="col-sm-6 field">
@@ -131,7 +131,7 @@
           <div class="col-sm-6 field">
             <label for="school-level" class="form-label">Nivo skijanja</label>
             <select id="school-level" name="skiLevel" class="form-select" required>
-              <option value="">Izaberite</option>
+              <option value="">Izaberite nivo</option>
               <option value="početnik">Početnik</option>
               <option value="napredni">Napredni</option>
             </select>
@@ -160,6 +160,7 @@
         </div>
       </fieldset>
 
+      <p class="booking-summary" id="booking-summary" aria-live="polite" hidden></p>
       <button type="submit" class="btn btn-primary btn-lg w-100 mt-4" id="booking-submit" hidden>Potvrdite rezervaciju</button>
     </form>
 
