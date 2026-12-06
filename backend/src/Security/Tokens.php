@@ -21,6 +21,6 @@ final class Tokens
 
     public static function looksValid(mixed $raw): bool
     {
-        return is_string($raw) && preg_match('/^[a-f0-9]{64}$/', $raw) === 1;
+        return is_string($raw) && preg_match('/^[a-f0-9]{64}\z/', $raw) === 1;
     }
 }

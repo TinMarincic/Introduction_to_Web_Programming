@@ -86,7 +86,7 @@ final class Auth
                 }
             }
         }
-        if (!is_string($header) || !preg_match('/^Bearer\s+(\S+)$/i', trim($header), $m)) {
+        if (!is_string($header) || !preg_match('/^Bearer\s+(\S+)\z/i', trim($header), $m)) {
             return null;
         }
         return $m[1];

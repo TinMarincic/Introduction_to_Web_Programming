@@ -83,7 +83,7 @@ final class Validator
         if ($value === null) {
             return null;
         }
-        if (!preg_match('/^\+?[0-9][0-9 ]{5,19}$/', $value)) {
+        if (!preg_match('/^\+?[0-9][0-9 ]{5,19}\z/', $value)) {
             throw ApiException::badRequest('Unesite ispravan broj telefona.', 'validation');
         }
         return $value;
@@ -106,7 +106,7 @@ final class Validator
 
     public static function isDate(string $value): bool
     {
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}\z/', $value)) {
             return false;
         }
         $d = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
@@ -125,7 +125,7 @@ final class Validator
         if (is_float($value) && floor($value) === $value) {
             $value = (int) $value;
         }
-        if (is_string($value) && preg_match('/^-?\d{1,9}$/', $value)) {
+        if (is_string($value) && preg_match('/^-?\d{1,9}\z/', $value)) {
             $value = (int) $value;
         }
         if (!is_int($value)) {
@@ -174,7 +174,7 @@ final class Validator
     public static function hourTime(array $data, string $key, string $label): string
     {
         $value = $data[$key] ?? null;
-        if (!is_string($value) || !preg_match('/^([01]\d|2[0-3]):00(:00)?$/', $value)) {
+        if (!is_string($value) || !preg_match('/^([01]\d|2[0-3]):00(:00)?\z/', $value)) {
             throw ApiException::badRequest("Polje \"{$label}\" mora biti puni sat (npr. 09:00).", 'validation');
         }
         return substr($value, 0, 2) . ':00:00';

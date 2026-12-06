@@ -53,7 +53,7 @@ final class Input
     /** Path parameter that must be a positive integer id. */
     public static function id(string $raw): int
     {
-        if (!preg_match('/^[1-9]\d{0,9}$/', $raw)) {
+        if (!preg_match('/^[1-9]\d{0,9}\z/', $raw)) {
             throw ApiException::notFound();
         }
         return (int) $raw;

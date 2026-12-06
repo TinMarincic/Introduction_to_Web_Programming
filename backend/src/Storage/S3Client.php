@@ -36,7 +36,7 @@ final class S3Client
         if ($parts === false || empty($parts['host']) || !in_array($parts['scheme'] ?? '', ['https', 'http'], true)) {
             throw new RuntimeException('Invalid S3 endpoint');
         }
-        if (!preg_match('/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/', $bucket)) {
+        if (!preg_match('/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]\z/', $bucket)) {
             throw new RuntimeException('Invalid bucket name');
         }
         $this->scheme = $parts['scheme'];
@@ -121,7 +121,7 @@ final class S3Client
      */
     private function request(string $method, string $key, array $query, array $headers, string $payloadHash, array $curlOptions = []): string
     {
-        if ($key !== '' && (str_contains($key, '..') || !preg_match('#^[A-Za-z0-9._/-]{1,512}$#', $key))) {
+        if ($key !== '' && !self::validKey($key)) {
             throw new RuntimeException('Invalid object key');
         }
         $hostHeader = $this->pathStyle ? $this->host : $this->bucket . '.' . $this->host;
@@ -157,6 +157,8 @@ final class S3Client
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => $this->timeout,
             CURLOPT_FOLLOWLOCATION => false,
+            // Send the path exactly as signed (no dot-segment normalisation).
+            CURLOPT_PATH_AS_IS => true,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP,
         ]);
         $body = curl_exec($ch);
@@ -174,6 +176,20 @@ final class S3Client
             throw new RuntimeException(sprintf('S3 %s %s failed with HTTP %d %s', $method, $key === '' ? '(bucket)' : $key, $status, $code));
         }
         return (string) $body;
+    }
+
+    /** Safe characters only; no empty, '.' or '..' segments; no leading slash. */
+    public static function validKey(string $key): bool
+    {
+        if (!preg_match('#^[A-Za-z0-9._/-]{1,512}\z#', $key)) {
+            return false;
+        }
+        foreach (explode('/', $key) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..') {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function parseXml(string $body): SimpleXMLElement

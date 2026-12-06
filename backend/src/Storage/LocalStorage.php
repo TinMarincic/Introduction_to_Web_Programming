@@ -60,7 +60,7 @@ final class LocalStorage implements Storage
 
     private function path(string $key): string
     {
-        if (!preg_match('#^[A-Za-z0-9._/-]+$#', $key) || str_contains($key, '..')) {
+        if (!S3Client::validKey($key)) {
             throw new RuntimeException('Invalid storage key');
         }
         return rtrim($this->root, '/') . '/' . $key;

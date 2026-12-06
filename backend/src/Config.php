@@ -45,7 +45,7 @@ final class Config
     public static function int(string $name, int $default): int
     {
         $value = self::get($name);
-        if ($value === null || !preg_match('/^-?\d+$/', $value)) {
+        if ($value === null || !preg_match('/^-?\d+\z/', $value)) {
             return $default;
         }
         return (int) $value;
