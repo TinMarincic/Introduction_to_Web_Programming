@@ -1,0 +1,12 @@
+{
+  "name": "unisport-backend-tests",
+  "private": true,
+  "type": "module",
+  "description": "Black-box API and migration tests for the UniSport backend",
+  "scripts": {
+    "test": "node --test --test-concurrency=4 --test-reporter=spec *.test.mjs"
+  },
+  "devDependencies": {
+    "mysql2": "^3.11.0"
+  }
+}
