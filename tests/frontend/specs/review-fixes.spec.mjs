@@ -458,7 +458,7 @@ test.describe("accounts and reviews", () => {
     await expect(page.locator(".toast-success")).toContainText("Email je potvrđen");
     await page.goto("/#home");
     await page.goto("/#verify_email/token=good-token");
-    await expect(page.locator(".toast-success").last()).toContainText("već potvrđen");
+    await expect(page.locator(".toast-success", { hasText: "već potvrđen" })).toBeVisible();
     await page.goto("/#home");
     await page.goto("/#verify_email/token=used-token");
     await expect(page.locator(".toast-info")).toContainText("već iskorišten ili je istekao");
