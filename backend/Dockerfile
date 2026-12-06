@@ -8,7 +8,9 @@
 # PHP 8.5.14 is planned for 17 Dec 2026: bump the tag below when it is out.
 
 # ---------------------------------------------------------------- vendor
-FROM composer:2 AS vendor
+# Composer is pinned to a minor line so a new major/minor release cannot
+# change how dependencies are resolved or installed without a review.
+FROM composer:2.8 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
 # Extensions are checked in the runtime image below (the composer image
@@ -40,7 +42,11 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php/zz-unisport.ini "$PHP_INI_DIR/conf.d/zz-unisport.ini"
 
 # Apache: only public/ is served; small worker pool for a 512 MB instance.
-RUN a2enmod rewrite headers
+# mod_deflate is off: it holds the response body back until PHP finishes,
+# which would make clients wait for emails that are sent after the response
+# (src/Http/Deferred.php). JSON responses are small; Cloudflare compresses
+# the static site.
+RUN a2enmod rewrite headers && a2dismod -f deflate
 COPY docker/apache/000-default.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/apache/zz-security.conf /etc/apache2/conf-available/zz-security.conf
 COPY docker/apache/zz-mpm.conf /etc/apache2/conf-available/zz-mpm.conf

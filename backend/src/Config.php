@@ -107,7 +107,13 @@ final class Config
 
     /**
      * Validates configuration that must exist in production, so a broken
-     * deploy fails loudly in the logs instead of running with weak defaults.
+     * deploy fails loudly (503 + log line) instead of saving data it cannot
+     * follow up on (e.g. accounts whose verification email can never go out)
+     * or running with weak defaults.
+     *
+     * ALLOW_INSECURE_CONFIG=1 (default off) permits development-only drivers
+     * (mail log/null, local/null storage, DB without verified TLS) in
+     * production, for a temporary smoke test only.
      *
      * @return list<string> problems found (empty when fine)
      */
@@ -124,6 +130,47 @@ final class Config
         }
         if (self::get('CRON_SECRET') !== null && strlen((string) self::get('CRON_SECRET')) < 24) {
             $problems[] = 'CRON_SECRET is shorter than 24 characters';
+        }
+
+        $insecureAllowed = self::bool('ALLOW_INSECURE_CONFIG', false);
+
+        $mail = self::get('MAIL_DRIVER', 'brevo');
+        $mailRequired = match ($mail) {
+            'brevo' => ['BREVO_API_KEY', 'MAIL_FROM_ADDRESS'],
+            'smtp' => ['SMTP_HOST', 'SMTP_USERNAME', 'SMTP_PASSWORD', 'MAIL_FROM_ADDRESS'],
+            'log', 'null' => [],
+            default => null,
+        };
+        if ($mailRequired === null) {
+            $problems[] = "MAIL_DRIVER {$mail} is unknown";
+        } elseif ($mailRequired === [] && !$insecureAllowed) {
+            $problems[] = "MAIL_DRIVER {$mail} is for development only";
+        }
+        foreach ($mailRequired ?? [] as $name) {
+            if (self::get($name) === null) {
+                $problems[] = "{$name} is not set (MAIL_DRIVER={$mail})";
+            }
+        }
+
+        $storage = self::get('STORAGE_DRIVER', 's3');
+        $storageRequired = match ($storage) {
+            's3' => ['S3_ENDPOINT', 'S3_BUCKET', 'S3_KEY', 'S3_SECRET', 'S3_PUBLIC_BASE_URL'],
+            'local', 'null' => [],
+            default => null,
+        };
+        if ($storageRequired === null) {
+            $problems[] = "STORAGE_DRIVER {$storage} is unknown";
+        } elseif ($storageRequired === [] && !$insecureAllowed) {
+            $problems[] = "STORAGE_DRIVER {$storage} is for development only";
+        }
+        foreach ($storageRequired ?? [] as $name) {
+            if (self::get($name) === null) {
+                $problems[] = "{$name} is not set (STORAGE_DRIVER={$storage})";
+            }
+        }
+
+        if (!$insecureAllowed && (!self::bool('DB_SSL', false) || !self::bool('DB_SSL_VERIFY', true))) {
+            $problems[] = 'DB_SSL=1 with DB_SSL_VERIFY=1 is required';
         }
         return $problems;
     }

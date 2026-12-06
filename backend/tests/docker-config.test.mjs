@@ -14,6 +14,8 @@ const PHP = process.env.TEST_PHP ?? 'php';
 test('Dockerfile pins the patched PHP image and serves only public/', () => {
   const df = read('Dockerfile');
   assert.match(df, /^FROM php:8\.5\.13-apache-trixie$/m);
+  assert.match(df, /^FROM composer:2\.8 AS vendor$/m, 'composer stage pinned to a minor line');
+  assert.match(df, /a2dismod -f deflate/, 'mod_deflate off so deferred emails do not delay responses');
   assert.doesNotMatch(df, /:latest\b/);
   assert.match(df, /php\.ini-production/);
   assert.match(df, /docker-php-ext-install[^\n]*pdo_mysql[^\n]*gd/);

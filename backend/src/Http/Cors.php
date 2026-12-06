@@ -21,6 +21,9 @@ final class Cors
         $response->header('X-Frame-Options', 'DENY');
         $response->header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
         $response->header('Vary', 'Origin');
+        if (Config::isProduction()) {
+            $response->header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
 
         $origin = rtrim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''), '/');
         $allowed = $origin !== '' && in_array($origin, Config::corsOrigins(), true);
