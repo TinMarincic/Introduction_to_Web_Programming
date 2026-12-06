@@ -122,6 +122,7 @@
       e.preventDefault();
       var input = document.getElementById("gallery-media-input");
       if (!input.files.length) return;
+      if (input.files.length > 20) { UI.toast.error("Odjednom možete otpremiti najviše 20 datoteka."); return; }
       var problem = validateFiles(input.files);
       if (problem) { UI.toast.error(problem); return; }
       var data = new FormData();
