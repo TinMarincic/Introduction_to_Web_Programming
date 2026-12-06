@@ -36,8 +36,12 @@ Rules the code follows: every API value is escaped (`Utils.esc`) or set with `te
   The pages also work when these are missing.
 - **Gallery.** Items uploaded in the admin panel replace the built-in gallery in `assets/img/gallery/`; the built-in
   files are shown only while nothing is uploaded.
-- **Phones.** Below 576 px the admin and instructor tables become cards, and below 768 px the panel tabs wrap as
-  pills. Touch targets are at least 44 px, including calendar days and the phone country list.
+- **Phones.** Below 576 px the admin and instructor tables become cards (the nine-column ski-school sign-ups up to
+  1199 px), and below 768 px the panel tabs wrap as pills. Touch targets are at least 44 px, including calendar days
+  and the phone country list.
+- **Unsaved changes.** A view can define `canLeave(target)` in `Router.define` (true, or a promise of true/false);
+  the router asks it before any in-app navigation and "Odjava" asks it through `Router.confirmLeave`. The instructor
+  panel uses it for unsaved availability changes; closing the tab gets the browser's own question (`beforeunload`).
 - **Templates** are requested without `.html` (`tpl/<view>`), as Cloudflare Pages serves them; `tests/frontend/server.mjs`
   does the same and sends the `_headers` policy.
 - **Unknown paths.** `404.html` is a static page (root-absolute asset paths, no scripts). Because it sits at the top
@@ -77,6 +81,7 @@ backend.
 | `a11y` | axe-core on every page and on the booking states |
 | `review-fixes` | One regression test per QA/UX and security review finding (ids in the test names) |
 | `public-ux` | Public-pages UX review fixes (ids P1–P26): 404 page, mobile menu, touch sizes, phone numbers, home blocks |
+| `staff-ux` | Staff UX review fixes (finding numbers in the test names): first-click save, sign-ups and private lessons layout, named cancellations, unsaved-changes guard, file pickers |
 | `screens` | Full-page screenshots at 1280 px and 375 px in `tests/frontend/screens/` (git-ignored) |
 
 ### End-to-end against a real backend

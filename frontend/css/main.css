@@ -324,6 +324,18 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .section-heading p { color: var(--muted); margin: 0; }
 
 .gallery-admin { max-width: 620px; margin: 0 auto 28px; background: var(--surface); padding: 18px; border-radius: var(--radius); box-shadow: var(--shadow); }
+.gallery-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.gallery-upload-row .file-pick { flex: 1 1 260px; }
+.gallery-upload-row > .btn { min-height: 44px; }
+@media (max-width: 575px) { .gallery-upload-row > .btn { width: 100%; } }
+
+/* File pickers: the native input is hidden and a label styled as a button opens it (Bosnian text). */
+.file-pick { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.file-input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.file-input:focus-visible + .btn { outline: 3px solid var(--focus); outline-offset: 2px; }
+.file-pick .btn { min-height: 44px; display: inline-flex; align-items: center; margin: 0; }
+.file-name { flex: 1 1 120px; min-width: 0; color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
+.avatar-lg { width: 64px; height: 64px; }
 .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 991px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 575px) { .gallery-grid { gap: 10px; } }
@@ -340,7 +352,11 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
   display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 2rem;
   border: 2px solid rgba(255, 255, 255, 0.85); pointer-events: none;
 }
-.gallery-delete { position: absolute; top: 10px; right: 10px; z-index: 2; min-width: 44px; min-height: 44px; }
+.gallery-delete {
+  position: absolute; top: 10px; right: 10px; z-index: 2; min-width: 44px; min-height: 44px;
+  border-radius: 50%; color: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.gallery-delete:hover, .gallery-delete:focus-visible { color: var(--accent-dark); }
 /* No lone tile in the last row: the last tile widens instead. */
 @media (min-width: 992px) {
   .gallery-item:last-child:nth-child(3n + 1) { grid-column: 1 / -1; aspect-ratio: 4 / 1; }
@@ -565,7 +581,7 @@ body:has(main#spapp > section.is-active > .auth-page) .scroll-top { display: non
 .booking-summary .summary-price dd { font-weight: 700; font-size: 1.15rem; }
 .booking-summary + .btn { margin-top: 12px !important; }
 .btn-group .btn { min-height: 44px; min-width: 64px; }
-.slot-state { font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+.slot-state { font-size: 0.78rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
 
 .my-bookings { margin-top: 48px; position: relative; z-index: 1; }
 .my-bookings h2 { font-size: 1.4rem; margin-bottom: 16px; }
@@ -585,6 +601,8 @@ body:has(main#spapp > section.is-active > .auth-page) .scroll-top { display: non
 
 /* Larger close buttons in dialogs (touch). */
 .modal-header .btn-close { box-sizing: content-box; padding: 14px; margin: -14px -10px -14px auto; }
+/* Picture of what a confirmation is about (gallery photo to delete). */
+.confirm-image { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--radius-sm); background: #000; margin-bottom: 12px; }
 
 /* flatpickr in brand colours */
 .flatpickr-day.selected, .flatpickr-day.selected:hover { background: var(--accent); border-color: var(--accent); }
@@ -634,37 +652,153 @@ body:has(main#spapp > section.is-active > .auth-page) .scroll-top { display: non
 .panel-section .table th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .panel-section .table td { font-size: 0.95rem; }
 .count { display: inline-block; background: var(--bg-soft); color: var(--muted); font-size: 0.8rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; margin-left: 6px; }
+.count:empty { display: none; }
 .avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #eef0f3; }
 .week-past td { color: var(--muted); }
+@media (max-width: 575px) { .panel-section { padding: 14px; } }
+
+/* Danas / Sutra / Sve above the private lessons. */
+.day-filter .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.day-filter .count { margin-left: 0; }
+.day-filter .btn-check:checked + .btn .count { background: rgba(255, 255, 255, 0.25); color: inherit; }
+
+/* Collapsible groups (one instructor, one week) inside a section, without a card in a card. */
+.panel-group { border-top: 1px solid var(--border); }
+.panel-group:first-child { border-top: 0; }
+.panel-group[open] { padding-bottom: 12px; }
+.panel-group > summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 44px; padding: 8px 0;
+  cursor: pointer; list-style: none;
+}
+.panel-group > summary::-webkit-details-marker { display: none; }
+.panel-group > summary::before {
+  content: "\F282"; font-family: "bootstrap-icons"; font-size: 0.85rem; color: var(--muted);
+  transform: rotate(-90deg); transition: transform 0.2s;
+}
+.panel-group[open] > summary::before { transform: none; }
+.panel-group > summary h3 { margin: 0; font-size: 1rem; }
+.panel-group > summary .count { margin-left: 0; }
+.group-dates, .group-note { color: var(--muted); font-weight: 400; }
+.group-note { font-size: 0.85rem; margin-left: auto; }
+
+/* Cells with long free text (e-mail, address, notes) wrap instead of widening the table. */
+.panel-section .table td.cell-wrap { overflow-wrap: anywhere; }
+.note-flag { color: var(--warning); font-weight: 500; }
+.note-flag .bi { margin-right: 2px; }
+
+/* Action buttons: 8 px apart, and 44 px on touch screens at every width (and on any screen up to tablet width). */
+.cell-actions .btn + .btn { margin-left: 8px; }
+.btn-cancel { white-space: nowrap; }
+@media (pointer: coarse), (max-width: 991px) {
+  .cell-actions .btn, .panel-page .btn-sm, .panel-page .state-error .btn-link {
+    min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  }
+}
+
+/* Same columns in every instructor's table, so dates and times line up from group to group. */
+@media (min-width: 992px) {
+  .table-lessons { table-layout: fixed; }
+  .table-lessons .c-date { width: 136px; }
+  .table-lessons .c-time { width: 116px; }
+  .table-lessons .c-phone { width: 150px; }
+  .table-lessons .c-type { width: 150px; }
+  .table-lessons .c-action { width: 116px; }
+}
+/* Ski-school sign-ups: a table from 1200 px with fixed columns, so "Napomene" and "Otkaži" never leave the box. */
+@media (min-width: 1200px) {
+  .table-signups { table-layout: fixed; }
+  .table-signups .c-level { width: 92px; }
+  .table-signups .c-notes { width: 22%; }
+  .table-signups .c-phone { width: 132px; }
+  .table-signups .c-dob { width: 100px; }
+  .table-signups .c-veg { width: 52px; }
+  .table-signups .c-action { width: 108px; }
+}
 
 /* Tables become stacked cards on phones, with the action buttons inside each card. */
 @media (max-width: 575px) {
   .table-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .table-stack colgroup { display: none; }
   .table-stack, .table-stack tbody, .table-stack tr, .table-stack td { display: block; width: 100%; }
   .table-stack tr { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 10px; background: var(--surface); }
-  .table-stack td { border: 0; padding: 3px 0; display: grid; grid-template-columns: 104px 1fr; gap: 8px; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .table-stack td { border: 0; padding: 3px 0; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
   .table-stack td::before { content: attr(data-label); color: var(--muted); font-size: 0.85rem; }
+  .table-stack td > .status { justify-self: start; }
   .table-stack td[data-label=""] { display: flex; gap: 8px; }
   .table-stack td[data-label=""]::before { content: none; }
   .table-stack td.cell-actions { justify-content: flex-end; padding-top: 8px; }
   .table-stack td.cell-actions .btn { min-width: 44px; min-height: 44px; }
   .table-stack td[colspan] { display: block; }
   .table-stack td[colspan]::before { content: none; }
+  /* Empty, loading and error rows are plain text, not a card. */
+  .table-stack tr:has(> td[colspan]) { border: 0; padding: 0; margin: 0; background: none; }
   .table-responsive:has(> .table-stack) { overflow: visible; }
+}
+/* The nine-column sign-ups table is cards up to 1199 px (two or three cards per row from 576 px). */
+@media (max-width: 1199px) {
+  .table-stack-lg thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .table-stack-lg colgroup { display: none; }
+  .table-stack-lg, .table-stack-lg tbody, .table-stack-lg tr, .table-stack-lg td { display: block; width: 100%; }
+  .table-stack-lg tr { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 10px; background: var(--surface); }
+  .table-stack-lg td { border: 0; padding: 3px 0; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .table-stack-lg td::before { content: attr(data-label); color: var(--muted); font-size: 0.85rem; }
+  .table-stack-lg td[data-label=""] { display: flex; gap: 8px; justify-content: flex-end; padding-top: 8px; }
+  .table-stack-lg td[data-label=""]::before { content: none; }
+  .table-stack-lg td.cell-actions .btn { min-width: 44px; min-height: 44px; }
+  .table-responsive:has(> .table-stack-lg) { overflow: visible; }
+}
+@media (min-width: 576px) and (max-width: 1199px) {
+  .table-stack-lg tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .table-stack-lg tr { margin: 0; }
+}
+@media (min-width: 992px) and (max-width: 1199px) {
+  .table-stack-lg tbody { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .blocked-list { list-style: none; padding: 0; margin: 0; }
 .blocked-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .blocked-list li:last-child { border-bottom: 0; }
+/* Several consecutive closed days: one row that opens into the single days. */
+.blocked-list li.blocked-run { display: block; }
+.blocked-run > details > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.blocked-run > details > summary::-webkit-details-marker { display: none; }
+.blocked-run > details > summary::before {
+  content: "\F282"; font-family: "bootstrap-icons"; font-size: 0.85rem; color: var(--muted);
+  transform: rotate(-90deg); transition: transform 0.2s;
+}
+.blocked-run > details[open] > summary::before { transform: none; }
+.blocked-run > details > summary .count { margin-left: 0; }
+.blocked-run .blocked-list { margin: 4px 0 0 22px; }
+.blocked-run .blocked-list li { padding: 6px 0; }
 
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
 .stat-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; border-left: 4px solid var(--accent); }
 .stat-value { display: block; font-size: 2.2rem; font-weight: 700; color: var(--heading); line-height: 1.1; }
 .stat-label { color: var(--muted); }
+/* Phones: the two numbers side by side. */
+@media (max-width: 575px) {
+  .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat-card { padding: 14px; }
+  .stat-value { font-size: 1.7rem; }
+  .stat-label { display: block; font-size: 0.88rem; line-height: 1.3; }
+}
 
 .section-sub { color: var(--muted); margin: -6px 0 12px; font-size: 0.92rem; }
 .day-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 575px) { .day-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.day-grid > :first-child { grid-column-start: var(--weekday-col, auto); }
+@media (max-width: 575px) {
+  .day-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .day-grid > :first-child { grid-column-start: auto; }
+}
+/* Phones: while there are unsaved changes the save button stays at the bottom of the screen
+   (beside the scroll-to-top button), within the availability section. */
+.save-bar { display: none; }
+@media (max-width: 575px) {
+  .instructor-panel { overflow: clip; } /* "hidden" would stop position: sticky */
+  .instructor-panel #save-availability { display: none; }
+  .save-bar:not([hidden]) { display: flex; position: sticky; bottom: 12px; z-index: 5; margin-top: 16px; padding-right: 56px; }
+  .save-bar .btn { flex: 1; min-height: 44px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); }
+}
 /* Available: green with a check. Unavailable: grey. Booked: badge (cannot be switched off). */
 .day-toggle {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; min-height: 76px;
@@ -678,7 +812,7 @@ body:has(main#spapp > section.is-active > .auth-page) .scroll-top { display: non
 .day-toggle.available { background: #e9f6ee; border-color: #2e8b57; color: var(--success); }
 .day-toggle.available .day-name, .day-toggle.available .day-date { color: var(--heading); }
 .day-toggle.locked { cursor: default; }
-.booked-badge { display: inline-block; background: var(--success); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 0.72rem; font-weight: 600; }
+.booked-badge { display: inline-block; background: var(--success); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 0.78rem; font-weight: 600; }
 
 /* ------------------------------------------------------------------
    Footer
@@ -748,6 +882,11 @@ body:has(main#spapp > section.is-active > .auth-page) .scroll-top { display: non
 #toast-container > .toast-info { background-color: #0a5f78; }
 #toast-container > .toast-warning { background-color: #7a4a00; }
 #toast-container > .toast-error { background-color: #b02a2f; }
+/* Close "×": a 44 px target in the toast's top-right corner (toastr ships about 11 × 20 px). */
+#toast-container .toast-close-button {
+  min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center;
+  position: relative; top: auto; right: auto; margin: -10px -10px 0 4px; font-size: 22px;
+}
 @media (max-width: 575px) {
   #toast-container.toast-bottom-right { left: 12px; right: 12px; bottom: 68px; }
   #toast-container.toast-bottom-right > div { width: auto; }

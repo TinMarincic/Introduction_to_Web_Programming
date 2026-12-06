@@ -83,11 +83,12 @@
    * Videos only load and play inside the lightbox, never in the grid.
    */
   function tileHtml(item, index, count, isAdmin) {
+    var isVideo = item.type === "video";
     var del = isAdmin && item.key
-      ? '<button type="button" class="btn btn-danger btn-sm gallery-delete" data-key="' + esc(item.key) + '" aria-label="Obriši stavku ' + (index + 1) + '">' +
+      ? '<button type="button" class="btn btn-light btn-sm gallery-delete" data-key="' + esc(item.key) + '" aria-label="' +
+        (isVideo ? "Obriši video " : "Obriši fotografiju ") + (index + 1) + '">' +
         '<i class="bi bi-trash" aria-hidden="true"></i></button>'
       : "";
-    var isVideo = item.type === "video";
     var still = isVideo ? item.safePoster : (item.safeThumb || item.safeUrl);
     var label = (isVideo ? "Pusti video " : "Uvećaj fotografiju ") + (index + 1) + " od " + count;
     return '<figure class="gallery-item' + (isVideo ? " is-video" : "") + '">' +
@@ -276,7 +277,7 @@
     $(root).on("submit", "#gallery-upload-form", function (e) {
       e.preventDefault();
       var input = document.getElementById("gallery-media-input");
-      if (!input.files.length) return;
+      if (!input.files.length) { UI.toast.error("Izaberite slike ili video za otpremanje."); return; }
       if (input.files.length > 20) { UI.toast.error("Odjednom možete otpremiti najviše 20 datoteka."); return; }
       var problem = validateFiles(input.files);
       if (problem) { UI.toast.error(problem); return; }
@@ -289,6 +290,7 @@
         }
         if (!res || !Array.isArray(res.items) || res.items.length) UI.toast.success("Galerija je ažurirana.");
         input.value = "";
+        window.updateFilePick(input);
         return loadGallery();
       }).catch(function (err) { Api.report(err, "Otpremanje nije uspjelo."); });
     });
@@ -300,7 +302,15 @@
 
     $(root).on("click", ".gallery-delete", function () {
       var key = this.getAttribute("data-key");
-      UI.confirm("Obrisati ovu stavku iz galerije?", { confirmText: "Obriši" }).then(function (ok) {
+      // The dialog shows the picture being deleted, or its file name when there is no picture.
+      var tile = this.closest(".gallery-item");
+      var still = tile && tile.querySelector("img.gallery-media");
+      var isVideo = !!tile && tile.classList.contains("is-video");
+      var name = String(key || "").split("/").pop();
+      var message = still
+        ? (isVideo ? "Obrisati ovaj video iz galerije?" : "Obrisati ovu fotografiju iz galerije?")
+        : "Obrisati " + (isVideo ? "video" : "fotografiju") + " „" + name + "” iz galerije?";
+      UI.confirm(message, { confirmText: "Obriši", image: still ? still.getAttribute("src") : "" }).then(function (ok) {
         if (!ok) return;
         Api.del("gallery", { key: key }).then(function () {
           UI.toast.success("Stavka je obrisana.");

@@ -39,10 +39,12 @@
   function renderAvailability() {
     var grid = document.createElement("div");
     grid.className = "day-grid";
-    state.days.forEach(function (d) {
+    state.days.forEach(function (d, i) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.setAttribute("data-date", Utils.isoDate(d));
+      // In the 7-column grid the columns are Pon … Ned, so the first day starts under its weekday.
+      if (i === 0) btn.style.setProperty("--weekday-col", String(((d.getDay() + 6) % 7) + 1));
       paintTile(btn, d);
       grid.appendChild(btn);
     });
@@ -65,12 +67,39 @@
 
   var saving = false;
 
+  function saveButtons() {
+    return [document.getElementById("save-availability"), document.getElementById("save-availability-bar")];
+  }
+
   function updateSaveButton() {
-    var btn = document.getElementById("save-availability");
     if (saving) return; // stays disabled until the saved state has been reloaded
     var n = changes().length;
-    btn.disabled = n === 0;
-    btn.textContent = n ? "Sačuvaj promjene (" + n + ")" : "Sačuvaj promjene";
+    saveButtons().forEach(function (btn) {
+      btn.disabled = n === 0;
+      btn.textContent = n ? "Sačuvaj promjene (" + n + ")" : "Sačuvaj promjene";
+    });
+    document.getElementById("save-bar").hidden = n === 0;
+  }
+
+  /* Leaving the panel with unsaved changes asks first; "leave" drops the changes. */
+  function canLeave() {
+    if (saving || !state.days.length || !changes().length) return true;
+    return UI.confirm("Niste sačuvali promjene dostupnosti (" + changes().length + "). Napustiti stranicu bez spremanja?",
+      { title: "Nesačuvane promjene", confirmText: "Napusti bez spremanja" }).then(function (ok) {
+      if (ok) discardChanges();
+      return ok;
+    });
+  }
+
+  function discardChanges() {
+    state.selected = {};
+    Object.keys(state.existing).forEach(function (iso) {
+      if (state.existing[iso].status === "active") state.selected[iso] = true;
+    });
+    document.querySelectorAll("#availability-weeks .day-toggle").forEach(function (btn) {
+      paintTile(btn, Utils.parseIsoDate(btn.getAttribute("data-date")));
+    });
+    updateSaveButton();
   }
 
   function cell(label, html) {
@@ -147,7 +176,6 @@
       if (c.on && !c.row) return Api.post("availability", { date: c.date, status: "active" });
       return Api.put("availability/" + encodeURIComponent(c.row.id), { date: c.date, status: c.on ? "active" : "not_active" });
     });
-    var btn = document.getElementById("save-availability");
     saving = true;
     // The button stays busy until the panel has reloaded the saved state, so a second click
     // cannot send the same changes again.
@@ -163,7 +191,9 @@
       }
       return refresh();
     });
-    UI.busy(btn, done, "Spremanje…").then(function () {
+    var bar = saveButtons()[1];
+    UI.busy(bar, done, "Spremanje…");
+    UI.busy(saveButtons()[0], done, "Spremanje…").then(function () {
       saving = false;
       updateSaveButton();
     });
@@ -180,8 +210,14 @@
       paintTile(this, Utils.parseIsoDate(iso));
       updateSaveButton();
     });
-    $("#save-availability").on("click", save);
+    $("#save-availability, #save-availability-bar").on("click", save);
     $(root).on("click", "[data-action=retry]", refresh);
+    // Closing the tab or reloading with unsaved changes: the browser's own question (no custom text possible).
+    window.addEventListener("beforeunload", function (e) {
+      if (Router.current() !== "instructor_panel" || saving || !Session.isLoggedIn() || !changes().length) return;
+      e.preventDefault();
+      e.returnValue = "";
+    });
   }
 
   function onReady() {
@@ -191,5 +227,5 @@
   }
 
   window.Pages = window.Pages || {};
-  window.Pages.instructor = { onCreate: onCreate, onReady: onReady };
+  window.Pages.instructor = { onCreate: onCreate, onReady: onReady, canLeave: canLeave };
 })();

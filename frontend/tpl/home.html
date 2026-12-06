@@ -102,14 +102,19 @@
       <p>Naše aktivnosti i pejzaži Bjelašnice.</p>
     </div>
 
-    <form id="gallery-upload-form" class="gallery-admin" hidden>
-      <label for="gallery-media-input" class="form-label">Dodaj slike ili video</label>
-      <div class="input-group">
-        <input type="file" class="form-control" name="media[]" id="gallery-media-input" multiple
-          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required>
+    <form id="gallery-upload-form" class="gallery-admin" novalidate hidden>
+      <span class="form-label d-block" id="gallery-media-title">Dodaj slike ili video</span>
+      <div class="gallery-upload-row">
+        <div class="file-pick">
+          <input type="file" class="file-input" name="media[]" id="gallery-media-input" multiple
+            accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required
+            aria-describedby="gallery-media-title gallery-media-name gallery-media-help">
+          <label for="gallery-media-input" class="btn btn-outline-secondary">Izaberite datoteke</label>
+          <span class="file-name" id="gallery-media-name" data-empty="Nije izabrano">Nije izabrano</span>
+        </div>
         <button type="submit" class="btn btn-primary">Otpremi</button>
       </div>
-      <div class="form-text">Slike do 10 MB (JPG, PNG, WebP), video do 50 MB (MP4, WebM).</div>
+      <div class="form-text" id="gallery-media-help">Slike do 10 MB (JPG, PNG, WebP), video do 50 MB (MP4, WebM).</div>
     </form>
 
     <div class="gallery-grid" id="gallery-grid"></div>

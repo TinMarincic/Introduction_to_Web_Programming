@@ -231,7 +231,7 @@ test.describe("admin panel", () => {
     await page.click("#tab-school");
     await expect(page.locator("#weeks-body tr")).toHaveCount(1);
     await expect(page.locator("#weeks-body")).toContainText("04.01. – 08.01.2027.");
-    await expect(page.locator("#school-bookings .panel-section")).toHaveCount(1);
+    await expect(page.locator("#school-bookings .panel-group")).toHaveCount(1);
     await page.click("#toggle-past-weeks");
     await expect(page.locator("#weeks-body tr")).toHaveCount(2);
     await expect(page.locator("#toggle-past-weeks")).toHaveText("Sakrij prošle sedmice");

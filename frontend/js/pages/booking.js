@@ -376,6 +376,15 @@
     var box = document.getElementById("booking-summary");
     if (!box) return;
     var rows = summaryParts();
+    // Phone booking (admin): the summary starts with the client it is made for.
+    if (rows && isAdmin() && currentType() === "privateInstruction") {
+      var who = [$("#participant-first-name").val(), $("#participant-last-name").val()].map(function (v) { return String(v || "").trim(); })
+        .filter(Boolean).join(" ");
+      var phoneEl = document.getElementById("participant-phone");
+      var iti = window.intlTelInputGlobals && window.intlTelInputGlobals.getInstance(phoneEl);
+      var phone = phoneEl.value.trim() && iti && iti.isValidNumber() ? window.phoneForApi(phoneEl) : phoneEl.value.trim();
+      if (who) rows.unshift(["Klijent", who + (phone ? " (" + phone + ")" : "")]);
+    }
     box.hidden = !rows;
     // One item per line; the price (always last) stands out.
     box.innerHTML = rows ? rows.filter(function (r) { return r[1]; }).map(function (r) {
@@ -707,6 +716,7 @@
       section.scrollIntoView({ behavior: "smooth", block: "start" });
       document.getElementById("my-bookings-title").focus({ preventScroll: true });
     });
+    $("#participant-first-name, #participant-last-name, #participant-phone").on("input change", updateSummary);
     $("#start-slots").on("click", ".slot:not([disabled])", function () { selectSlot(this); });
     $("#start-slots").on("keydown", ".slot", function (e) {
       var keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: "first", End: "last" };
