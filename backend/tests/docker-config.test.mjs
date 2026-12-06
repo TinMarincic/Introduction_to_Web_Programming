@@ -53,6 +53,7 @@ test('Apache config: balanced blocks, DocumentRoot public, root denied, hardenin
   assert.match(vhost, /DocumentRoot \/var\/www\/html\/public/);
   assert.match(vhost, /<Directory \/var\/www\/html>\s+Options None\s+AllowOverride None\s+Require all denied/);
   assert.match(vhost, /<Directory \/var\/www\/html\/public>[\s\S]*AllowOverride All[\s\S]*Require all granted/);
+  assert.match(vhost, /<Directory \/var\/www\/html\/public>[^<]*\n\s*Options SymLinksIfOwnerMatch\n/, 'rewrite rules need symlink following');
   const sec = read('docker/apache/zz-security.conf');
   for (const d of ['ServerTokens Prod', 'ServerSignature Off', 'TraceEnable Off']) assert.ok(sec.includes(d), d);
   const ht = read('public/.htaccess');
