@@ -49,14 +49,20 @@ The dev seed accounts and passwords are listed at the top of
 ```bash
 cd backend/tests
 npm install
-npm test                      # 66 API, migration, S3 client and config tests
-cd .. && php tests/php/run.php   # SigV4 signer vs AWS test vectors
+npm test                      # API, migration, S3 client and config tests
+cd .. && php tests/php/run.php   # unit tests: SigV4 vectors, JWT, client IP, keys, config
 ```
 
 The API tests create their own databases (`unisport_t_*`) and start the app on
 random ports. Settings: `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`
 (needs CREATE/DROP on `unisport_t_%`), `TEST_DB_PASSWORD`, `TEST_PHP`.
 Set `KEEP_TEST_DB=1` to keep the databases for inspection.
+
+The local tests run on MySQL. To check the booking locks on the deployed
+stack (Render + TiDB), run `tests/staging/concurrency-check.mjs` against a
+staging API with two test accounts (instructions at the top of the file). It
+fires parallel identical bookings and ski-school sign-ups and reports how many
+succeeded (expected: exactly 1, and exactly the capacity), then cleans up.
 
 ## Database
 
@@ -78,14 +84,48 @@ DB_*=... php bin/migrate.php                    # read the printed log
 ```
 
 Read the migration log: lines starting with `KEPT` or `WARNING` need a
-decision (for example two accounts with the same email).
+decision. Checks in `database/ensure/` run on every migrate (they are not
+recorded): two accounts with the same email keep the unique email index from
+being added, and every run prints a `WARNING` with the address and the user
+ids until the accounts are merged or renamed; the next run then adds it.
 
 ## Configuration
 
 Every setting is an environment variable; `.env.example` documents all of them.
-With `APP_ENV=production` the API answers 503 (and logs why) if `JWT_SECRET`
-(32+ bytes), `CRON_SECRET` (24+ chars), `DB_*`, `CORS_ALLOWED_ORIGINS` or
-`FRONTEND_URL` is missing. There are no built-in fallback secrets.
+With `APP_ENV=production` the API answers 503 (and logs why) when:
+
+- `JWT_SECRET` (32+ bytes), `CRON_SECRET` (24+ chars), `DB_*`,
+  `CORS_ALLOWED_ORIGINS` or `FRONTEND_URL` is missing;
+- the mail driver is not fully configured (`brevo`: `BREVO_API_KEY`,
+  `MAIL_FROM_ADDRESS`; `smtp`: `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
+  `MAIL_FROM_ADDRESS`), or storage (`s3`: `S3_*`) is incomplete;
+- a development driver is used (`MAIL_DRIVER=log|null`,
+  `STORAGE_DRIVER=local|null`) or the database connection is not TLS with
+  certificate verification (`DB_SSL=1`, `DB_SSL_VERIFY=1`), unless
+  `ALLOW_INSECURE_CONFIG=1` (off by default; only for a short smoke test).
+
+`/health` still answers 200 so the logs can be read. There are no built-in
+fallback secrets. Production responses carry
+`Strict-Transport-Security: max-age=31536000; includeSubDomains`.
+
+Emails are queued during a request and sent after the response has been
+delivered (`src/Http/Deferred.php`), so response times do not depend on the
+mail provider and do not reveal whether an account exists. Only the contact
+form (the user is told if sending failed) and the daily report send
+immediately. mod_deflate is disabled in the image so the response is not held
+back until the emails are out.
+
+### Client IP (rate limits)
+
+Rate limits are per client IP (IPv6: per /64) and per account/email. The
+client IP comes from `CLIENT_IP_HEADER` if set (a header the platform
+overwrites, e.g. `True-Client-IP` or `CF-Connecting-IP`), otherwise from
+`X-Forwarded-For` with `TRUSTED_PROXY_HOPS` proxies (Render: 1), otherwise the
+connection address. After deploying, sign in as admin and open
+`GET /admin/diagnostics/request`: it shows `remote_addr`, `x_forwarded_for`,
+`x_real_ip`, `cf_connecting_ip`, `true_client_ip`, `forwarded` and the
+resolved `client_ip` (no other headers). Compare with your real address and
+adjust the two settings.
 
 ## Deploy on Render (free web service)
 
@@ -125,5 +165,5 @@ Authenticated calls send `Authorization: Bearer <token>` from `POST /auth/login`
 | Public | `GET /health`, `/health/db`, `/instructors`, `/instructors/available?date=`, `/instructors/{id}/busy?date=`, `/api/services`, `/reviews`, `/gallery`, `/ski-school/weeks`; `POST /auth/register`, `/auth/login`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/forgot-password`, `/auth/reset-password` |
 | Signed in | `GET /me`, `/me/bookings`, `/me/can-review`; `POST /bookings`, `/bookings/ski-school`, `/reviews` (users), `/contact`; `DELETE /bookings/{id}` (own) |
 | Instructor | `GET /me/instructor/summary`, `/me/instructor/bookings`, `/me/availability`; `POST /availability`; `PUT`/`DELETE /availability/{id}` (own) |
-| Admin | `GET /admin/bookings/private`, `/admin/bookings/ski-school`, `/admin/blocked-dates`, `/admin/ski-school/weeks`, `/admin/instructors`; `DELETE /admin/bookings/range`, `/admin/blocked-dates/{date}`; weeks, services (`/api/services`), instructors (`/instructors`, `/instructors/{id}/image`), gallery and review management |
+| Admin | `GET /admin/diagnostics/request`, `/admin/bookings/private`, `/admin/bookings/ski-school`, `/admin/blocked-dates`, `/admin/ski-school/weeks`, `/admin/instructors`; `DELETE /admin/bookings/range`, `/admin/blocked-dates/{date}`; weeks, services (`/api/services`), instructors (`/instructors`, `/instructors/{id}/image`), gallery and review management |
 | Cron | `POST /cron/daily-report` with `X-Cron-Secret` |
