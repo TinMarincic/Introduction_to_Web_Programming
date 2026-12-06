@@ -174,12 +174,21 @@ fieldset legend.form-label { font-size: 1rem; float: none; }
     background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-hover); z-index: 9998;
   }
   .navmenu a { display: block; color: var(--heading); padding: 12px 22px; font-size: 17px; font-weight: 500; }
-  .navmenu a:hover, .navmenu a.active { color: var(--accent); background: var(--accent-soft); }
+  /* accent-dark: 4.5:1 or more on the pale pink (the brand red is 4.35:1). */
+  .navmenu a:hover, .navmenu a.active { color: var(--accent-dark); background: var(--accent-soft); }
 
+  /*
+   * Open menu: the toggle and "Prijava"/"Odjava" stay where they are in the header row (nothing moves under the "×").
+   * The dimmed backdrop is a fixed pseudo-element of .navmenu, so a click on it still targets #navmenu (ui.js closes).
+   */
   .mobile-nav-active { overflow: hidden; }
-  .mobile-nav-active .navmenu { position: fixed; inset: 0; background: rgba(20, 26, 33, 0.75); z-index: 9997; }
-  .mobile-nav-active .navmenu > ul { display: block; }
-  .mobile-nav-active .mobile-nav-toggle { position: fixed; top: 14px; right: 16px; color: #fff; z-index: 9999; }
+  .mobile-nav-active .navmenu::before { content: ""; position: fixed; inset: 0; background: rgba(20, 26, 33, 0.75); z-index: 9997; }
+  .mobile-nav-active .navmenu > ul { display: block; position: fixed; }
+  .mobile-nav-active .mobile-nav-toggle { position: relative; color: #fff; z-index: 9999; }
+}
+/* Tablets: the open menu is a dropdown under the toggle instead of a full-width sheet. */
+@media (min-width: 576px) and (max-width: 1199px) {
+  .navmenu ul { left: auto; width: 300px; }
 }
 
 /* ------------------------------------------------------------------
