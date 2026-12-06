@@ -288,7 +288,7 @@ test('the API on an upgraded production database: unique phones, ski-school leve
     await app.query('UPDATE users SET password = ? WHERE id = 8', [hash]);
     const token = await app.login({ username: 'roditelj1@prod.test', password: 'Roditelj#2026' });
     const week = await app.query("INSERT INTO ski_school_weeks (code, label, start_date, end_date, capacity, is_active) VALUES ('t1', 'Test', ?, ?, 20, 1)", [localDate(40), localDate(44)]);
-    const child = (level) => ({ week_id: week.insertId, first_name: 'Mali', last_name: 'Skijaš', phone_number: '+387 61 222 333', date_of_birth: '2016-03-04', ski_level: level, is_vegetarian: 0 });
+    const child = (level) => ({ week_id: week.insertId, first_name: level === 'napredni' ? 'Mali' : 'Mala', last_name: 'Skijaš', phone_number: '+387 61 222 333', date_of_birth: '2016-03-04', ski_level: level, is_vegetarian: 0 });
     for (const [level, serviceId] of [['napredni', 5], ['početnik', 4]]) {
       const r = await app.request('POST', '/bookings/ski-school', { token, body: child(level) });
       assert.equal(r.status, 201, JSON.stringify(r.json));

@@ -195,7 +195,7 @@ test('F7: at most 6 ski-school sign-ups per user and week; admins exempt', async
   assert.equal(seventh.json.code, 'too_many_signups');
   assert.equal((await app.request('POST', '/bookings/ski-school', { token: user1, body: child(other) })).status, 201, 'another week is separate');
   for (let i = 0; i < 7; i++) {
-    assert.equal((await app.request('POST', '/bookings/ski-school', { token: admin, body: child(week) })).status, 201, 'admin is exempt');
+    assert.equal((await app.request('POST', '/bookings/ski-school', { token: admin, body: child(week, { first_name: `Admin${i}` }) })).status, 201, 'admin is exempt');
   }
 });
 

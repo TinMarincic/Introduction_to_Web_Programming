@@ -97,11 +97,11 @@ final class AdminRoutes
         });
 
         Flight::route('DELETE /admin/bookings/range', static function () use ($admin): void {
-            $admin();
+            $user = $admin();
             $data = Input::json();
             $start = (string) Validator::date($data, 'start_date', 'Početni datum');
             $end = (string) Validator::date($data, 'end_date', 'Krajnji datum');
-            $result = (new BookingService())->cancelRange($start, $end);
+            $result = (new BookingService())->cancelRange($user, $start, $end);
             Response::json([
                 'message' => "Otkazano rezervacija: {$result['cancelled']}. Datumi od {$start} do {$end} su blokirani.",
                 'cancelled' => $result['cancelled'],

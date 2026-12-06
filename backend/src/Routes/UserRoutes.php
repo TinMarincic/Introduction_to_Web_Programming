@@ -70,7 +70,7 @@ final class UserRoutes
         Flight::route('GET /me/can-review', static function (): void {
             $u = Auth::require();
             Response::noStore();
-            Response::json(['can_review' => $u->role === Roles::USER && (new BookingDao())->userHasPastBooking($u->id, Clock::today())]);
+            Response::json(['can_review' => $u->role === Roles::USER && self::hasStartedBooking($u->id)]);
         });
 
         Flight::route('POST /bookings', static function (): void {
@@ -97,9 +97,10 @@ final class UserRoutes
             $grade = (int) Validator::int($data, 'grade', 'Ocjena', 1, 5);
             $note = Validator::string($data, 'note', 'Komentar', 1, 500, false);
             RateLimiter::hit('review:user', (string) $u->id, 5, 86400);
-            // Only after a lesson that actually took place (a future booking
-            // could be made, reviewed and cancelled again).
-            if (!(new BookingDao())->userHasPastBooking($u->id, Clock::today())) {
+            // Only after a lesson or ski-school week that has started and is
+            // not cancelled. Customers cannot cancel once it has started, so
+            // a review cannot outlive a booking that never took place.
+            if (!self::hasStartedBooking($u->id)) {
                 throw ApiException::forbidden('Recenziju mogu ostaviti korisnici nakon održanog časa ili ski škole.');
             }
             $id = (new ReviewDao())->create($u->id, $grade, $note);
@@ -117,5 +118,11 @@ final class UserRoutes
             }
             Response::json(['message' => 'Poruka je uspješno poslana.']);
         });
+    }
+
+    private static function hasStartedBooking(int $userId): bool
+    {
+        $now = Clock::now();
+        return (new BookingDao())->userHasStartedBooking($userId, $now->format('Y-m-d'), $now->format('H:i:s'));
     }
 }

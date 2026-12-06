@@ -216,16 +216,16 @@ test('ski school: booking, validation, capacity and inactive weeks', async () =>
   }
 
   // The service (price) follows the chosen level.
-  const adv = await app.request('POST', '/bookings/ski-school', { token: user1, body: child({ ski_level: 'napredni' }) });
+  const adv = await app.request('POST', '/bookings/ski-school', { token: user1, body: child({ ski_level: 'napredni', first_name: 'Napredni' }) });
   assert.equal(adv.status, 201);
   assert.equal((await app.query('SELECT service_id FROM bookings WHERE id = ?', [adv.json.booking_id]))[0].service_id, 5);
   // Fallback: no service for the level -> the single ski_school service without a level.
   await app.query('UPDATE services SET ski_level = NULL WHERE id IN (4, 5)');
-  const ambiguous = await app.request('POST', '/bookings/ski-school', { token: user1, body: child({ ski_level: 'napredni' }) });
+  const ambiguous = await app.request('POST', '/bookings/ski-school', { token: user1, body: child({ ski_level: 'napredni', first_name: 'Opšti' }) });
   assert.equal(ambiguous.status, 409, 'two ski_school services without a level: ambiguous');
   assert.equal(ambiguous.json.code, 'ski_school_unavailable');
   await app.query("UPDATE services SET category = 'other' WHERE id = 5");
-  const generic = await app.request('POST', '/bookings/ski-school', { token: user1, body: child({ ski_level: 'napredni' }) });
+  const generic = await app.request('POST', '/bookings/ski-school', { token: user1, body: child({ ski_level: 'napredni', first_name: 'Opšti' }) });
   assert.equal(generic.status, 201);
   assert.equal((await app.query('SELECT service_id FROM bookings WHERE id = ?', [generic.json.booking_id]))[0].service_id, 4);
   await app.query("UPDATE services SET category = 'ski_school', ski_level = 'napredni' WHERE id = 5");
@@ -237,7 +237,7 @@ test('ski school: booking, validation, capacity and inactive weeks', async () =>
 
   await app.query('UPDATE ski_school_weeks SET capacity = 2 WHERE id = ?', [week.id]);
   assert.equal((await app.request('POST', '/bookings/ski-school', { token: user2, body: child() })).status, 201);
-  const full = await app.request('POST', '/bookings/ski-school', { token: user2, body: child() });
+  const full = await app.request('POST', '/bookings/ski-school', { token: user2, body: child({ first_name: 'Treći' }) });
   assert.equal(full.status, 409);
   assert.equal(full.json.code, 'week_full');
 
