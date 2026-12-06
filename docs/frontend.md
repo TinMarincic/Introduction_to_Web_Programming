@@ -35,7 +35,16 @@ Rules the code follows: every API value is escaped (`Utils.esc`) or set with `te
   the visitor's booking cards show `participant_first_name` / `participant_last_name` / `participant_phone` and
   `week_start_date` / `week_end_date`. The pages also work when these are missing.
 - **Gallery.** Items uploaded in the admin panel replace the built-in gallery in `assets/img/gallery/`; the built-in
-  files are shown only while nothing is uploaded.
+  files are shown only while nothing is uploaded. The admin's upload sends one file per request, one after the
+  other; the line under the form shows which file is being sent, then how many were stored and why each failed one
+  was refused.
+- **Cancelling.** A visitor's booking card has no cancel button once the lesson has started or the ski-school week
+  has begun (Sarajevo time, same rule as the API); it says why and links to the contact page. The admin still gets
+  the button. If the API refuses anyway (`booking_started`, or 404 because it was cancelled elsewhere), the message
+  is shown and the list reloads.
+- **Duplicate sign-up.** `409 already_signed_up` for a ski-school sign-up is shown under the form (`#submit-error`).
+- **Limits.** A 429 shows "Previše pokušaja. Pokušajte ponovo za N minuta", or in hours when `Retry-After` is
+  longer than 90 minutes (the daily booking and cancellation limits).
 - **Phones.** Below 576 px the admin and instructor tables become cards (the nine-column ski-school sign-ups up to
   1199 px), and below 768 px the panel tabs wrap as pills. Touch targets are at least 44 px, including calendar days
   and the phone country list.
@@ -81,6 +90,7 @@ backend.
 | `a11y` | axe-core on every page and on the booking states |
 | `review-fixes` | One regression test per QA/UX and security review finding (ids in the test names) |
 | `public-ux` | Public-pages UX review fixes (ids P1–P26): 404 page, mobile menu, touch sizes, phone numbers, home blocks |
+| `backend-review` | Frontend side of the backend review fixes: no cancel button after the start, `booking_started`, `already_signed_up`, limits in hours, one file per gallery upload request |
 | `staff-ux` | Staff UX review fixes (finding numbers in the test names): first-click save, sign-ups and private lessons layout, named cancellations, unsaved-changes guard, file pickers |
 | `screens` | Full-page screenshots at 1280 px and 375 px in `tests/frontend/screens/` (git-ignored) |
 
@@ -98,7 +108,8 @@ E2E_MAIL_LOG=/path/to/mail.log E2E_MYSQL="mysql -h 127.0.0.1 -u root unisport" \
 
 `E2E_MYSQL` is optional: a command that runs SQL from stdin on the backend's database. The test uses it to move a
 lesson into the past, because reviews open only after a lesson has taken place; without it the review step is
-skipped. The login rate limit counts per address, so empty the `rate_limits` table between repeated runs.
+skipped. Registrations are limited per IP (5 per hour, 10 per day), so empty the `rate_limits` table between
+repeated runs.
 
 ## Deploy (Cloudflare Pages)
 
