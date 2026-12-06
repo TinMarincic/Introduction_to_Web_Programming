@@ -96,8 +96,10 @@ With `APP_ENV=production` the API answers 503 (and logs why) if `JWT_SECRET`
    `APP_ENV=production`, `TRUSTED_PROXY_HOPS=1`, `DB_SSL=1`,
    `MAIL_DRIVER=brevo`, `STORAGE_DRIVER=s3`, plus all secrets.
 3. Health check path: `/health`.
-4. After the first deploy run the migration once from the Render Shell:
-   `php bin/migrate.php` (or locally against the production database).
+4. Migrations run automatically when the container starts
+   (`RUN_MIGRATIONS=1`, the default). They are a no-op once the schema is
+   current; if one fails the new deploy doesn't start and Render keeps the
+   previous one running.
 5. Custom domain `api.skiunisport.com` → CNAME to the Render hostname.
 6. cron-job.org:
    - every day at 07:00 Europe/Sarajevo: `POST /cron/daily-report` with

@@ -65,12 +65,17 @@ test('entrypoint rewrites the listen port and rejects junk', () => {
   const script = read('docker/entrypoint.sh')
     .replaceAll('/etc/apache2/ports.conf', join(dir, 'ports.conf'))
     .replaceAll('/etc/apache2/sites-available/000-default.conf', join(dir, 'vhost.conf'))
+    .replace('php /var/www/html/bin/migrate.php', 'echo migrated')
     .replace('exec apache2-foreground', 'echo started');
   writeFileSync(join(dir, 'entry.sh'), script);
   assert.equal(spawnSync('sh', ['-n', join(BACKEND, 'docker/entrypoint.sh')]).status, 0, 'shell syntax');
 
   const ok = spawnSync('sh', [join(dir, 'entry.sh')], { env: { PORT: '10000' }, encoding: 'utf8' });
   assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /migrated\nstarted/, 'migrations run before Apache by default');
+  const noMig = spawnSync('sh', [join(dir, 'entry.sh')], { env: { PORT: '10000', RUN_MIGRATIONS: '0' }, encoding: 'utf8' });
+  assert.equal(noMig.status, 0, noMig.stderr);
+  assert.doesNotMatch(noMig.stdout, /migrated/, 'RUN_MIGRATIONS=0 skips migrations');
   assert.match(readFileSync(join(dir, 'ports.conf'), 'utf8'), /^Listen 10000$/m);
   assert.match(readFileSync(join(dir, 'ports.conf'), 'utf8'), /Listen 443/, 'ssl block untouched');
   assert.match(readFileSync(join(dir, 'vhost.conf'), 'utf8'), /<VirtualHost \*:10000>/);
