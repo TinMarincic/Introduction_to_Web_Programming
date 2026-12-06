@@ -331,7 +331,20 @@
           loadWeeks();
           loadSchoolBookings();
         }).catch(function (err) {
-          fail(err, err.status === 409 ? "Sedmica ima prijave. Zatvorite je umjesto brisanja." : "Sedmicu nije moguće obrisati.");
+          if (err.status !== 409 || err.code !== "week_has_bookings") {
+            fail(err, "Sedmicu nije moguće obrisati.");
+            return;
+          }
+          // Weeks with bookings cannot be deleted; offer to close them for new sign-ups instead.
+          UI.confirm("Sedmica \"" + w.label + "\" ima prijave pa se ne može obrisati. Zatvoriti je za nove prijave?",
+            { confirmText: "Zatvori sedmicu", danger: false }).then(function (close) {
+            if (!close) return;
+            Api.put("admin/ski-school/weeks/" + encodeURIComponent(w.id), { is_active: 0 }).then(function () {
+              UI.toast.success("Sedmica je zatvorena za nove prijave.");
+              loadWeeks();
+              loadSchoolBookings();
+            }).catch(function (e2) { fail(e2, "Sedmicu nije moguće zatvoriti."); });
+          });
         });
       });
     });

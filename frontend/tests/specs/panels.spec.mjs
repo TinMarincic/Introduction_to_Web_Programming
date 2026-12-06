@@ -137,3 +137,16 @@ test("mobile menu opens, navigates and closes", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator("body")).not.toHaveClass(/mobile-nav-active/);
 });
+
+test("deleting a week with bookings offers to close it instead", async ({ page }) => {
+  const api = await installMockApi(page);
+  await loginAs(page, "admin");
+  await gotoView(page, "admin_panel");
+  await page.click("#tab-school");
+  await page.click('[data-action=delete-week][data-id="11"]');
+  await page.click("#confirm-modal-ok");
+  await expect(page.locator("#confirm-modal-message")).toContainText("ima prijave");
+  await page.click("#confirm-modal-ok");
+  await expect(page.locator(".toast-success")).toContainText("zatvorena");
+  expect(api.calls.find((c) => c.method === "PUT" && c.path === "admin/ski-school/weeks/11").body).toEqual({ is_active: 0 });
+});

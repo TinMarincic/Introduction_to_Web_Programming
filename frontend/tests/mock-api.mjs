@@ -128,7 +128,7 @@ export async function installMockApi(page, overrides = {}) {
     if (key === "GET admin/ski-school/weeks") return json(200, data.weeks);
     if (key === "POST admin/ski-school/weeks") return json(201, { id: 13 });
     if (method === "PUT" && /^admin\/ski-school\/weeks\/\d+$/.test(path)) return json(200, {});
-    if (method === "DELETE" && /^admin\/ski-school\/weeks\/\d+$/.test(path)) return json(409, { error: "Sedmica ima prijave." });
+    if (method === "DELETE" && /^admin\/ski-school\/weeks\/\d+$/.test(path)) return json(409, { error: "Sedmica ima prijave.", code: "week_has_bookings" });
     if (key === "GET admin/instructors") return json(200, data.instructors);
     if (key === "POST instructors") return json(201, { id: 5 });
     if (method === "PUT" && /^instructors\/\d+$/.test(path)) return json(200, {});

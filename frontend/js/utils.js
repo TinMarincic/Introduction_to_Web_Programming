@@ -113,10 +113,16 @@
     warning: function (msg) { window.toastr.warning(msg); }
   };
 
-  /* Promise-based confirmation using the shared Bootstrap modal in index.html. */
-  UI.confirm = function (message, options) {
-    options = options || {};
-    return new Promise(function (resolve) {
+  /*
+   * Promise-based confirmation using the shared Bootstrap modal in index.html.
+   * Resolves true as soon as "Potvrdi" is clicked, false when dismissed. Dialogs are queued:
+   * a new one opens only after the previous one has finished hiding (Bootstrap ignores
+   * show()/hide() calls made during a transition).
+   */
+  var confirmQueue = Promise.resolve();
+
+  function openConfirm(message, options) {
+    return new Promise(function (resolveOpen) {
       var modalEl = document.getElementById("confirm-modal");
       var okBtn = document.getElementById("confirm-modal-ok");
       document.getElementById("confirm-modal-title").textContent = options.title || "Potvrda";
@@ -126,34 +132,43 @@
 
       var modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
       var shown = false;
-      var settled = false;
+      var answered = false;
+      var resolveAnswer, resolveHidden;
+      var answer = new Promise(function (r) { resolveAnswer = r; });
+      var hidden = new Promise(function (r) { resolveHidden = r; });
 
       function settle(value) {
-        if (settled) return;
-        settled = true;
-        resolve(value);
+        if (answered) return;
+        answered = true;
+        resolveAnswer(value);
       }
-      function hide() {
-        // Bootstrap ignores hide() while the fade-in is still running.
-        if (shown) modal.hide();
-        else modalEl.addEventListener("shown.bs.modal", function () { modal.hide(); }, { once: true });
+      function onShown() {
+        shown = true;
+        if (answered) modal.hide();
       }
-      function onShown() { shown = true; }
       function onOk() {
         settle(true);
-        hide();
+        if (shown) modal.hide();
       }
       function onHidden() {
         okBtn.removeEventListener("click", onOk);
-        modalEl.removeEventListener("hidden.bs.modal", onHidden);
         modalEl.removeEventListener("shown.bs.modal", onShown);
+        modalEl.removeEventListener("hidden.bs.modal", onHidden);
         settle(false);
+        resolveHidden();
       }
       okBtn.addEventListener("click", onOk);
       modalEl.addEventListener("shown.bs.modal", onShown);
       modalEl.addEventListener("hidden.bs.modal", onHidden);
       modal.show();
+      resolveOpen({ answer: answer, hidden: hidden });
     });
+  }
+
+  UI.confirm = function (message, options) {
+    var opened = confirmQueue.then(function () { return openConfirm(message, options || {}); });
+    confirmQueue = opened.then(function (d) { return d.hidden; }, function () { return null; });
+    return opened.then(function (d) { return d.answer; });
   };
 
   /* Disables a button and shows a spinner while a promise runs. */

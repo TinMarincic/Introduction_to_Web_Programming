@@ -126,8 +126,12 @@
       if (problem) { UI.toast.error(problem); return; }
       var data = new FormData();
       Array.prototype.forEach.call(input.files, function (f) { data.append("media[]", f); });
-      UI.busy($(this).find("[type=submit]"), Api.upload("gallery", data), "Otpremanje…").then(function () {
-        UI.toast.success("Galerija je ažurirana.");
+      UI.busy($(this).find("[type=submit]"), Api.upload("gallery", data), "Otpremanje…").then(function (res) {
+        var rejected = res && Array.isArray(res.rejected) ? res.rejected : [];
+        if (rejected.length) {
+          UI.toast.warning("Nije otpremljeno: " + rejected.map(function (r) { return r.name + (r.error ? " (" + r.error + ")" : ""); }).join(", "));
+        }
+        if (!res || !Array.isArray(res.items) || res.items.length) UI.toast.success("Galerija je ažurirana.");
         input.value = "";
         return loadGallery();
       }).catch(function (err) { Api.report(err, "Otpremanje nije uspjelo."); });
