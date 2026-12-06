@@ -1,12 +1,12 @@
 // Static server for the frontend folder, used by the Playwright tests.
-// It sends the security headers from ../_headers so CSP problems show up in tests.
+// It sends the security headers from frontend/_headers so CSP problems show up in tests.
 // Usage: node server.mjs [port] [apiOrigin]
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "frontend");
 const port = Number(process.argv[2] || process.env.PORT || 5173);
 const apiOrigin = process.argv[3] || process.env.API_ORIGIN || "http://localhost:8000";
 

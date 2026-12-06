@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Re-compresses the site's images and videos in place (run from frontend/).
+# Re-compresses the site's images and videos in place (run from anywhere; works on frontend/).
 # Needs ImageMagick (convert, identify) and ffmpeg/ffprobe.
 # A file is only replaced when the optimized version is smaller.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../frontend"
 
 replace_if_smaller() { # $1 original, $2 candidate
   local a b

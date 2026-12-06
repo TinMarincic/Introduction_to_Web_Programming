@@ -2,9 +2,8 @@
 #
 # Content-Security-Policy origins:
 #   https://api.skiunisport.com   backend API (fetch)
-#   https://media.skiunisport.com PLACEHOLDER for the public Cloudflare R2 bucket domain that serves
-#                                 gallery and instructor photos. Replace it with the real custom domain
-#                                 (or the r2.dev URL) before going live, otherwise uploaded media is blocked.
+#   https://media.skiunisport.com custom domain of the public Cloudflare R2 bucket that serves uploaded
+#                                 gallery and instructor photos (must match S3_PUBLIC_BASE_URL in the backend).
 #   https://www.google.com        embedded Google Maps on the contact page
 # 'unsafe-inline' is allowed for styles only (Bootstrap, flatpickr and intl-tel-input set inline styles).
 /*
