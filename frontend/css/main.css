@@ -293,6 +293,24 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 }
 
 /* ------------------------------------------------------------------
+   Home: services, newest reviews and contact strip (between hero and gallery)
+------------------------------------------------------------------ */
+.home-block { padding: 64px 0 56px; }
+.home-block-soft { background: var(--bg-soft); }
+.pricing-grid.home-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 340px)); justify-content: center; }
+.home-block-more { text-align: center; margin-top: 28px; }
+#home-reviews-list blockquote p { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.home-contact { background: var(--dark); color: #fff; padding: 36px 0; }
+.home-contact-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+.home-contact h2 { color: #fff; font-size: clamp(1.3rem, 2.5vw, 1.6rem); margin: 0; }
+.home-contact .btn-light { color: var(--dark); }
+.home-contact .btn:focus-visible { outline-color: #fff; }
+@media (max-width: 991px) {
+  .home-contact-inner { flex-direction: column; text-align: center; }
+  .home-contact .phone-buttons { justify-content: center; }
+}
+
+/* ------------------------------------------------------------------
    Gallery
 ------------------------------------------------------------------ */
 #gallery { padding: 64px 0 72px; background: var(--bg-soft); }
@@ -365,7 +383,13 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .team-member h2 { font-size: 1.05rem; margin: 0; }
 .team-member .licence { display: inline-block; background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; font-size: 0.8rem; padding: 2px 10px; border-radius: 999px; }
 .team-member .btn { margin-top: auto; min-height: 44px; display: inline-flex; align-items: center; }
-@media (max-width: 399px) { .team-member .btn { padding: 6px 10px; font-size: 0.8rem; } }
+/* Small phones (two narrow columns): the shorter label, so the button stays on one line. */
+.team-member .label-short { display: none; }
+@media (max-width: 399px) {
+  .team-member .btn { padding: 6px 12px; }
+  .team-member .label-long { display: none; }
+  .team-member .label-short { display: inline; }
+}
 
 /* ------------------------------------------------------------------
    Reviews
@@ -416,6 +440,7 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .night-card a:hover { color: #fff; }
 .night-card .night-phones-label { margin-bottom: 8px; }
 .phone-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.night-card .btn:focus-visible { outline-color: #fff; }
 /* Small phones: the moon sits above the text, so the phone buttons get the full width. */
 @media (max-width: 575px) { .night-card { flex-direction: column; gap: 12px; padding: 22px; } }
 

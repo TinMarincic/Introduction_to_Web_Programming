@@ -1,4 +1,4 @@
-/* Home: hero carousel and gallery (admin can upload/delete media stored in object storage). */
+/* Home: hero carousel, services and newest reviews, contact strip and gallery (admin can upload/delete media stored in object storage). */
 (function () {
   "use strict";
   var esc = Utils.esc;
@@ -181,6 +181,83 @@
     });
   }
 
+  /*
+   * Short blocks between the hero and the gallery: one card per kind of service (with the lowest
+   * price from the API) and the newest reviews. A block stays hidden while loading, when the API
+   * has nothing to show and when it fails: the full pages (#services, #reviews) still explain those states.
+   */
+  var SERVICE_KINDS = [
+    { category: "ski_school", eyebrow: "Svakog januara", title: "Škola skijanja", unit: "sedmica", link: "#booking/type=skiSchool" },
+    { category: "private_instruction", eyebrow: "Cijela sezona", title: "Individualni časovi", unit: "sat", link: "#booking/type=privateInstruction" }
+  ];
+  var LEVEL_LABELS = { "početnik": "početnike", napredni: "napredne" };
+  var HOME_REVIEWS = 3;
+
+  function priceOf(s) {
+    if (s.price === null || s.price === undefined || s.price === "") return null;
+    var p = Number(s.price);
+    return isFinite(p) ? p : null;
+  }
+
+  function serviceCard(kind, services) {
+    var prices = services.map(priceOf).filter(function (p) { return p !== null; });
+    var min = prices.length ? Math.min.apply(null, prices) : null;
+    var from = prices.some(function (p) { return p !== min; });
+    var price = min === null
+      ? '<p class="price price-request">Cijena na upit</p>'
+      : '<p class="price">' + (from ? '<span class="unit">od </span>' : "") + '<span class="amount">' + esc(min) +
+        '</span> <span class="currency">KM</span><span class="unit"> / ' + esc(kind.unit) + "</span></p>";
+    var details;
+    if (kind.category === "ski_school") {
+      var levels = [];
+      services.forEach(function (s) {
+        var l = LEVEL_LABELS[s.ski_level];
+        if (l && levels.indexOf(l) === -1) levels.push(l);
+      });
+      details = levels.length ? "Za " + levels.join(" i ") + "." : "";
+    } else {
+      details = services.map(function (s) { return String(s.name || "").trim(); }).filter(Boolean).join(" · ");
+    }
+    return '<article class="pricing-item">' +
+      '<span class="pricing-level">' + esc(kind.eyebrow) + "</span>" +
+      "<h3>" + esc(kind.title) + "</h3>" + price +
+      (details ? '<p class="desc">' + esc(details) + "</p>" : "") +
+      '<a href="' + esc(kind.link) + '" class="btn btn-outline-primary">Rezervišite</a>' +
+      "</article>";
+  }
+
+  function loadHomeServices() {
+    var block = document.getElementById("home-services");
+    var box = document.getElementById("home-services-cards");
+    return Api.get("api/services", { auth: false }).then(function (services) {
+      var list = Array.isArray(services) ? services.filter(Boolean) : [];
+      var html = SERVICE_KINDS.map(function (kind) {
+        var ofKind = list.filter(function (s) { return s.category === kind.category; });
+        return ofKind.length ? serviceCard(kind, ofKind) : "";
+      }).join("");
+      box.innerHTML = html;
+      block.hidden = !html;
+    }).catch(function () {
+      block.hidden = true;
+    });
+  }
+
+  function loadHomeReviews() {
+    var block = document.getElementById("home-reviews");
+    var box = document.getElementById("home-reviews-list");
+    var R = window.Pages.reviews;
+    return Api.get("reviews", { auth: false }).then(function (reviews) {
+      var list = (Array.isArray(reviews) ? reviews.filter(Boolean) : []).sort(R.newestFirst);
+      // Reviews with a comment first, newest first within each group.
+      var withNote = list.filter(function (r) { return String(r.note || "").trim(); });
+      var shown = withNote.concat(list.filter(function (r) { return withNote.indexOf(r) === -1; })).slice(0, HOME_REVIEWS);
+      box.innerHTML = shown.map(function (r) { return R.card(r, false, "h3"); }).join("");
+      block.hidden = !shown.length;
+    }).catch(function () {
+      block.hidden = true;
+    });
+  }
+
   function validateFiles(files) {
     for (var i = 0; i < files.length; i++) {
       var f = files[i];
@@ -235,6 +312,8 @@
 
   function onReady() {
     if (carousel && !reduceMotion) carousel.cycle();
+    loadHomeServices();
+    loadHomeReviews();
     loadGallery();
   }
 
