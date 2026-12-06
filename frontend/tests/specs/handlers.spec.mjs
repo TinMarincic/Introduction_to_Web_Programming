@@ -53,7 +53,7 @@ test("booking date change loads instructors once after several visits", async ({
     await clickNav(page, "home");
   }
   await clickNav(page, "booking");
-  await page.check("input[name=sessionType][value=privateInstruction]");
+  await page.click('label.choice-card:has(input[value="privateInstruction"])');
   const before = count(api, "GET", "instructors/available");
   await page.evaluate(() => document.querySelector("#booking-date")._flatpickr.setDate(new Date(), true));
   await expect(page.locator("#booking-instructor-select option")).toHaveCount(3);

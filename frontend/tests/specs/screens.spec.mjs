@@ -42,7 +42,7 @@ for (const width of [1280, 375]) {
     ] } });
     await loginAs(page, "admin");
     await gotoView(page, "booking");
-    await page.check("input[name=sessionType][value=privateInstruction]", { force: true });
+    await page.click('label.choice-card:has(input[value="privateInstruction"])');
     await page.selectOption("#booking-service", "82");
     await page.evaluate((d) => document.querySelector("#booking-date")._flatpickr.setDate(d, true), daysFromToday(1));
     await page.selectOption("#booking-instructor-select", "2");
@@ -50,7 +50,7 @@ for (const width of [1280, 375]) {
     await page.selectOption("#booking-hours", "2");
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${OUT}/booking-private-admin-${width}.png`, fullPage: true });
-    await page.check("input[name=sessionType][value=skiSchool]", { force: true });
+    await page.click('label.choice-card:has(input[value="skiSchool"])');
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${OUT}/booking-school-admin-${width}.png`, fullPage: true });
     expect(errors).toEqual([]);

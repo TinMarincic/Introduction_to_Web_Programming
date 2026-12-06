@@ -45,6 +45,17 @@ booking flows, sign-in/registration/reset/verification, role-based navigation, 4
 instructor panels and the mobile menu. `specs/screens.spec.mjs` writes full-page screenshots at 1280 px and 375 px
 to `tests/screens/`.
 
+### End-to-end against a real backend
+
+`e2e/real-backend.spec.mjs` runs the main flows with no mocks: register → verify (link read from the backend's mail
+log) → sign in → private lesson → my bookings → review → cancel, ski-school sign-up, admin panel (services, weeks,
+closed days), instructor availability and password reset. Start the backend locally on port 8000 with the dev seed,
+`MAIL_DRIVER=log` and `CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173`, then:
+
+```bash
+E2E_MAIL_LOG=/path/to/mail.log npx playwright test --config playwright.e2e.config.mjs
+```
+
 ## Deploy (Cloudflare Pages)
 
 - Framework preset: none. Root directory: `frontend`. Build command: `rm -rf tests tools`. Build output directory: `.`

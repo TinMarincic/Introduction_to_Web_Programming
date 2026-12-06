@@ -19,7 +19,7 @@ test("private lesson: busy slots are disabled and the request contains only cont
   const api = await installMockApi(page);
   await loginAs(page, "user");
   await gotoView(page, "booking");
-  await page.check("input[name=sessionType][value=privateInstruction]", { force: true });
+  await page.click('label.choice-card:has(input[value="privateInstruction"])');
   await expect(page.locator("#private-fields")).toBeVisible();
   await expect(page.locator("#admin-participant")).toBeHidden();
   // only private-instruction services are offered
@@ -44,7 +44,7 @@ test("private lesson: slot ending before a later booking limits the duration", a
   await installMockApi(page, { data: { busy: { "2": [{ start_time: "13:00", num_of_hours: 1 }] } } });
   await loginAs(page, "user");
   await gotoView(page, "booking");
-  await page.check("input[name=sessionType][value=privateInstruction]", { force: true });
+  await page.click('label.choice-card:has(input[value="privateInstruction"])');
   await pickDate(page, tomorrow);
   await page.selectOption("#booking-instructor-select", "2");
   await page.click('.slot[data-hour="11"]');
@@ -55,7 +55,7 @@ test("private lesson: empty submit shows errors and sends nothing", async ({ pag
   const api = await installMockApi(page);
   await loginAs(page, "user");
   await gotoView(page, "booking");
-  await page.check("input[name=sessionType][value=privateInstruction]", { force: true });
+  await page.click('label.choice-card:has(input[value="privateInstruction"])');
   await page.click("#booking-submit");
   await expect(page.locator("#private-fields .invalid-feedback:visible").first()).toBeVisible();
   await expect(page.locator("#start-error")).toBeVisible();
@@ -66,7 +66,7 @@ test("private lesson: no instructors for a date shows a clear state", async ({ p
   await installMockApi(page, { data: { available: { default: [] } } });
   await loginAs(page, "user");
   await gotoView(page, "booking");
-  await page.check("input[name=sessionType][value=privateInstruction]", { force: true });
+  await page.click('label.choice-card:has(input[value="privateInstruction"])');
   await pickDate(page, tomorrow);
   await expect(page.locator("#instructor-note")).toBeVisible();
   await expect(page.locator("#booking-instructor-select")).toBeDisabled();
@@ -76,7 +76,7 @@ test("private lesson: a 409 conflict shows the API message and reloads slots", a
   const api = await installMockApi(page, { handlers: { "POST bookings": () => ({ status: 409, body: { error: "Instruktor je već zauzet u ovom terminu." } }) } });
   await loginAs(page, "user");
   await gotoView(page, "booking");
-  await page.check("input[name=sessionType][value=privateInstruction]", { force: true });
+  await page.click('label.choice-card:has(input[value="privateInstruction"])');
   await page.selectOption("#booking-service", "82");
   await pickDate(page, tomorrow);
   await page.selectOption("#booking-instructor-select", "2");
@@ -92,7 +92,7 @@ test("admin booking by phone includes participant fields", async ({ page }) => {
   const api = await installMockApi(page);
   await loginAs(page, "admin");
   await gotoView(page, "booking");
-  await page.check("input[name=sessionType][value=privateInstruction]", { force: true });
+  await page.click('label.choice-card:has(input[value="privateInstruction"])');
   await expect(page.locator("#admin-participant")).toBeVisible();
   await page.fill("#participant-first-name", "Haris");
   await page.fill("#participant-last-name", "Hasić");
@@ -115,7 +115,7 @@ test("ski school: full weeks are disabled and the request has the contract field
   const api = await installMockApi(page);
   await loginAs(page, "user");
   await gotoView(page, "booking");
-  await page.check("input[name=sessionType][value=skiSchool]", { force: true });
+  await page.click('label.choice-card:has(input[value="skiSchool"])');
   await expect(page.locator("#school-fields")).toBeVisible();
   await expect(page.locator('#school-week option[value="12"]')).toBeDisabled();
   await expect(page.locator('#school-week option[value="11"]')).toContainText("73 slobodna mjesta");
@@ -141,7 +141,7 @@ test("ski school: no open weeks disables the option", async ({ page }) => {
   await installMockApi(page, { data: { weeks: [] } });
   await loginAs(page, "user");
   await gotoView(page, "booking");
-  await page.check("input[name=sessionType][value=skiSchool]", { force: true });
+  await page.click('label.choice-card:has(input[value="skiSchool"])');
   await expect(page.locator("#school-week")).toBeDisabled();
   await expect(page.locator("#booking-submit")).toBeDisabled();
 });
