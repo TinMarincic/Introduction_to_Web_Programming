@@ -25,6 +25,19 @@ function eachDay(from, to) {
   return out;
 }
 
+/** Sarajevo date and time now as "yyyy-mm-dd" and "HH:MM". */
+function sarajevoNow(at = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Sarajevo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(at).map((x) => [x.type, x.value]));
+  return { date: sarajevoToday(at), time: `${p.hour}:${p.minute}` };
+}
+/** Same rule as the API: a lesson has started at its date + start time, a ski-school sign-up on the week's first day. */
+export function bookingStarted(b) {
+  const now = sarajevoNow();
+  if (b.session_type === "Ski_school") return !!b.week_start_date && b.week_start_date <= now.date;
+  return !!b.date && `${b.date} ${String(b.start_time || "00:00").slice(0, 5)}` <= `${now.date} ${now.time}`;
+}
+
 export const USERS = {
   user: { id: 10, name: "Ana", surname: "Anić", username: "ana@example.com", role: "user" },
   admin: { id: 1, name: "Tin", surname: "Admin", username: "admin@example.com", role: "admin" },
@@ -56,6 +69,7 @@ export function defaultData() {
     unavailableDays: [],   // dates GET availability/days reports as available:false
     busy: { "2": [{ start_time: "10:00", num_of_hours: 2 }] },
     myBookings: [],
+    schoolSignups: [],   // ski-school sign-ups sent in this test (duplicate check)
     gallery: [],
     canReview: true,
     adminPrivate: { "Iman Sijerčić": [{ booking_id: 501, client_name: "Ana Anić", client_phone: "+38761111222", date: daysFromToday(2), start_time: "10:00:00", session_type: "Private_instruction", service_name: "1 na 2", num_of_hours: 2, status: "confirmed" }] },
@@ -133,8 +147,29 @@ export async function installMockApi(page, overrides = {}) {
     if (key === "GET me/bookings") return json(200, data.myBookings);
     if (key === "GET me/can-review") return json(200, { can_review: data.canReview });
     if (key === "POST bookings") return json(201, { booking_id: 777 });
-    if (key === "POST bookings/ski-school") return json(201, { booking_id: 778 });
-    if (method === "DELETE" && /^bookings\/\d+$/.test(path)) return json(200, { message: "Rezervacija je otkazana." });
+    if (key === "POST bookings/ski-school") {
+      // Like the API: the same child (name + birth date) twice in one week by the same account is refused.
+      const same = (s) => s.week_id === body.week_id && s.date_of_birth === body.date_of_birth &&
+        String(s.first_name).toLowerCase() === String(body.first_name).toLowerCase() &&
+        String(s.last_name).toLowerCase() === String(body.last_name).toLowerCase();
+      if (data.schoolSignups.some(same)) return json(409, { error: "Ovo dijete je već prijavljeno za odabranu sedmicu.", code: "already_signed_up" });
+      data.schoolSignups.push({ ...body });
+      return json(201, { booking_id: 778 });
+    }
+    if (method === "DELETE" && (m = /^bookings\/(\d+)$/.exec(path))) {
+      // Like the API: customers cannot cancel a lesson that has started or a ski-school week that has begun.
+      const b = data.myBookings.find((x) => String(x.id) === m[1]);
+      if (b && auth !== "Bearer token-admin" && bookingStarted(b)) {
+        return json(409, {
+          error: b.session_type === "Ski_school"
+            ? "Sedmica ski škole je već počela, pa prijavu nije moguće otkazati. Za pomoć nas kontaktirajte."
+            : "Čas je već počeo ili je završen, pa ga nije moguće otkazati. Za pomoć nas kontaktirajte.",
+          code: "booking_started"
+        });
+      }
+      data.myBookings = data.myBookings.filter((x) => String(x.id) !== m[1]);
+      return json(200, { message: "Rezervacija je otkazana." });
+    }
     if (key === "POST reviews") return json(201, { id: 99 });
     if (method === "DELETE" && /^reviews\/\d+$/.test(path)) return json(200, { message: "Recenzija je obrisana." });
     if (key === "POST contact") return json(200, { message: "ok" });

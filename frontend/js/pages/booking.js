@@ -489,6 +489,7 @@
     if (state.datePicker) state.datePicker.clear();
     resetInstructor();
     hideFieldNote("week-error");
+    hideFieldNote("submit-error");
     ["participant-phone", "school-phone"].forEach(function (id) {
       var iti = window.intlTelInputGlobals.getInstance(document.getElementById(id));
       if (iti) iti.setNumber("");
@@ -509,6 +510,30 @@
     var hours = parseInt(b.num_of_hours, 10) || 0;
     var startH = Utils.hourOf(b.start_time);
     return Utils.formatTime(b.start_time) + (isFinite(startH) && hours ? "–" + Utils.pad(startH + hours) + ":00" : "");
+  }
+
+  /*
+   * Customers cannot cancel a private lesson once it has started, nor a ski-school sign-up once
+   * its week has begun (the API answers 409 booking_started); the admin still can. "Now" is
+   * Sarajevo time, like the API's.
+   */
+  function hasStarted(b) {
+    var now = Utils.zoneNow();
+    if (b.session_type === "Ski_school") return !!b.week_start_date && b.week_start_date <= now.date;
+    if (!b.date) return false;
+    if (b.date !== now.date) return b.date < now.date;
+    var m = /^(\d{1,2}):(\d{2})/.exec(b.start_time || "");
+    return !m || now.hour * 60 + now.minute >= Number(m[1]) * 60 + Number(m[2]);
+  }
+
+  function cancelControl(b) {
+    if (isAdmin() || !hasStarted(b)) {
+      return '<button type="button" class="btn btn-outline-danger" data-cancel="' + esc(b.id) + '">Otkaži rezervaciju</button>';
+    }
+    var text = b.session_type === "Ski_school"
+      ? "Sedmica je počela, pa prijavu više nije moguće otkazati."
+      : "Čas je počeo, pa ga više nije moguće otkazati.";
+    return '<p class="booking-locked">' + esc(text) + ' <a href="#contact">Kontaktirajte nas</a> ako trebate pomoć.</p>';
   }
 
   /* Title and "when" of a booking: the card header and the cancel dialog. */
@@ -549,7 +574,7 @@
         return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>";
       }).join("") +
       "</dl>" +
-      '<button type="button" class="btn btn-outline-danger" data-cancel="' + esc(b.id) + '">Otkaži rezervaciju</button>' +
+      cancelControl(b) +
       "</article>";
   }
 
@@ -744,6 +769,7 @@
         promise = submitSchool();
       }
       if (!promise) return;
+      hideFieldNote("submit-error");
 
       UI.busy("#booking-submit", promise, "Slanje rezervacije…").then(function (res) {
         UI.toast.success(type === "skiSchool" ? "Prijava za školu skijanja je zaprimljena." : "Privatni čas je rezervisan.");
@@ -780,6 +806,11 @@
           });
           return;
         }
+        if (err.status === 409 && type === "skiSchool" && err.code === "already_signed_up") {
+          // The same child is already signed up for this week (e.g. the form was sent twice).
+          showFieldNote("submit-error", err.message, "booking-submit");
+          return;
+        }
         if (err.status === 409 && type === "skiSchool" && err.code !== "too_many_signups") {
           loadWeeks().then(function () {
             if (hasOpenWeek()) showFieldNote("week-error", err.message, "school-week");
@@ -809,7 +840,11 @@
           loadMyBookings();
           loadWeeks();
           loadDays();
-        }).catch(function (err) { Api.report(err, "Rezervaciju nije moguće otkazati."); });
+        }).catch(function (err) {
+          Api.report(err, "Rezervaciju nije moguće otkazati.");
+          // Started in the meantime (booking_started) or already cancelled elsewhere: show the current list.
+          if (err.status === 409 || err.status === 404) loadMyBookings();
+        });
       });
     });
     $(root).on("click", "[data-action=retry]", loadMyBookings);

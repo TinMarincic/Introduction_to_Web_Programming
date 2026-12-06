@@ -328,6 +328,9 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .gallery-upload-row .file-pick { flex: 1 1 260px; }
 .gallery-upload-row > .btn { min-height: 44px; }
 @media (max-width: 575px) { .gallery-upload-row > .btn { width: 100%; } }
+.gallery-upload-status { margin-top: 10px; font-size: 0.95rem; }
+.gallery-upload-status ul { margin: 6px 0 0; padding-left: 1.2rem; }
+.gallery-upload-status .upload-failed { color: var(--bs-form-invalid-color, #dc3545); }
 
 /* File pickers: the native input is hidden and a label styled as a button opens it (Bosnian text). */
 .file-pick { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
@@ -592,6 +595,7 @@ body:has(main#spapp > section.is-active > .auth-page) .scroll-top { display: non
 .booking-card h3 { font-size: 1.05rem; margin: 0; }
 .booking-when { margin: 2px 0 0; font-weight: 600; color: var(--heading); }
 .booking-card .btn { min-height: 44px; }
+.booking-card .booking-locked { margin: 0; color: var(--muted); font-size: 0.95rem; }
 .booking-card dl { margin: 0 0 14px; display: grid; gap: 4px; }
 .booking-card dl div { display: grid; grid-template-columns: 140px 1fr; gap: 8px; font-size: 0.95rem; }
 .booking-card dt { color: var(--muted); font-weight: 400; }

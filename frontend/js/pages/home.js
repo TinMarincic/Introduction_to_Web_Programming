@@ -271,6 +271,51 @@
     return null;
   }
 
+  /*
+   * One file per request, one after the other: each request stays far below the server's body
+   * limit and the request timeout, and every file gets its own result. The status line under the
+   * form shows which file is being sent, then which ones failed and why.
+   */
+  function uploadFiles(files, button, input) {
+    var status = document.getElementById("gallery-upload-status");
+    var failed = [];
+    var stored = 0;
+    function show(html) { status.innerHTML = html; status.hidden = false; }
+    var chain = files.reduce(function (previous, file, i) {
+      return previous.then(function () {
+        show(esc("Otpremanje " + (i + 1) + " od " + files.length + ": " + file.name + "…"));
+        var data = new FormData();
+        data.append("media", file);
+        return Api.upload("gallery", data).then(function (res) {
+          var rejected = res && Array.isArray(res.rejected) ? res.rejected : [];
+          if (rejected.length) failed.push({ name: file.name, error: rejected[0].error });
+          else stored++;
+        }, function (err) {
+          if (err.handled) throw err; // the session expired: stop here
+          failed.push({ name: file.name, error: err.message });
+        });
+      });
+    }, Promise.resolve());
+    return UI.busy(button, chain, "Otpremanje…").then(function () {
+      var summary = "Otpremljeno " + stored + " od " + files.length + ".";
+      if (failed.length) {
+        show(esc(summary) + '<ul class="upload-failed">' + failed.map(function (f) {
+          return "<li>" + esc(f.name) + ": " + esc(f.error || "Otpremanje nije uspjelo.") + "</li>";
+        }).join("") + "</ul>");
+        UI.toast.warning(failed.length === files.length ? "Otpremanje nije uspjelo." : "Neke datoteke nisu otpremljene.");
+      } else {
+        show(esc(summary));
+      }
+      if (stored) UI.toast.success("Galerija je ažurirana.");
+      input.value = "";
+      window.updateFilePick(input);
+      return stored ? loadGallery() : null;
+    }).catch(function (err) {
+      status.hidden = true;
+      Api.report(err, "Otpremanje nije uspjelo.");
+    });
+  }
+
   function onCreate(root) {
     setupHero(root);
 
@@ -281,18 +326,7 @@
       if (input.files.length > 20) { UI.toast.error("Odjednom možete otpremiti najviše 20 datoteka."); return; }
       var problem = validateFiles(input.files);
       if (problem) { UI.toast.error(problem); return; }
-      var data = new FormData();
-      Array.prototype.forEach.call(input.files, function (f) { data.append("media[]", f); });
-      UI.busy($(this).find("[type=submit]"), Api.upload("gallery", data), "Otpremanje…").then(function (res) {
-        var rejected = res && Array.isArray(res.rejected) ? res.rejected : [];
-        if (rejected.length) {
-          UI.toast.warning("Nije otpremljeno: " + rejected.map(function (r) { return r.name + (r.error ? " (" + r.error + ")" : ""); }).join(", "));
-        }
-        if (!res || !Array.isArray(res.items) || res.items.length) UI.toast.success("Galerija je ažurirana.");
-        input.value = "";
-        window.updateFilePick(input);
-        return loadGallery();
-      }).catch(function (err) { Api.report(err, "Otpremanje nije uspjelo."); });
+      uploadFiles(Array.prototype.slice.call(input.files), $(this).find("[type=submit]"), input);
     });
 
     $(root).on("click", ".gallery-open", function (e) {

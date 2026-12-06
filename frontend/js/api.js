@@ -41,6 +41,11 @@
     if (status === 413) return "Datoteka je prevelika.";
     if (status === 429) {
       var min = retryMinutes(retryAfter);
+      if (min && min > 90) {
+        // Daily limits (bookings, cancellations, registrations) wait for hours, not minutes.
+        var hours = Math.ceil(min / 60);
+        return "Previše pokušaja. Pokušajte ponovo za " + hours + " " + Utils.plural(hours, "sat", "sata", "sati") + ".";
+      }
       return min ? "Previše pokušaja. Pokušajte ponovo za " + min + " " + Utils.plural(min, "minutu", "minute", "minuta") + "."
         : "Previše pokušaja. Pokušajte ponovo malo kasnije.";
     }
