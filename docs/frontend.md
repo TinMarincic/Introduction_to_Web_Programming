@@ -76,6 +76,7 @@ backend.
 | `csp` | No CSP violations in any view or role, or in the calendar, phone input, lightbox, dialogs and toasts |
 | `a11y` | axe-core on every page and on the booking states |
 | `review-fixes` | One regression test per QA/UX and security review finding (ids in the test names) |
+| `public-ux` | Public-pages UX review fixes (ids P1–P26): 404 page, mobile menu, touch sizes, phone numbers, home blocks |
 | `screens` | Full-page screenshots at 1280 px and 375 px in `tests/frontend/screens/` (git-ignored) |
 
 ### End-to-end against a real backend
