@@ -216,6 +216,36 @@ final class UserDao extends BaseDao
         ) !== null;
     }
 
+    /**
+     * Deletes customer accounts that were never verified and whose
+     * verification link has expired, which frees their email and phone
+     * number for a new registration. Such accounts cannot have signed in,
+     * so they have no bookings or reviews (checked anyway). Accounts in the
+     * middle of a password reset (which also verifies) are kept until the
+     * reset link expires. Rows without an expiry (old site) are never touched.
+     */
+    public function deleteExpiredUnverified(string $now): int
+    {
+        return $this->exec(
+            "DELETE FROM users
+             WHERE email_verified = 0 AND role = 'user' AND is_system = 0 AND deleted_at IS NULL
+               AND verification_expires IS NOT NULL AND verification_expires < :now1
+               AND (reset_expires IS NULL OR reset_expires < :now2)
+               AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.user_id = users.id)
+               AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.user_id = users.id)",
+            ['now1' => $now, 'now2' => $now]
+        );
+    }
+
+    /** Clears password-reset tokens whose link has expired. */
+    public function clearExpiredResetTokens(string $now): int
+    {
+        return $this->exec(
+            'UPDATE users SET reset_token_hash = NULL, reset_expires = NULL WHERE reset_expires IS NOT NULL AND reset_expires < :now',
+            ['now' => $now]
+        );
+    }
+
     public function hardDelete(int $userId): void
     {
         $this->exec('DELETE FROM availabilitycalendar WHERE instructor_id = :id', ['id' => $userId]);

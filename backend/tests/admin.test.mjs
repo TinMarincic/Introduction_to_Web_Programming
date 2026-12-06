@@ -255,7 +255,9 @@ test('daily report cron: secret required, report lists today\'s lessons', async 
   const before = app.mails().length;
   const r = await app.request('POST', '/cron/daily-report', { headers: { 'X-Cron-Secret': CRON_SECRET } });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json, { sent: true, bookings: 1 });
+  assert.equal(r.json.sent, true);
+  assert.equal(r.json.already_sent, false);
+  assert.equal(r.json.bookings, 1);
   const mail = app.mails().slice(before).at(-1);
   assert.equal(mail.to, 'admin-inbox@unisport.test');
   assert.match(mail.text, /Marko Uzorak \(ukupno: 1 h\)/);
