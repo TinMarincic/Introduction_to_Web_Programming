@@ -430,10 +430,12 @@ test.describe("small fixes", () => {
     await page.selectOption("#booking-instructor-select", "3");
     await page.click('.slot[data-hour="10"]');
     await page.selectOption("#booking-hours", "2");
-    await expect(page.locator("#booking-summary")).toHaveText(/^Vedad Šarić · /);
+    const first = page.locator("#booking-summary > div").first();
+    await expect(first).toHaveText("InstruktorVedad Šarić");
     await page.fill("#participant-first-name", "Ana");
     await page.fill("#participant-last-name", "Anić");
     await page.fill("#participant-phone", "61 222 333");
-    await expect(page.locator("#booking-summary")).toHaveText(/^Ana Anić \(\+387 61 222 333\) · Vedad Šarić · /);
+    await expect(first).toHaveText("KlijentAna Anić (+387 61 222 333)");
+    await expect(page.locator("#booking-summary > div").nth(1)).toHaveText("InstruktorVedad Šarić");
   });
 });
