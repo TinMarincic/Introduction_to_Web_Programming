@@ -444,11 +444,9 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .booking-form { position: relative; z-index: 1; }
 /* Jumps and focus moves on the booking page stop below the sticky header. */
 html:has(#view-booking.is-active) { scroll-padding-top: calc(var(--header-h) + 16px); }
-/* Phones: the scroll-to-top button would cover form controls and booking cards; the header is always there. */
-@media (max-width: 575px) {
-  body:has(#view-booking.is-active) .scroll-top,
-  body:has(main#spapp > section.is-active > .auth-page) .scroll-top { display: none !important; }
-}
+/* The scroll-to-top button would cover form controls and booking cards (phones and tablets); the sticky header is always there. */
+body:has(#view-booking.is-active) .scroll-top,
+body:has(main#spapp > section.is-active > .auth-page) .scroll-top { display: none !important; }
 .my-bookings-jump { margin-top: 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
 .choice-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 @media (max-width: 479px) { .choice-cards { grid-template-columns: 1fr; } }

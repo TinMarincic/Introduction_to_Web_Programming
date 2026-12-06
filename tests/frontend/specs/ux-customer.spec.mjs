@@ -312,21 +312,23 @@ test.describe("booking", () => {
     await expect(page.locator("#start-error")).toBeHidden();
   });
 
-  test("C18: on a phone the scroll-to-top button is not shown over the booking and sign-in forms", async ({ browser }) => {
-    const ctx = await browser.newContext(PHONE);
-    const page = await ctx.newPage();
-    await installMockApi(page);
-    await loginAs(page, "user");
-    await gotoView(page, "booking");
-    await choose(page, "skiSchool");
-    await page.mouse.wheel(0, 1200);
-    await expect(page.locator("#scroll-top")).toHaveClass(/active/);
-    await expect(page.locator("#scroll-top")).toBeHidden();
-    await page.evaluate(() => { location.hash = "#about"; });
-    await page.mouse.wheel(0, 600);
-    await expect(page.locator("#scroll-top")).toBeVisible();
-    await ctx.close();
-  });
+  for (const width of [390, 768]) {
+    test(`C18: at ${width} px the scroll-to-top button is not shown over the booking and sign-in forms`, async ({ browser }) => {
+      const ctx = await browser.newContext({ ...PHONE, viewport: { width, height: 844 } });
+      const page = await ctx.newPage();
+      await installMockApi(page);
+      await loginAs(page, "user");
+      await gotoView(page, "booking");
+      await choose(page, "skiSchool");
+      await page.mouse.wheel(0, 1200);
+      await expect(page.locator("#scroll-top")).toHaveClass(/active/);
+      await expect(page.locator("#scroll-top")).toBeHidden();
+      await page.evaluate(() => { location.hash = "#about"; });
+      await page.mouse.wheel(0, 600);
+      await expect(page.locator("#scroll-top")).toBeVisible();
+      await ctx.close();
+    });
+  }
 
   test("C19: calendar: no ring on a disabled today, static month, icon in the field, same date format as the cards", async ({ page }) => {
     const today = daysFromToday(0);
