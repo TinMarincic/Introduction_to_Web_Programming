@@ -41,7 +41,7 @@ test('a private booking is created for the caller only; client-supplied ids/stat
 });
 
 test('the instructor is emailed about THIS booking (regression: used booking #1)', async () => {
-  const mail = app.mails().filter((m) => m.to === SEED.ana.username).at(-1);
+  const mail = (await app.waitForMails((m) => m.to === SEED.ana.username)).at(-1);
   assert.ok(mail, 'instructor email sent');
   assert.match(mail.subject, /Korisnik Jedan/);
   assert.match(mail.text, /Početak: 10:00/);
@@ -216,7 +216,8 @@ test('contact form: logged in only, sends to the admin with reply-to, rate limit
   assert.equal((await app.request('POST', '/contact', { token: user2, body: { subject: 'a\r\nBcc: x@evil.test', message: 'b' } })).status, 400);
   const r = await app.request('POST', '/contact', { token: user2, body: { subject: 'Pitanje', message: 'Zdravo <b>admin</b>' } });
   assert.equal(r.status, 200);
-  const mail = app.mails().at(-1);
+  // The contact form is sent before answering (the user must know if it failed).
+  const mail = app.mails().filter((m) => m.reply_to === SEED.user2.username).at(-1);
   assert.equal(mail.to, 'admin-inbox@unisport.test');
   assert.equal(mail.reply_to, SEED.user2.username);
   assert.match(mail.html, /&lt;b&gt;admin&lt;\/b&gt;/);

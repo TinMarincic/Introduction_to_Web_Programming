@@ -77,11 +77,13 @@ test('cancel a date range: deletes bookings, emails people, blocks the days, and
   const date = localDate(5);
   const b = await app.request('POST', '/bookings', { token: user1, body: { instructor_id: SEED.ana.id, service_id: 1, date, start_time: '09:00', num_of_hours: 1 } });
   assert.equal(b.status, 201);
+  await app.waitForMails((m) => m.to === SEED.ana.username); // booking notice
+  await app.settleMails();
   const before = app.mails().length;
   const r = await app.request('DELETE', '/admin/bookings/range', { token: admin, body: { start_date: date, end_date: localDate(6) } });
   assert.equal(r.status, 200);
   assert.equal(r.json.cancelled, 1);
-  const sent = app.mails().slice(before);
+  const sent = await app.mailsSince(before, 2);
   assert.ok(sent.some((m) => m.to === SEED.user1.username));
   assert.ok(sent.some((m) => m.to === SEED.ana.username));
 

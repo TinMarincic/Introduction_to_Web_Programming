@@ -70,7 +70,7 @@ test('unverified account: wrong password says nothing about verification, right 
 });
 
 test('email verification is single-use; then login works and returns token + user', async () => {
-  const token = app.tokenFor('novi2@example.test', 'verify_email');
+  const token = await app.tokenFor('novi2@example.test', 'verify_email');
   assert.equal((await app.request('POST', '/auth/verify-email', { body: { token: 'nope' } })).status, 400);
   const ok = await app.request('POST', '/auth/verify-email', { body: { token } });
   assert.equal(ok.status, 200);
@@ -94,7 +94,8 @@ test('email verification is single-use; then login works and returns token + use
 test('expired verification links are refused; resend is generic and issues a new link', async () => {
   await app.request('POST', '/auth/register', { body: newUser(5) });
   await app.query("UPDATE users SET verification_expires = '2000-01-01 00:00:00' WHERE username = 'novi5@example.test'");
-  const old = app.tokenFor('novi5@example.test', 'verify_email');
+  const old = await app.tokenFor('novi5@example.test', 'verify_email');
+  assert.ok(old);
   assert.equal((await app.request('POST', '/auth/verify-email', { body: { token: old } })).status, 400);
 
   const unknown = await app.request('POST', '/auth/resend-verification', { body: { email: 'nobody@example.test' } });
@@ -102,7 +103,8 @@ test('expired verification links are refused; resend is generic and issues a new
   assert.equal(unknown.status, 200);
   assert.equal(known.status, 200);
   assert.equal(unknown.json.message, known.json.message, 'no account enumeration');
-  const fresh = app.tokenFor('novi5@example.test', 'verify_email');
+  const fresh = await app.tokenFor('novi5@example.test', 'verify_email', { not: old });
+  assert.ok(fresh);
   assert.notEqual(fresh, old);
   assert.equal((await app.request('POST', '/auth/verify-email', { body: { token: fresh } })).status, 200);
 });
@@ -116,7 +118,7 @@ test('password reset: generic answer, single-use token, expiry, old sessions rev
   assert.equal(unknown.status, 200);
   assert.equal(known.status, 200);
   assert.equal(unknown.json.message, known.json.message);
-  const token = app.tokenFor(SEED.user3.username, 'reset_password');
+  const token = await app.tokenFor(SEED.user3.username, 'reset_password');
   assert.ok(token);
 
   assert.equal((await app.request('POST', '/auth/reset-password', { body: { token, password: 'kratka' } })).status, 400);
@@ -131,7 +133,7 @@ test('password reset: generic answer, single-use token, expiry, old sessions rev
 
   // Expired reset token.
   await app.request('POST', '/auth/forgot-password', { body: { email: SEED.user2.username } });
-  const t2 = app.tokenFor(SEED.user2.username, 'reset_password');
+  const t2 = await app.tokenFor(SEED.user2.username, 'reset_password');
   await app.query("UPDATE users SET reset_expires = '2000-01-01 00:00:00' WHERE username = ?", [SEED.user2.username]);
   assert.equal((await app.request('POST', '/auth/reset-password', { body: { token: t2, password: 'NovaLozinka#2026' } })).status, 400);
 });

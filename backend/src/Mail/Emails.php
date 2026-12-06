@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace UniSport\Mail;
 
 use UniSport\Config;
+use UniSport\Http\Deferred;
 
 /**
  * Every email the system sends. All interpolated values are escaped for the
  * HTML part; subjects have line breaks removed.
+ *
+ * Emails triggered by a request are queued with Deferred and sent after the
+ * response (their methods return true once queued). Only the contact form
+ * and the cron report send synchronously, because their callers report the
+ * outcome. Sending never throws: failures are logged.
  */
 final class Emails
 {
@@ -99,7 +105,7 @@ final class Emails
         $html = '<p><strong>Poruka od ' . self::e($fromName) . ' (' . self::e($fromEmail) . ')</strong></p>'
             . '<p>' . nl2br(self::e($message)) . '</p>';
         $text = "Poruka od {$fromName} ({$fromEmail})\n\n{$message}\n";
-        return self::send(
+        return self::sendNow(
             MailerFactory::adminAddress(),
             'Unisport Admin',
             'Kontakt forma: ' . $subject,
@@ -135,18 +141,36 @@ final class Emails
             $html .= '</ul>';
         }
         $html .= self::signatureHtml(false);
-        return self::send(MailerFactory::adminAddress(), 'Unisport Admin', 'Dnevni izvještaj privatnih časova – ' . $nice, $html, $text . "\n" . self::SIGNATURE_BS);
+        return self::sendNow(MailerFactory::adminAddress(), 'Unisport Admin', 'Dnevni izvještaj privatnih časova – ' . $nice, $html, $text . "\n" . self::SIGNATURE_BS);
     }
 
     public static function niceDate(?string $date): string
     {
-        if ($date === null || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)) {
+        if ($date === null || !preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $date, $m)) {
             return (string) $date;
         }
         return "{$m[3]}.{$m[2]}.{$m[1]}.";
     }
 
+    /** Queues the email; it is sent after the HTTP response (see Deferred). */
     private static function send(string $to, string $toName, string $subject, string $html, string $text, ?string $replyTo = null, ?string $replyToName = null): bool
+    {
+        $message = self::message($to, $toName, $subject, $html, $text, $replyTo, $replyToName);
+        Deferred::push('email: ' . $message->subject, static function () use ($message): void {
+            if (!self::deliver($message)) {
+                error_log('[unisport] email not sent: "' . $message->subject . '"');
+            }
+        });
+        return true;
+    }
+
+    /** Sends immediately and reports whether the provider accepted it. */
+    private static function sendNow(string $to, string $toName, string $subject, string $html, string $text, ?string $replyTo = null, ?string $replyToName = null): bool
+    {
+        return self::deliver(self::message($to, $toName, $subject, $html, $text, $replyTo, $replyToName));
+    }
+
+    private static function message(string $to, string $toName, string $subject, string $html, string $text, ?string $replyTo, ?string $replyToName): Message
     {
         $subject = trim((string) preg_replace('/[\r\n]+/', ' ', $subject));
         $wrapped = '<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5">'
@@ -156,7 +180,18 @@ final class Emails
             $replyTo = MailerFactory::replyToAddress();
             $replyToName = $replyTo === null ? null : 'Unisport';
         }
-        return MailerFactory::get()->send(new Message($to, $toName, $subject, $wrapped, $text, $replyTo, $replyToName));
+        return new Message($to, $toName, $subject, $wrapped, $text, $replyTo, $replyToName);
+    }
+
+    /** Never throws (a misconfigured mailer is logged, not propagated). */
+    private static function deliver(Message $message): bool
+    {
+        try {
+            return MailerFactory::get()->send($message);
+        } catch (\Throwable $e) {
+            error_log('[unisport] mailer unavailable: ' . get_class($e) . ': ' . $e->getMessage());
+            return false;
+        }
     }
 
     /** @param array<string, string> $rows */

@@ -137,14 +137,49 @@ export async function startApp(name, extraEnv = {}) {
       if (!existsSync(mailLog)) return [];
       return readFileSync(mailLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
     },
-    /** Latest token from a link like #verify_email/token=... sent to $to. */
-    tokenFor(to, kind) {
-      const mails = app.mails().filter((m) => m.to === to).reverse();
-      for (const m of mails) {
-        const match = m.text.match(new RegExp(`#${kind}/token=([a-f0-9]{64})`));
-        if (match) return match[1];
+    /**
+     * Emails are sent after the HTTP response (src/Http/Deferred.php), so a
+     * test waits for them: resolves with the matching emails once at least
+     * `count` exist, or with what is there after `timeout` ms.
+     */
+    async waitForMails(pred = () => true, count = 1, timeout = 5000) {
+      const deadline = Date.now() + timeout;
+      for (;;) {
+        const found = app.mails().filter(pred);
+        if (found.length >= count || Date.now() > deadline) return found;
+        await sleep(20);
       }
-      return null;
+    },
+    /** Emails after the first `before`, once `count` new ones have arrived (plus a short settle). */
+    async mailsSince(before, count = 1, timeout = 5000) {
+      await app.waitForMails(() => true, before + count, timeout);
+      await sleep(150);
+      return app.mails().slice(before);
+    },
+    /** Waits until no new email has arrived for `quietMs` (lets earlier deferred emails land). */
+    async settleMails(quietMs = 250, timeout = 5000) {
+      const deadline = Date.now() + timeout;
+      let count = app.mails().length;
+      let since = Date.now();
+      while (Date.now() < deadline) {
+        await sleep(25);
+        const now = app.mails().length;
+        if (now !== count) { count = now; since = Date.now(); } else if (Date.now() - since >= quietMs) return;
+      }
+    },
+    /** Latest token from a link like #verify_email/token=... sent to $to (waits for it; `not` skips an older one). */
+    async tokenFor(to, kind, { not = null, timeout = 5000 } = {}) {
+      const deadline = Date.now() + timeout;
+      for (;;) {
+        const mails = app.mails().filter((m) => m.to === to).reverse();
+        for (const m of mails) {
+          const match = m.text.match(new RegExp(`#${kind}/token=([a-f0-9]{64})`));
+          if (match && match[1] !== not) return match[1];
+          if (match) break;
+        }
+        if (Date.now() > deadline) return null;
+        await sleep(20);
+      }
     },
     async stop() {
       server.kill('SIGTERM');
@@ -208,6 +243,8 @@ function serverEnv(database, dir, mailLog, port, extraEnv) {
 }
 
 const JWT_SECRET = randomBytes(32).toString('hex');
+
+export const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 
 /** Asks the OS for a free TCP port. */
 function freePort() {

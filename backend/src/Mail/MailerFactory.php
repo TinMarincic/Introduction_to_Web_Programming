@@ -31,7 +31,10 @@ final class MailerFactory
                 $fromEmail,
                 $fromName
             ),
-            'log' => new LogMailer(Config::get('MAIL_LOG_PATH', sys_get_temp_dir() . '/unisport-mail.log')),
+            'log' => new LogMailer(
+                Config::get('MAIL_LOG_PATH', sys_get_temp_dir() . '/unisport-mail.log'),
+                Config::isProduction() ? 0 : max(0, min(10000, Config::int('MAIL_LOG_DELAY_MS', 0)))
+            ),
             'null' => new NullMailer(),
             default => throw new RuntimeException('Unknown MAIL_DRIVER ' . $driver),
         };

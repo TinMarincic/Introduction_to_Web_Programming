@@ -10,6 +10,7 @@ use flight\net\Route;
 use Throwable;
 use UniSport\Http\ApiException;
 use UniSport\Http\Cors;
+use UniSport\Http\Deferred;
 use UniSport\Http\ErrorHandler;
 
 final class App
@@ -70,6 +71,9 @@ final class App
             Flight::start();
         } catch (Throwable $e) {
             ErrorHandler::handle($e);
+        } finally {
+            // Emails and other slow work happen after the response is out.
+            Deferred::run();
         }
     }
 }

@@ -44,7 +44,7 @@ test('XSS payloads are stored and returned unchanged as JSON data', async () => 
   assert.equal(row.name, payload);
   assert.equal(row.surname, '<script>x</script>');
   // Emails escape it.
-  const mail = app.mails().find((m) => m.to === 'xss@example.test');
+  const [mail] = await app.waitForMails((m) => m.to === 'xss@example.test');
   assert.ok(!mail.html.includes('<svg'), 'escaped in the HTML email');
 });
 
