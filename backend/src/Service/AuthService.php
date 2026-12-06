@@ -55,10 +55,18 @@ final class AuthService
         $surname = (string) Validator::line($data, 'surname', 'Prezime', 1, 100);
         $email = Validator::email($data, 'username', 'Email');
         $password = Validator::password($data, 'password');
-        // Families often share one phone number, so phones are not unique.
         $phone = (string) Validator::phone($data, 'phone');
 
-        // Hash in every branch so both take the same time.
+        // Phone numbers stay unique (owner decision). This reveals whether a
+        // phone number is registered: an accepted risk, limited by the
+        // per-IP rate limit above. It is checked BEFORE the email so that a
+        // taken phone answers the same for every email address and cannot be
+        // used to learn whether an email has an account.
+        if ($this->users->phoneExists($phone)) {
+            throw ApiException::conflict('Broj telefona je već u upotrebi.', 'phone_taken');
+        }
+
+        // Hash in every remaining branch so they take the same time.
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
         if ($this->users->emailExists($email)) {
@@ -70,10 +78,16 @@ final class AuthService
         try {
             $this->users->createUser($name, $surname, $email, $passwordHash, $phone, Tokens::hash($token), Clock::inSeconds(self::VERIFY_TTL));
         } catch (\PDOException $e) {
-            // Unique index race: two registrations with the same email at once.
+            // Unique index race: two registrations with the same email or
+            // phone at the same moment.
             if ($e->getCode() === '23000') {
-                $this->notifyExistingAccount($email);
-                return self::REGISTERED;
+                if ($this->users->emailExists($email)) {
+                    $this->notifyExistingAccount($email);
+                    return self::REGISTERED;
+                }
+                if ($this->users->phoneExists($phone)) {
+                    throw ApiException::conflict('Broj telefona je već u upotrebi.', 'phone_taken');
+                }
             }
             throw $e;
         }

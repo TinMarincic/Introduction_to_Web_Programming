@@ -48,7 +48,7 @@ test('registration ignores mass-assignment fields and sends a verification email
   assert.notEqual(token, row.verification_token_hash, 'only the hash is stored');
 });
 
-test('existing email (any case): same answer as a new account, the owner is emailed instead; phones may repeat', async () => {
+test('existing email (any case): same answer as a new account, the owner is emailed instead', async () => {
   const fresh = await app.request('POST', '/auth/register', { body: newUser(6) });
   assert.equal(fresh.status, 201);
   const r = await app.request('POST', '/auth/register', { body: newUser(3, { username: 'NOVI2@example.test', password: 'Druga#Lozinka99' }) });
@@ -63,11 +63,20 @@ test('existing email (any case): same answer as a new account, the owner is emai
   assert.doesNotMatch(notice.text, /token=/, 'no verification or reset link in the notice');
   assert.doesNotMatch(notice.text, /Druga#Lozinka99/);
 
-  // Families share phone numbers: the same phone is accepted.
-  const shared = await app.request('POST', '/auth/register', { body: newUser(4, { phone: '+387 62 555 002' }) });
-  assert.equal(shared.status, 201, JSON.stringify(shared.json));
-  const [{ p }] = await app.query("SELECT COUNT(*) p FROM users WHERE phone = '+387 62 555 002'");
-  assert.equal(p, 2);
+});
+
+test('phone numbers are unique (owner decision): 409 phone_taken, spacing ignored, same answer for any email', async () => {
+  for (const [n, extra] of [
+    [4, { phone: '+387 62 555 002' }],
+    [7, { phone: '+38762555002' }],
+    [8, { phone: '+387 62 555 002', username: 'NOVI2@example.test' }], // existing email: still phone_taken, so a known phone cannot probe emails
+  ]) {
+    const r = await app.request('POST', '/auth/register', { body: newUser(n, extra) });
+    assert.equal(r.status, 409, JSON.stringify(extra));
+    assert.equal(r.json.code, 'phone_taken');
+  }
+  const [{ p }] = await app.query("SELECT COUNT(*) p FROM users WHERE REPLACE(phone, ' ', '') = '+38762555002'");
+  assert.equal(p, 1);
 });
 
 test('unverified account: wrong password says nothing about verification, right password asks to verify', async () => {

@@ -45,6 +45,7 @@ test('fresh install and legacy upgrade produce identical structure; data preserv
     assert.match(r.stdout, /marked 1 services as ski_school/);
     assert.match(r.stdout, /set status 'confirmed' on 2 bookings that had none/);
     assert.match(r.stdout, /added unique index on users\.username/);
+    assert.match(r.stdout, /renamed unique index users\.phone to uniq_users_phone/);
     assert.doesNotMatch(r.stdout, /KEPT|WARNING/);
 
     const a = await structure(fresh);
@@ -125,12 +126,18 @@ test('legacy columns with data are kept; duplicate emails block the unique index
     const conn = await adminConnection(legacy);
     await conn.query("UPDATE bookings SET other = 'stara napomena' WHERE id = 2");
     await conn.query("INSERT INTO users (id, name, username, role) VALUES (20, 'Dupli', 'UMA@legacy.test', 'user')");
+    // A copy without the unique phone index and with a shared number.
+    await conn.query('ALTER TABLE users DROP INDEX phone');
+    await conn.query("UPDATE users SET phone = '061000003' WHERE id = 7");
     await conn.end();
 
     const r = runMigrate(legacy);
     assert.equal(r.code, 0, r.stderr + r.stdout);
     assert.match(r.stdout, /KEPT legacy column bookings\.other: 1 rows contain data/);
     assert.match(r.stdout, /WARNING: 1 email addresses are used by more than one account/);
+    assert.match(r.stdout, /WARNING: 1 phone numbers are used by more than one account/);
+    assert.match(r.stdout, /WARNING: {3}2 accounts: ids 3,7/);
+    assert.doesNotMatch(r.stdout, /061000003/, 'phone numbers are not printed');
 
     const db = await adminConnection(legacy);
     const [[other]] = await db.query("SELECT other FROM bookings WHERE id = 2");
@@ -148,11 +155,13 @@ test('legacy columns with data are kept; duplicate emails block the unique index
     assert.match(again.stdout, /WARNING: 1 email addresses are used by more than one account/);
     assert.match(again.stdout, /WARNING: {3}uma@legacy\.test \(2 accounts: ids 4,20\)/);
 
-    // Once resolved, the next run adds the index; later runs stay quiet.
+    // Once resolved, the next run adds the indexes; later runs stay quiet.
     await db.query("UPDATE users SET username = 'uma.stari@legacy.test' WHERE id = 20");
+    await db.query("UPDATE users SET phone = '061000077' WHERE id = 7");
     again = runMigrate(legacy);
     assert.equal(again.code, 0, again.stderr);
     assert.match(again.stdout, /added unique index on users\.username/);
+    assert.match(again.stdout, /added unique index on users\.phone/);
     assert.doesNotMatch(again.stdout, /WARNING/);
     const [idx2] = await db.query("SHOW INDEX FROM users WHERE Key_name = 'uniq_users_username'");
     assert.equal(idx2.length, 1);

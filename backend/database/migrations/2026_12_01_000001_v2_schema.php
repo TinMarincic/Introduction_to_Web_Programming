@@ -37,6 +37,7 @@ return static function (Migrator $m): void {
             `deleted_at` DATETIME DEFAULT NULL,
             PRIMARY KEY (`id`),
             UNIQUE KEY `uniq_users_username` (`username`),
+            UNIQUE KEY `uniq_users_phone` (`phone`),
             KEY `idx_users_role` (`role`),
             KEY `idx_users_verification` (`verification_token_hash`),
             KEY `idx_users_reset` (`reset_token_hash`)
@@ -86,9 +87,9 @@ return static function (Migrator $m): void {
             $m->note('dropped users.reset_token (raw tokens)');
         }
 
-        // The unique index on users.username is added by
-        // database/ensure/users_unique_email.php, which runs on every migrate
-        // (an old database may hold duplicate emails that must be resolved first).
+        // The unique indexes on users.username and users.phone are added by
+        // database/ensure/*.php, which run on every migrate (an old database
+        // may hold duplicates that must be resolved first).
         foreach (['idx_users_role' => 'role', 'idx_users_verification' => 'verification_token_hash', 'idx_users_reset' => 'reset_token_hash'] as $index => $col) {
             if (!$m->indexExists('users', $index)) {
                 $m->exec("ALTER TABLE `users` ADD KEY `{$index}` (`{$col}`)");

@@ -130,6 +130,7 @@ CREATE TABLE `users` (
   `deleted_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_users_username` (`username`),
+  UNIQUE KEY `uniq_users_phone` (`phone`),
   KEY `idx_users_role` (`role`),
   KEY `idx_users_verification` (`verification_token_hash`),
   KEY `idx_users_reset` (`reset_token_hash`)

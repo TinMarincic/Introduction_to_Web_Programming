@@ -34,6 +34,18 @@ final class UserDao extends BaseDao
         return $this->scalar('SELECT 1 FROM users WHERE username = :email LIMIT 1', ['email' => $email]) !== null;
     }
 
+    /**
+     * Phone numbers are unique per account (owner decision), compared without
+     * spaces, including deleted accounts (the unique index covers them too).
+     */
+    public function phoneExists(string $phone): bool
+    {
+        return $this->scalar(
+            "SELECT 1 FROM users WHERE REPLACE(phone, ' ', '') = :phone LIMIT 1",
+            ['phone' => (string) preg_replace('/\s+/', '', $phone)]
+        ) !== null;
+    }
+
     public function createUser(string $name, string $surname, string $email, string $passwordHash, string $phone, string $verifyHash, string $verifyExpires): int
     {
         return $this->insert(
