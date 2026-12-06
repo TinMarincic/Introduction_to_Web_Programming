@@ -588,10 +588,10 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .note-flag { color: var(--warning); font-weight: 500; }
 .note-flag .bi { margin-right: 2px; }
 
-/* Action buttons: 8 px apart, and 44 px on touch screens at every width. */
+/* Action buttons: 8 px apart, and 44 px on touch screens at every width (and on any screen up to tablet width). */
 .cell-actions .btn + .btn { margin-left: 8px; }
 .btn-cancel { white-space: nowrap; }
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 991px) {
   .cell-actions .btn, .panel-page .btn-sm, .panel-page .state-error .btn-link {
     min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
   }
