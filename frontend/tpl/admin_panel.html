@@ -1,240 +1,251 @@
-<section class="admin-panel">
-    <header>
-        <h1>Unisport Administratorska tabla</h1>
-    </header>
-    <main>
-        <section class="section">
-            <h2>Upravljanje uslugama</h2>
-            <table id="services-table">
-                <thead>
-                    <tr>
-                        <th>Usluga</th>
-                        <th>Opis</th>
-                        <th>Cijena</th>
-                        <th>Akcije</th>
-                    </tr>
-                </thead>
-                <tbody id="services-body">
-                </tbody>
+<div class="page panel-page admin-panel">
+  <div class="container">
+    <div class="panel-header">
+      <h1>Admin panel</h1>
+      <a href="#booking" class="btn btn-primary"><i class="bi bi-telephone-plus me-2" aria-hidden="true"></i>Nova rezervacija</a>
+    </div>
+
+    <ul class="nav nav-tabs panel-tabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="tab-private" data-bs-toggle="tab" data-bs-target="#pane-private" type="button" role="tab" aria-controls="pane-private" aria-selected="true">Privatni časovi</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-school" data-bs-toggle="tab" data-bs-target="#pane-school" type="button" role="tab" aria-controls="pane-school" aria-selected="false">Škola skijanja</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-services" data-bs-toggle="tab" data-bs-target="#pane-services" type="button" role="tab" aria-controls="pane-services" aria-selected="false">Usluge</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-team" data-bs-toggle="tab" data-bs-target="#pane-team" type="button" role="tab" aria-controls="pane-team" aria-selected="false">Instruktori</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-closed" data-bs-toggle="tab" data-bs-target="#pane-closed" type="button" role="tab" aria-controls="pane-closed" aria-selected="false">Neradni dani</button>
+      </li>
+    </ul>
+
+    <div class="tab-content panel-content">
+
+      <!-- Private lessons -->
+      <div class="tab-pane fade show active" id="pane-private" role="tabpanel" aria-labelledby="tab-private" tabindex="0">
+        <h2 class="visually-hidden">Privatni časovi</h2>
+        <div id="private-bookings" aria-live="polite"></div>
+      </div>
+
+      <!-- Ski school -->
+      <div class="tab-pane fade" id="pane-school" role="tabpanel" aria-labelledby="tab-school" tabindex="0">
+        <div class="panel-section">
+          <div class="panel-section-head">
+            <h2>Sedmice</h2>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-action="add-week"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Dodaj sedmicu</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead><tr><th scope="col">Naziv</th><th scope="col">Od</th><th scope="col">Do</th><th scope="col">Mjesta</th><th scope="col">Slobodno</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>
+              <tbody id="weeks-body"></tbody>
             </table>
-            <!-- Create New Service Button -->
-            <button class="btn btn-success my-2" data-bs-toggle="modal" data-bs-target="#createServiceModal">
-                + Kreiraj novu uslugu
-            </button>
-        </section>
-
-
-        <section class="section">
-            <h2>Članovi Tima</h2>
-            <table id="team-table">
-                <thead>
-                    <tr>
-                        <th>Ime</th>
-                        <th>Licenca</th>
-                        <th>Akcije</th>
-                    </tr>
-                </thead>
-                <tbody id="team-body"></tbody>
-
-            </table>
-            <button class="btn btn-primary" onclick="AdminPanelService.openAddInstructorModal()">+ Dodaj novog
-                clana</button>
-        </section>
-
-
-        <section class="section">
-            <h2>Rezervacije Instruktora</h2>
-            <div id="booking-tables"></div>
-        </section>
-
-        <!-- 🆕 Ski School Bookings -->
-        <section class="section">
-            <h2>Rezervacije Ski Skole</h2>
-            <div id="ski-school-bookings"></div>
-        </section>
-
-
-
-        <section class="section">
-            <h2>Dostupnost Ski Skole</h2>
-            <table id="availability-table">
-                <thead>
-                    <tr>
-                        <th>Sedmica</th>
-                        <th>Slobodna mjesta</th>
-                    </tr>
-                </thead>
-                <tbody>
-                </tbody>
-            </table>
-        </section>
-
-        <div class="card p-3">
-            <h5>Otkaži sve rezervacije u rasponu datuma i blokiraj odabrane dane (kada ne radi skijaliste)</h5>
-
-            <label>Pocetni Datum:</label>
-            <input type="date" id="cancel-start" class="form-control mb-2">
-
-            <label>Krajnji Datum:</label>
-            <input type="date" id="cancel-end" class="form-control mb-2">
-
-            <button class="btn btn-danger" onclick="AdminPanelService.cancelRange()">
-                Otkaži Rezervacije
-            </button>
+          </div>
         </div>
+        <div class="panel-section">
+          <h2>Prijave</h2>
+          <div id="school-bookings" aria-live="polite"></div>
+        </div>
+      </div>
 
+      <!-- Services -->
+      <div class="tab-pane fade" id="pane-services" role="tabpanel" aria-labelledby="tab-services" tabindex="0">
+        <div class="panel-section">
+          <div class="panel-section-head">
+            <h2>Usluge i cijene</h2>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-action="add-service"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nova usluga</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead><tr><th scope="col">Usluga</th><th scope="col">Vrsta</th><th scope="col">Opis</th><th scope="col">Cijena</th><th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>
+              <tbody id="services-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
 
-    </main>
-</section>
+      <!-- Instructors -->
+      <div class="tab-pane fade" id="pane-team" role="tabpanel" aria-labelledby="tab-team" tabindex="0">
+        <div class="panel-section">
+          <div class="panel-section-head">
+            <h2>Instruktori</h2>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-action="add-instructor"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Novi instruktor</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead><tr><th scope="col"><span class="visually-hidden">Slika</span></th><th scope="col">Ime</th><th scope="col">Licenca</th><th scope="col">Email</th><th scope="col"><span class="visually-hidden">Akcije</span></th></tr></thead>
+              <tbody id="team-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
 
-<!-- Edit Service Modal -->
-<div class="modal fade" id="editServiceModal" tabindex="-1" aria-labelledby="editServiceLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <form id="edit-service-form" class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="editServiceLabel">Uredi Uslugu</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <input type="hidden" id="edit-service-id">
-
-                <div class="mb-3">
-                    <label for="edit-service-name" class="form-label">Ime Usluge</label>
-                    <input type="text" class="form-control" id="edit-service-name" required>
+      <!-- Closed days -->
+      <div class="tab-pane fade" id="pane-closed" role="tabpanel" aria-labelledby="tab-closed" tabindex="0">
+        <div class="row g-4">
+          <div class="col-lg-5">
+            <form id="range-form" class="card-panel" novalidate>
+              <h2 class="h5">Zatvori skijalište</h2>
+              <div class="row g-3">
+                <div class="col-sm-6 field">
+                  <label for="range-start" class="form-label">Od</label>
+                  <input type="date" id="range-start" name="start" class="form-control" required>
                 </div>
-
-                <div class="mb-3">
-                    <label for="edit-service-description" class="form-label">Opis</label>
-                    <textarea class="form-control" id="edit-service-description" rows="3" required></textarea>
+                <div class="col-sm-6 field">
+                  <label for="range-end" class="form-label">Do</label>
+                  <input type="date" id="range-end" name="end" class="form-control" required>
                 </div>
-
-                <div class="mb-3">
-                    <label for="edit-service-price" class="form-label">Cijena</label>
-                    <input type="number" class="form-control" id="edit-service-price" step="0.01">
-                </div>
+              </div>
+              <button type="submit" class="btn btn-danger mt-3">Otkaži rezervacije i blokiraj dane</button>
+            </form>
+          </div>
+          <div class="col-lg-7">
+            <div class="panel-section">
+              <h2 class="h5">Blokirani dani</h2>
+              <ul class="blocked-list" id="blocked-list" aria-live="polite"></ul>
             </div>
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-primary">Uredi</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Otkaži</button>
-            </div>
-        </form>
+          </div>
+        </div>
+      </div>
     </div>
+  </div>
 </div>
 
-<!-- Create Service Modal -->
-<div class="modal fade" id="createServiceModal" tabindex="-1" aria-labelledby="createServiceLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <form id="create-service-form" class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="createServiceLabel">Kreiraj novu Uslugu</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="mb-3">
-                    <label for="create-service-name" class="form-label">Ime Usluge</label>
-                    <input type="text" class="form-control" id="create-service-name" required>
-                </div>
-                <div class="mb-3">
-                    <label for="create-service-description" class="form-label">Opis</label>
-                    <textarea class="form-control" id="create-service-description" rows="3" required></textarea>
-                </div>
-                <div class="mb-3">
-                    <label for="create-service-price" class="form-label">Cijena</label>
-                    <input type="number" class="form-control" id="create-service-price" step="0.01">
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-primary">Kreiraj</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Otkaži</button>
-            </div>
-        </form>
-    </div>
-</div>
-<!-- Add Instructor Modal -->
-<div class="modal fade" id="addInstructorModal" tabindex="-1" aria-labelledby="addInstructorModalLabel"
-    aria-hidden="true">
-    <div class="modal-dialog">
-        <form id="add-instructor-form" class="modal-content" enctype="multipart/form-data" onsubmit="return false;">
-            <div class="modal-header">
-                <h5 class="modal-title" id="addInstructorModalLabel">Add Instructor</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="mb-3">
-                    <label class="form-label">Ime</label>
-                    <input type="text" class="form-control" id="add-instructor-name" required>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Prezime</label>
-                    <input type="text" class="form-control" id="add-instructor-surname" required>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Licenca</label>
-                    <select class="form-select" id="add-instructor-licence" required>
-                        <option value="" disabled selected>Odaberi Licencu</option>
-                        <option value="Asistent učitelja">Asistent učitelja</option>
-                        <option value="U1">U1</option>
-                        <option value="U2">U2</option>
-                        <option value="U3">U3</option>
-                    </select>
-                </div>
-
-
-                <div class="mb-3">
-                    <label class="form-label">Email</label>
-                    <input type="text" class="form-control" id="add-instructor-username" required>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Šifra</label>
-                    <input type="text" class="form-control" id="add-instructor-password" required>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Slika Instruktora</label>
-                    <input type="file" class="form-control" id="add-instructor-image" accept="image/*">
-                </div>
-
-            </div>
-
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-primary">Dodaj</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Otkaži</button>
-            </div>
-        </form>
-    </div>
+<!-- Service modal (create + edit) -->
+<div class="modal fade" id="serviceModal" tabindex="-1" aria-labelledby="serviceModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <form id="service-form" class="modal-content" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="serviceModalLabel">Usluga</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="service-id">
+        <div class="field mb-3">
+          <label for="service-name" class="form-label">Naziv</label>
+          <input type="text" class="form-control" id="service-name" name="name" maxlength="255" required>
+        </div>
+        <div class="field mb-3">
+          <label for="service-category" class="form-label">Vrsta</label>
+          <select class="form-select" id="service-category" name="category" required>
+            <option value="private_instruction">Privatni čas (cijena po satu)</option>
+            <option value="ski_school">Škola skijanja (cijena po sedmici)</option>
+            <option value="other">Ostalo</option>
+          </select>
+        </div>
+        <div class="field mb-3">
+          <label for="service-description" class="form-label">Opis</label>
+          <textarea class="form-control" id="service-description" name="description" rows="3" maxlength="255"></textarea>
+        </div>
+        <div class="field">
+          <label for="service-price" class="form-label">Cijena (KM)</label>
+          <input type="number" class="form-control" id="service-price" name="price" min="0" step="1">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Odustani</button>
+        <button type="submit" class="btn btn-primary">Sačuvaj</button>
+      </div>
+    </form>
+  </div>
 </div>
 
+<!-- Instructor modal (create + edit) -->
+<div class="modal fade" id="instructorModal" tabindex="-1" aria-labelledby="instructorModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <form id="instructor-form" class="modal-content" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="instructorModalLabel">Instruktor</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="instructor-id">
+        <div class="row g-3">
+          <div class="col-sm-6 field">
+            <label for="instructor-name" class="form-label">Ime</label>
+            <input type="text" class="form-control" id="instructor-name" name="name" maxlength="100" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="instructor-surname" class="form-label">Prezime</label>
+            <input type="text" class="form-control" id="instructor-surname" name="surname" maxlength="100" required>
+          </div>
+          <div class="col-12 field">
+            <label for="instructor-licence" class="form-label">Licenca</label>
+            <select class="form-select" id="instructor-licence" name="licence" required>
+              <option value="">Izaberite</option>
+              <option value="Asistent učitelja">Asistent učitelja</option>
+              <option value="U1">U1</option>
+              <option value="U2">U2</option>
+              <option value="U3">U3</option>
+            </select>
+          </div>
+          <div class="col-12 field" data-create-only>
+            <label for="instructor-email" class="form-label">Email (za prijavu)</label>
+            <input type="email" class="form-control" id="instructor-email" name="username" maxlength="255" required>
+          </div>
+          <div class="col-12 field" data-create-only>
+            <label for="instructor-password" class="form-label">Početna lozinka</label>
+            <div class="password-wrap">
+              <input type="password" class="form-control" id="instructor-password" name="password" autocomplete="new-password" minlength="8" required>
+              <button type="button" class="password-toggle" data-target="#instructor-password" aria-label="Prikaži lozinku" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <div class="col-12 field">
+            <label for="instructor-image" class="form-label">Fotografija <span class="optional">(opcionalno)</span></label>
+            <input type="file" class="form-control" id="instructor-image" name="image" accept="image/jpeg,image/png,image/webp">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Odustani</button>
+        <button type="submit" class="btn btn-primary">Sačuvaj</button>
+      </div>
+    </form>
+  </div>
+</div>
 
-<!-- Edit Instructor Modal -->
-<div class="modal fade" id="editInstructorModal" tabindex="-1" aria-labelledby="editInstructorModalLabel"
-    aria-hidden="true">
-    <div class="modal-dialog">
-        <form id="edit-instructor-form" class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="editInstructorModalLabel">Uredi Instruktora</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+<!-- Ski-school week modal (create + edit) -->
+<div class="modal fade" id="weekModal" tabindex="-1" aria-labelledby="weekModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <form id="week-form" class="modal-content" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="weekModalLabel">Sedmica škole skijanja</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="week-id">
+        <div class="field mb-3">
+          <label for="week-label" class="form-label">Naziv</label>
+          <input type="text" class="form-control" id="week-label" name="label" maxlength="100" placeholder="npr. Sedmica 1 (4.–8. januar)" required>
+        </div>
+        <div class="row g-3">
+          <div class="col-sm-6 field">
+            <label for="week-start" class="form-label">Od</label>
+            <input type="date" class="form-control" id="week-start" name="start_date" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="week-end" class="form-label">Do</label>
+            <input type="date" class="form-control" id="week-end" name="end_date" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="week-capacity" class="form-label">Broj mjesta</label>
+            <input type="number" class="form-control" id="week-capacity" name="capacity" min="1" max="1000" step="1" required>
+          </div>
+          <div class="col-sm-6 field d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" role="switch" id="week-active" name="is_active" checked>
+              <label class="form-check-label" for="week-active">Otvorena za prijave</label>
             </div>
-            <div class="modal-body">
-                <input type="hidden" id="edit-instructor-id">
-                <div class="mb-3">
-                    <label class="form-label">Licenca</label>
-                    <select class="form-select" id="edit-instructor-licence" required>
-                        <option value="" disabled selected>Odaberi Licencu</option>
-                        <option value="Asistent učitelju">Asistent učitelja</option>
-                        <option value="U1">U1</option>
-                        <option value="U2">U2</option>
-                        <option value="U3">U3</option>
-                    </select>
-                </div>
-
-            </div>
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-primary">Spasi izmjene</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Otkaži</button>
-            </div>
-        </form>
-    </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Odustani</button>
+        <button type="submit" class="btn btn-primary">Sačuvaj</button>
+      </div>
+    </form>
+  </div>
 </div>

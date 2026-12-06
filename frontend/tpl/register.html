@@ -1,57 +1,48 @@
-<section id="register-section" class="register-form section">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-6 offset-lg-3">
-                <div class="form-box" data-aos="fade-up">
-                    <h3 class="text-center">Registrujte se sa Unisportom</h3>
+<div class="page auth-page">
+  <div class="container">
+    <div class="auth-card">
+      <h1>Registracija</h1>
 
-                    <form id="register-form">
+      <div id="register-alert" hidden></div>
 
-                        <div class="form-group">
-                            <label for="name">Ime</label>
-                            <input type="text" class="form-control" id="name" name="name" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="surname">Prezime</label>
-                            <input type="text" class="form-control" id="surname" name="surname" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="email">Email</label>
-                            <input type="email" class="form-control" id="email" name="email" autocomplete="off"
-                                required>
-
-                            <!-- INFO MESSAGE WITH ICON -->
-                            <small class="form-text text-muted d-flex align-items-center mt-1">
-                                <i class="bi bi-info-circle-fill me-2" style="color:#0d6efd;"></i>
-                                Na ovu email adresu ćete dobiti verifikacioni email.
-                            </small>
-                        </div>
-
-
-                        <div class="form-group">
-                            <label for="phone">Broj Telefona</label>
-                            <input type="tel" id="phone" name="phone" class="form-control" required>
-                        </div>
-
-                        <!-- PASSWORD -->
-                        <div class="form-group position-relative">
-                            <label for="register-password">Lozinka</label>
-                            <input type="password" class="form-control" id="register-password" name="password" required>
-
-                            <span id="toggleRegisterPassword" class="bi bi-eye-slash-fill"
-                                style="position:absolute; right:12px; top:36px; cursor:pointer; font-size:1.2rem; color:#666;">
-                            </span>
-                        </div>
-
-                        <div class="text-center">
-                            <button type="submit" class="btn btn-primary">Registruj se</button>
-                        </div>
-
-                    </form>
-                </div>
+      <form id="register-form" novalidate>
+        <div class="row g-3">
+          <div class="col-sm-6 field">
+            <label for="reg-name" class="form-label">Ime</label>
+            <input type="text" class="form-control" id="reg-name" name="name" autocomplete="given-name" maxlength="100" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="reg-surname" class="form-label">Prezime</label>
+            <input type="text" class="form-control" id="reg-surname" name="surname" autocomplete="family-name" maxlength="100" required>
+          </div>
+          <div class="col-12 field">
+            <label for="reg-email" class="form-label">Email</label>
+            <input type="email" class="form-control" id="reg-email" name="email" autocomplete="email" maxlength="255" required>
+          </div>
+          <div class="col-12 field">
+            <label for="reg-phone" class="form-label">Broj telefona</label>
+            <input type="tel" class="form-control" id="reg-phone" name="phone" autocomplete="tel" required>
+          </div>
+          <div class="col-12 field">
+            <label for="reg-password" class="form-label">Lozinka</label>
+            <div class="password-wrap">
+              <input type="password" class="form-control" id="reg-password" name="password" autocomplete="new-password" minlength="8" required aria-describedby="reg-password-help">
+              <button type="button" class="password-toggle" data-target="#reg-password" aria-label="Prikaži lozinku" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
             </div>
+            <div class="form-text" id="reg-password-help">Najmanje 8 znakova.</div>
+          </div>
         </div>
+        <button type="submit" class="btn btn-primary w-100 mt-4">Registruj se</button>
+      </form>
+
+      <div id="register-done" class="text-center" hidden>
+        <i class="bi bi-envelope-check display-5 text-success" aria-hidden="true"></i>
+        <h2 class="h4 mt-3">Provjerite email</h2>
+        <p>Poslali smo link za potvrdu na <strong id="register-done-email"></strong>. Nakon potvrde se možete prijaviti.</p>
+        <a href="#sign_in" class="btn btn-primary">Prijava</a>
+      </div>
+
+      <p class="auth-switch" id="register-switch">Već imate profil? <a href="#sign_in">Prijavite se</a></p>
     </div>
-</section>
+  </div>
+</div>

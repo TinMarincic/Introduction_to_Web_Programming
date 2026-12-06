@@ -1,223 +1,81 @@
-<section id="hero" class="hero section dark-background">
-    <div id="hero-carousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="5000">
+<div class="hero dark-background">
+  <div id="hero-carousel" class="carousel slide carousel-fade" aria-roledescription="carousel" aria-label="Unisport na Bjelašnici">
+    <div class="carousel-inner">
 
-        <div class="carousel-inner">
-
-            <!-- VIDEO SLIDE (MOBILE ONLY – NOT ACTIVE) -->
-            <div class="carousel-item hero-video-slide">
-                <video class="hero-video" autoplay muted loop playsinline>
-                    <source src="assets/video/homepage.mp4" type="video/mp4" />
-                </video>
-
-                <div class="carousel-container">
-                    <h2>Dobrodošli u Unisport</h2>
-                    <p>
-                        20 godina skijanja na Bjelašnici!
-                        Vaša destinacija za učenje i uživanje na
-                        najljepšim stazama u Bosni i Hercegovini.
-                    </p>
-                    <a href="#booking" class="btn-get-started">Rezervišite termin</a>
-                </div>
-            </div>
-
-            <!-- IMAGE SLIDE 1 (ACTIVE – DESKTOP DEFAULT) -->
-            <div class="carousel-item active">
-                <img src="assets/img/hero-carousel/pozadina1.jpg" alt="Welcome to Unisport" />
-
-                <div class="carousel-container">
-                    <h2>Dobrodošli u Unisport</h2>
-                    <p>
-                        20 godina skijanja na Bjelašnici!
-                        Doživite Bjelašnicu s strašću i stručnošću!
-                    </p>
-                    <a href="#booking" class="btn-get-started">Rezervišite termin</a>
-                </div>
-            </div>
-
-            <!-- IMAGE SLIDE 2 -->
-            <div class="carousel-item">
-                <img src="assets/img/hero-carousel/pozadina2.jpg" alt="Unisport Bjelašnica" />
-
-                <div class="carousel-container">
-                    <h2>Dobrodošli u Unisport</h2>
-                    <p>
-                        20 godina skijanja na Bjelašnici!
-                        Doživite Bjelašnicu s strašću i stručnošću!
-                    </p>
-                    <a href="#booking" class="btn-get-started">Rezervišite termin</a>
-                </div>
-            </div>
-
-            <!-- IMAGE SLIDE 3 -->
-            <div class="carousel-item">
-                <img src="assets/img/hero-carousel/pozadina3.jpg" alt="Ski Experience" />
-
-                <div class="carousel-container">
-                    <h2>Dobrodošli u Unisport</h2>
-                    <p>
-                        20 godina skijanja na Bjelašnici!
-                        Doživite Bjelašnicu s strašću i stručnošću!
-                    </p>
-                    <a href="#booking" class="btn-get-started">Rezervišite termin</a>
-                </div>
-            </div>
-
+      <div class="carousel-item hero-video-slide" data-mobile-only>
+        <video class="hero-video" muted loop playsinline preload="none" poster="assets/video/homepage-poster.jpg"
+          aria-hidden="true">
+          <source src="assets/video/homepage.mp4" type="video/mp4">
+        </video>
+        <div class="carousel-container">
+          <h1>Dobrodošli u Unisport</h1>
+          <p>Više od 20 godina skijanja na Bjelašnici.</p>
+          <a href="#booking" class="btn-get-started">Rezervišite termin</a>
         </div>
+      </div>
 
-        <!-- CONTROLS -->
-        <a class="carousel-control-prev" href="#hero-carousel" role="button" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon bi bi-chevron-left"></span>
-        </a>
+      <div class="carousel-item active" data-desktop-only>
+        <img src="assets/img/hero-carousel/pozadina1.jpg" alt="Staze Bjelašnice pod snijegom" width="1200" height="1600"
+          fetchpriority="high">
+        <div class="carousel-container">
+          <h1>Dobrodošli u Unisport</h1>
+          <p>Više od 20 godina skijanja na Bjelašnici.</p>
+          <a href="#booking" class="btn-get-started">Rezervišite termin</a>
+        </div>
+      </div>
 
-        <a class="carousel-control-next" href="#hero-carousel" role="button" data-bs-slide="next">
-            <span class="carousel-control-next-icon bi bi-chevron-right"></span>
-        </a>
+      <div class="carousel-item">
+        <img src="assets/img/hero-carousel/pozadina2.jpg" alt="Polaznici Unisport škole skijanja" width="1200"
+          height="1600" loading="lazy">
+        <div class="carousel-container">
+          <h2 class="hero-title">Učite od licenciranih instruktora</h2>
+          <p>Januarska škola skijanja i privatni časovi tokom cijele sezone.</p>
+          <a href="#services" class="btn-get-started">Pogledajte usluge</a>
+        </div>
+      </div>
 
-        <!-- INDICATORS -->
-        <ol class="carousel-indicators">
-            <li data-bs-target="#hero-carousel" data-bs-slide-to="0"></li>
-            <li data-bs-target="#hero-carousel" data-bs-slide-to="1" class="active"></li>
-            <li data-bs-target="#hero-carousel" data-bs-slide-to="2"></li>
-            <li data-bs-target="#hero-carousel" data-bs-slide-to="3"></li>
-        </ol>
+      <div class="carousel-item">
+        <img src="assets/img/hero-carousel/pozadina3.jpg" alt="Skijanje na Bjelašnici" width="1200" height="1600"
+          loading="lazy">
+        <div class="carousel-container">
+          <h2 class="hero-title">Doživite Bjelašnicu sa strašću</h2>
+          <p>Male grupe, puno pažnje i sigurno napredovanje na stazi.</p>
+          <a href="#booking" class="btn-get-started">Rezervišite termin</a>
+        </div>
+      </div>
 
     </div>
-</section>
 
-<!-- Gallery Section -->
-<section id="gallery" class="section bg-light">
-    <div class="container">
-        <div class="section-title">
-            <h2>Unisport Galerija</h2>
-            <p>Istražite naše aktivnosti i prekrasne pejzaže.</p>
-        </div>
+    <button class="carousel-control-prev" type="button" data-bs-target="#hero-carousel" data-bs-slide="prev"
+      aria-label="Prethodna slika">
+      <span class="carousel-control-prev-icon bi bi-chevron-left" aria-hidden="true"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#hero-carousel" data-bs-slide="next"
+      aria-label="Sljedeća slika">
+      <span class="carousel-control-next-icon bi bi-chevron-right" aria-hidden="true"></span>
+    </button>
 
-        <!-- shown ONLY if admin -->
-        <div id="gallery-admin-controls" class="mb-3" style="display:none;">
-            <form id="gallery-upload-form" enctype="multipart/form-data">
-                <input type="file" class="form-control" name="media[]" id="gallery-media-input" multiple
-                    accept="image/*,video/*">
-                <button type="submit" class="btn btn-primary mt-2">Upload</button>
-            </form>
-        </div>
+    <div class="carousel-indicators" id="hero-indicators"></div>
+  </div>
+</div>
 
-        <div class="row gy-4">
-
-            <div class="col-lg-4 col-md-6">
-                <video class="img-fluid rounded gallery-media" controls muted>
-                    <source src="assets/img/gallery/gallery1.mp4" type="video/mp4">
-                </video>
-            </div>
-
-
-            <div class="col-lg-4 col-md-6">
-                <img src="assets/img/gallery/gallery2.jpg" class="img-fluid rounded gallery-media" alt="">
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <img src="assets/img/gallery/gallery3.jpg" class="img-fluid rounded gallery-media" alt="">
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <img src="assets/img/gallery/gallery4.jpg" class="img-fluid rounded gallery-media" alt="">
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <img src="assets/img/gallery/gallery5.jpg" class="img-fluid rounded gallery-media" alt="">
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <img src="assets/img/gallery/gallery6.jpg" class="img-fluid rounded gallery-media" alt="">
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <video class="img-fluid rounded gallery-media" controls muted>
-                    <source src="assets/img/gallery/gallery7.mp4" type="video/mp4">
-                </video>
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <video class="img-fluid rounded gallery-media" controls muted>
-                    <source src="assets/img/gallery/gallery8.mp4" type="video/mp4">
-                </video>
-            </div>
-
-
-            <div class="col-lg-4 col-md-6">
-                <img src="assets/img/gallery/gallery9.jpg" class="img-fluid rounded gallery-media" alt="">
-            </div>
-
-
-
-            <div class="col-lg-4 col-md-6">
-                <img src="assets/img/gallery/gallery10.jpg" class="img-fluid rounded gallery-media" alt="">
-            </div>
-
-
-            <div class="col-lg-4 col-md-6">
-                <img src="assets/img/gallery/gallery11.jpg" class="img-fluid rounded gallery-media" alt="">
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <video class="img-fluid rounded gallery-media" controls muted>
-                    <source src="assets/img/gallery/gallery12.mp4" type="video/mp4">
-                </video>
-            </div>
-
-
-            <div class="col-lg-4 col-md-6">
-                <img src="assets/img/gallery/gallery13.jpg" class="img-fluid rounded gallery-media" alt="">
-            </div>
-
-
-            <div class="col-lg-4 col-md-6">
-                <video class="img-fluid rounded gallery-media" controls muted>
-                    <source src="assets/img/gallery/gallery14.mp4" type="video/mp4">
-                </video>
-            </div>
-
-
-
-            <div class="col-lg-4 col-md-6">
-                <img src="assets/img/gallery/gallery15.jpg" class="img-fluid rounded gallery-media" alt="">
-            </div>
-
-        </div>
+<div id="gallery" class="section bg-light">
+  <div class="container">
+    <div class="section-heading text-center">
+      <h2>Galerija</h2>
+      <p>Naše aktivnosti i pejzaži Bjelašnice.</p>
     </div>
-</section>
 
+    <form id="gallery-upload-form" class="gallery-admin" hidden>
+      <label for="gallery-media-input" class="form-label">Dodaj slike ili video</label>
+      <div class="input-group">
+        <input type="file" class="form-control" name="media[]" id="gallery-media-input" multiple
+          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required>
+        <button type="submit" class="btn btn-primary">Otpremi</button>
+      </div>
+      <div class="form-text">Slike do 10 MB (JPG, PNG, WebP), video do 50 MB (MP4, WebM).</div>
+    </form>
 
-<script>
-    document.addEventListener("DOMContentLoaded", () => {
-        document.querySelectorAll("video.gallery-media").forEach(v => {
-            v.onended = () => {
-                v.currentTime = 0;
-                v.play();
-            };
-        });
-    });
-</script>
-
-<script>
-    function updateHeroVideo() {
-        const videoSlide = document.querySelector('.hero-video-slide');
-        const indicator = document.querySelector('.carousel-indicators li[data-bs-slide-to="0"]');
-
-        if (window.innerWidth > 768) {
-            if (videoSlide) videoSlide.style.display = 'none';
-            if (indicator) indicator.style.display = 'none';
-        } else {
-            if (videoSlide) videoSlide.style.display = 'block';
-            if (indicator) indicator.style.display = 'block';
-        }
-    }
-
-    // Run once on page load
-    updateHeroVideo();
-
-    // Update if the user resizes the window
-    window.addEventListener('resize', updateHeroVideo);
-</script>
-
-
-</section>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </div>
+</div>

@@ -23,8 +23,6 @@ echo "Gallery photos (max 1600 px)"
 for f in assets/img/gallery/*.jpg; do jpg "$f" '1600x1600>'; done
 echo "Hero photos (max 1920 px)"
 for f in assets/img/hero-carousel/*.jpg; do jpg "$f" '1920x1920>'; done
-echo "Other photos"
-jpg assets/img/about/torta.jpg '1280x1280>'
 
 echo "PNG (logo 96 px, others stripped)"
 convert assets/img/nav/logo.png -resize '96x96>' -strip -define png:compression-level=9 assets/img/nav/logo.tmp.png
@@ -58,6 +56,7 @@ video assets/video/skijanje.mp4 keep-audio
 for f in assets/img/gallery/*.mp4; do video "$f" keep-audio; done
 echo "Posters"
 poster assets/video/homepage.mp4 assets/video/homepage-poster.jpg
+poster assets/video/skijanje.mp4 assets/video/skijanje-poster.jpg
 for f in assets/img/gallery/*.mp4; do poster "$f" "${f%.mp4}-poster.jpg"; done
 
 echo "Gallery thumbnails (600 px, used in the grid; full size opens in the lightbox)"

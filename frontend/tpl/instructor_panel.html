@@ -1,59 +1,39 @@
-<section class="instructor-panel">
-    <div class="container">
-
-        <div class="instructor-header" id="instructor-header"></div>
-
-        <div class="summary-cards">
-            <div class="card">
-                <h4>Ukupno sati</h4>
-                <p id="total-hours">0</p>
-            </div>
-            <div class="card">
-                <h4>Buduce rezervacije</h4>
-                <p id="upcoming-bookings-count">0</p>
-            </div>
-        </div>
-
-        <h3>Buduce rezervacije</h3>
-        <table class="table table-striped booking-table" id="instructor-bookings-table">
-            <thead>
-                <tr>
-                    <th>Klijent</th>
-                    <th>Telefon</th>
-                    <th>Datum</th>
-                    <th>Vrijeme</th>
-                    <th>Tip</th>
-                    <th>Trajanje</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-
-        <!-- ✅ NEW AVAILABILITY UI -->
-        <div class="availability-calendar">
-            <h3>Namjestite svoju dostupnost (koje dane zelite biti dostupni za rad)</h3>
-
-            <!-- CURRENT WEEK -->
-            <div class="week-container">
-                <h4>Ova sedmica</h4>
-                <div class="week-days this-week"></div>
-            </div>
-
-            <!-- NEXT WEEK -->
-            <div class="week-container">
-                <h4>Sljedeća sedmica</h4>
-                <div class="week-days next-week"></div>
-            </div>
-
-            <button type="button" class="save-availability">Spasite Dostupnost</button>
-        </div>
-
+<div class="page panel-page instructor-panel">
+  <div class="container">
+    <div class="panel-header">
+      <div>
+        <h1 id="instructor-greeting">Moj panel</h1>
+        <p class="text-muted mb-0">Instruktor skijanja</p>
+      </div>
     </div>
-</section>
 
-<script>
-    InstructorPanelService.loadHeader();
-    InstructorPanelService.loadBookings();
-    InstructorPanelService.initAvailability();
-</script>
+    <div class="stat-row">
+      <div class="stat-card">
+        <span class="stat-value" id="stat-hours">–</span>
+        <span class="stat-label">sati ovog mjeseca</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="stat-upcoming">–</span>
+        <span class="stat-label">nadolazećih časova ovog mjeseca</span>
+      </div>
+    </div>
+
+    <section class="panel-section" aria-labelledby="availability-title">
+      <div class="panel-section-head">
+        <h2 id="availability-title">Dostupnost</h2>
+        <button type="button" class="btn btn-primary btn-sm" id="save-availability" disabled>Sačuvaj promjene</button>
+      </div>
+      <div id="availability-weeks"></div>
+      <div class="availability-legend" aria-hidden="true">
+        <span><i class="legend-swatch available"></i>Dostupan</span>
+        <span><i class="legend-swatch"></i>Nedostupan</span>
+        <span><i class="bi bi-lock-fill"></i>Ima rezervaciju</span>
+      </div>
+    </section>
+
+    <section class="panel-section" aria-labelledby="instructor-bookings-title">
+      <h2 id="instructor-bookings-title">Nadolazeći časovi</h2>
+      <div id="instructor-bookings" aria-live="polite"></div>
+    </section>
+  </div>
+</div>
