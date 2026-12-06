@@ -46,6 +46,8 @@ CREATE TABLE `bookings` (
   `participant_phone` varchar(32) DEFAULT NULL,
   `ski_school_week_id` int DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `cancelled_at` datetime DEFAULT NULL,
+  `cancelled_by` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`),
   KEY `service_id` (`service_id`),
@@ -63,6 +65,13 @@ CREATE TABLE `rate_limits` (
   `hits` int NOT NULL,
   PRIMARY KEY (`bucket`),
   KEY `idx_rate_limits_window` (`window_start`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `report_runs` (
+  `report_date` date NOT NULL,
+  `sent_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`report_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `reviews` (
