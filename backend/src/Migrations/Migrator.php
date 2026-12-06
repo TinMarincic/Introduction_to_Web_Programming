@@ -7,19 +7,28 @@ namespace UniSport\Migrations;
 use PDO;
 
 /**
- * Applies database/migrations/*.php in name order, once each.
+ * Applies database/migrations/*.php in name order, once each, then runs every
+ * database/ensure/*.php check (on every run, never recorded).
  *
  * Every migration must be idempotent on its own (checks information_schema
  * before each change) because MySQL/TiDB DDL is not transactional: if a run
  * is interrupted, re-running it completes the remaining steps.
+ *
+ * Ensure steps are for conditions that may only become satisfiable later,
+ * e.g. a unique index that needs someone to resolve duplicate rows first:
+ * they apply the change as soon as it is safe and otherwise print a WARNING
+ * on every run until the data is fixed.
  */
 final class Migrator
 {
     /** @var list<string> */
     public array $log = [];
 
-    public function __construct(public readonly PDO $pdo, private readonly string $directory)
-    {
+    public function __construct(
+        public readonly PDO $pdo,
+        private readonly string $directory,
+        private readonly ?string $ensureDirectory = null,
+    ) {
     }
 
     /** @return list<string> versions applied in this run */
@@ -48,7 +57,21 @@ final class Migrator
             $stmt->execute(['v' => $version]);
             $applied[] = $version;
         }
+        $this->runEnsureSteps();
         return $applied;
+    }
+
+    private function runEnsureSteps(): void
+    {
+        if ($this->ensureDirectory === null) {
+            return;
+        }
+        $files = glob(rtrim($this->ensureDirectory, '/') . '/*.php') ?: [];
+        sort($files, SORT_STRING);
+        foreach ($files as $file) {
+            $step = require $file;
+            $step($this);
+        }
     }
 
     public function note(string $message): void
@@ -165,7 +188,9 @@ final class Migrator
             }
         }
         $this->exec("ALTER TABLE `{$table}` MODIFY COLUMN `{$column}` {$definition}");
-        $this->note("modified {$table}.{$column} from {$current['column_type']} to {$targetType}");
+        $was = $current['column_type'] . ($current['is_nullable'] === 'YES' ? ' NULL' : ' NOT NULL')
+            . ' DEFAULT ' . ($current['column_default'] ?? 'NULL');
+        $this->note("modified {$table}.{$column}: {$was} -> {$definition}");
     }
 
     /** Drops a legacy column only when every value is NULL (or the column is absent). */

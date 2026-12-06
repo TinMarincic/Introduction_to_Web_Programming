@@ -9,8 +9,7 @@ use UniSport\Migrations\Migrator;
  * DigitalOcean deployment to the v2 schema (database/schema.sql).
  *
  * Non-destructive: legacy columns are dropped only when every value is NULL,
- * column types are only changed when existing data fits, duplicate user
- * emails are reported instead of deleted. Safe to re-run.
+ * column types are only changed when existing data fits. Safe to re-run.
  */
 return static function (Migrator $m): void {
     $opts = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci';
@@ -87,17 +86,9 @@ return static function (Migrator $m): void {
             $m->note('dropped users.reset_token (raw tokens)');
         }
 
-        if (!$m->indexExists('users', 'uniq_users_username')) {
-            $dupes = (int) $m->scalar(
-                'SELECT COUNT(*) FROM (SELECT username FROM users WHERE username IS NOT NULL GROUP BY username HAVING COUNT(*) > 1) d'
-            );
-            if ($dupes > 0) {
-                $m->note("WARNING: {$dupes} email addresses are used by more than one account; unique index NOT added. Resolve manually, then re-run.");
-            } else {
-                $m->exec('ALTER TABLE `users` ADD UNIQUE KEY `uniq_users_username` (`username`)');
-                $m->note('added unique index on users.username');
-            }
-        }
+        // The unique index on users.username is added by
+        // database/ensure/users_unique_email.php, which runs on every migrate
+        // (an old database may hold duplicate emails that must be resolved first).
         foreach (['idx_users_role' => 'role', 'idx_users_verification' => 'verification_token_hash', 'idx_users_reset' => 'reset_token_hash'] as $index => $col) {
             if (!$m->indexExists('users', $index)) {
                 $m->exec("ALTER TABLE `users` ADD KEY `{$index}` (`{$col}`)");

@@ -31,7 +31,7 @@ CREATE TABLE `bookings` (
   `date` date DEFAULT NULL,
   `num_of_hours` int DEFAULT NULL,
   `start_time` time DEFAULT NULL,
-  `status` enum('confirmed','pending','cancelled') DEFAULT NULL,
+  `status` enum('confirmed','pending','cancelled') NOT NULL DEFAULT 'confirmed',
   `week` varchar(30) DEFAULT NULL,
   `first_name` varchar(100) DEFAULT NULL,
   `last_name` varchar(100) DEFAULT NULL,

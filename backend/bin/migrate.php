@@ -19,7 +19,11 @@ if (PHP_SAPI !== 'cli') {
 App::bootstrapEnvironment(dirname(__DIR__));
 
 try {
-    $migrator = new Migrator(Database::connection(), dirname(__DIR__) . '/database/migrations');
+    $migrator = new Migrator(
+        Database::connection(),
+        dirname(__DIR__) . '/database/migrations',
+        dirname(__DIR__) . '/database/ensure',
+    );
     $applied = $migrator->run();
     foreach ($migrator->log as $line) {
         fwrite(STDOUT, $line . PHP_EOL);

@@ -43,6 +43,8 @@ test('fresh install and legacy upgrade produce identical structure; data preserv
     assert.match(r.stdout, /converted 3 placeholder blocker bookings/);
     assert.match(r.stdout, /linked 2 ski-school bookings/);
     assert.match(r.stdout, /marked 1 services as ski_school/);
+    assert.match(r.stdout, /set status 'confirmed' on 2 bookings that had none/);
+    assert.match(r.stdout, /added unique index on users\.username/);
     assert.doesNotMatch(r.stdout, /KEPT|WARNING/);
 
     const a = await structure(fresh);
@@ -79,8 +81,12 @@ test('fresh install and legacy upgrade produce identical structure; data preserv
 
     const [blocked] = await db.query("SELECT DATE_FORMAT(date, '%Y-%m-%d') d FROM blocked_dates ORDER BY date");
     assert.deepEqual(blocked.map((x) => x.d), ['2026-02-01', '2026-02-02']);
-    const [bookings] = await db.query('SELECT id, ski_school_week_id, week, is_vegetarian FROM bookings ORDER BY id');
+    const [bookings] = await db.query('SELECT id, ski_school_week_id, week, is_vegetarian, status FROM bookings ORDER BY id');
     assert.deepEqual(bookings.map((x) => x.id), [1, 2, 3, 7]);
+    // Old ski-school sign-ups had no status; they count as confirmed now (and NULL is no longer possible).
+    assert.deepEqual(bookings.map((x) => x.status), ['confirmed', 'confirmed', 'confirmed', 'confirmed']);
+    const [[statusCol]] = await db.query("SELECT IS_NULLABLE n, COLUMN_DEFAULT d FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bookings' AND COLUMN_NAME = 'status'");
+    assert.deepEqual(statusCol, { n: 'NO', d: 'confirmed' });
     const [weeks] = await db.query('SELECT id, code FROM ski_school_weeks');
     const weekId = Object.fromEntries(weeks.map((w) => [w.code, w.id]));
     assert.equal(bookings[1].ski_school_week_id, weekId.sedmica_1);
@@ -111,7 +117,7 @@ test('fresh install and legacy upgrade produce identical structure; data preserv
   }
 });
 
-test('legacy columns with data are kept; duplicate emails block the unique index with a warning', async () => {
+test('legacy columns with data are kept; duplicate emails block the unique index with a warning on every run until fixed', async () => {
   const legacy = 'unisport_t_mig_legacy2';
   await createDatabase(legacy);
   try {
@@ -133,6 +139,25 @@ test('legacy columns with data are kept; duplicate emails block the unique index
     assert.equal(idx.length, 0);
     const [[count]] = await db.query("SELECT COUNT(*) n FROM users WHERE username IN ('uma@legacy.test')");
     assert.equal(count.n, 2, 'duplicate accounts are not deleted');
+
+    // The check is not recorded as done: every run repeats the warning,
+    // naming the addresses and accounts, until someone resolves them.
+    let again = runMigrate(legacy);
+    assert.equal(again.code, 0);
+    assert.match(again.stdout, /up to date/);
+    assert.match(again.stdout, /WARNING: 1 email addresses are used by more than one account/);
+    assert.match(again.stdout, /WARNING: {3}uma@legacy\.test \(2 accounts: ids 4,20\)/);
+
+    // Once resolved, the next run adds the index; later runs stay quiet.
+    await db.query("UPDATE users SET username = 'uma.stari@legacy.test' WHERE id = 20");
+    again = runMigrate(legacy);
+    assert.equal(again.code, 0, again.stderr);
+    assert.match(again.stdout, /added unique index on users\.username/);
+    assert.doesNotMatch(again.stdout, /WARNING/);
+    const [idx2] = await db.query("SHOW INDEX FROM users WHERE Key_name = 'uniq_users_username'");
+    assert.equal(idx2.length, 1);
+    again = runMigrate(legacy);
+    assert.equal(again.stdout.trim(), 'Database is up to date.');
     await db.end();
   } finally {
     await dropDatabase(legacy);
