@@ -1,254 +1,180 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bs">
 
 <head>
   <meta charset="utf-8">
-  <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>Unisport</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unisport – škola skijanja na Bjelašnici</title>
   <meta name="description"
-    content="Škola skijanja Unisport – 20 godina iskustva na Bjelašnici. Ski škola za djecu i odrasle, privatni časovi skijanja i obuke uz licencirane instruktore u Sarajevu.">
-  <meta name="keywords" content="
-škola skijanja Bjelašnica, škola skijanja Sarajevo, ski škola Bjelašnica, ski škola Sarajevo,
-privatni časovi skijanja, privatni treninzi skijanja, ski instruktor Bjelašnica, ski instruktor Sarajevo,
-časovi skijanja za djecu, časovi skijanja za odrasle, obuka skijanja Bjelašnica, početni kurs skijanja,
-napredni kurs skijanja, ski trening Sarajevo, ski trening Bjelašnica, najbolja ski škola Sarajevo,
-najbolja ski škola Bjelašnica, zimske aktivnosti Bjelašnica, Unisport Bjelašnica, Unisport Sarajevo,
-ski school Bjelasnica, ski school Sarajevo, best ski school Bjelasnica, best ski school Sarajevo,
-private ski lessons Bjelasnica, private ski lessons Sarajevo, ski instructor Bjelasnica,
-ski instructor Sarajevo, ski lessons for kids, ski lessons for adults, beginner ski lessons Bjelasnica,
-advanced ski lessons Bjelasnica, ski training Bjelasnica, ski training Sarajevo, learn to ski Bjelasnica,
-family ski lessons Bjelasnica, ski courses Bjelasnica, winter activities Bjelasnica, ski vacation Sarajevo,
-ski holiday Bjelasnica, Unisport Ski School
-">
+    content="Škola skijanja Unisport – više od 20 godina na Bjelašnici. Januarska ski škola za djecu i odrasle i privatni časovi skijanja s licenciranim instruktorima.">
+  <link rel="canonical" href="https://skiunisport.com/">
+  <meta name="theme-color" content="#d9232d">
 
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Unisport">
+  <meta property="og:locale" content="bs_BA">
+  <meta property="og:url" content="https://skiunisport.com/">
+  <meta property="og:title" content="Unisport – škola skijanja na Bjelašnici">
+  <meta property="og:description"
+    content="Januarska ski škola i privatni časovi skijanja s licenciranim instruktorima na Bjelašnici.">
+  <meta property="og:image" content="https://skiunisport.com/assets/img/hero-carousel/pozadina1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
 
-  <!-- Favicons -->
-  <link rel="icon" type="image/x-icon" href="favicon.ico" />
-  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
-
-
-  <!-- Fonts and Icons -->
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;500;700;900&display=swap"
-    rel="stylesheet">
-  <link href="vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
-
-  <!-- Vendor CSS Files -->
+  <link href="css/fonts.css" rel="stylesheet">
   <link href="vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
   <link href="vendor/aos/aos.css" rel="stylesheet">
-  <link href="vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
-  <link href="vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
-
-  <!-- Main CSS File -->
+  <link href="vendor/glightbox/glightbox.min.css" rel="stylesheet">
+  <link href="vendor/toastr/toastr.min.css" rel="stylesheet">
+  <link href="vendor/flatpickr/flatpickr.min.css" rel="stylesheet">
+  <link href="vendor/intl-tel-input/css/intlTelInput.min.css" rel="stylesheet">
   <link href="css/main.css" rel="stylesheet">
-
-  <!-- Flatpickr CSS -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-
-  <!-- SPApp CSS -->
-  <link href="css/spapp.css" rel="stylesheet" />
-
-  <!-- TOASTR CSS should be last in head -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
-
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.19/css/intlTelInput.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.19/js/intlTelInput.min.js"></script>
-
 </head>
 
+<body>
+  <a class="skip-link" href="#spapp">Preskoči na sadržaj</a>
 
-<body class="index-page">
-
-  <!-- ======= Header ======= -->
   <header id="header" class="header d-flex align-items-center sticky-top">
     <div class="container-fluid container-xl position-relative d-flex align-items-center">
 
       <a href="#home" class="logo d-flex align-items-center me-auto">
-        <img src="assets/img/nav/logo.png" alt="Unisport Logo">
-        <h1 class="sitename">Unisport</h1>
+        <img src="assets/img/nav/logo.png" alt="" width="36" height="36">
+        <span class="sitename">Unisport</span>
       </a>
 
-      <nav id="navmenu" class="navmenu">
-        <!-- Inside Header -->
+      <nav id="navmenu" class="navmenu" aria-label="Glavni meni">
         <ul id="nav-links">
-          <li><a href="#home">Početna</a></li>
-          <li><a href="#about">O Nama</a></li>
-          <li id="nav-team"><a href="#team">Tim</a></li>
-          <li><a href="#reviews">Recenzije</a></li>
-          <li><a href="#services">Usluge</a></li>
-          <li id="nav-booking"><a href="#booking">Rezervacija</a></li>
-          <li id="nav-contact"><a href="#contact">Kontaktirajte nas</a></li>
-
+          <li><a href="#home" data-view="home">Početna</a></li>
+          <li><a href="#about" data-view="about">O nama</a></li>
+          <li data-hide-for="instructor"><a href="#team" data-view="team">Tim</a></li>
+          <li><a href="#reviews" data-view="reviews">Recenzije</a></li>
+          <li><a href="#services" data-view="services">Usluge</a></li>
+          <li data-hide-for="instructor"><a href="#booking" data-view="booking">Rezervacija</a></li>
+          <li data-hide-for="instructor"><a href="#contact" data-view="contact">Kontakt</a></li>
+          <li data-only-for="admin" hidden><a href="#admin_panel" data-view="admin_panel">Admin panel</a></li>
+          <li data-only-for="instructor" hidden><a href="#instructor_panel" data-view="instructor_panel">Moj panel</a></li>
         </ul>
-        <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
+        <button type="button" class="mobile-nav-toggle d-xl-none" aria-label="Otvori meni" aria-expanded="false"
+          aria-controls="nav-links"><i class="bi bi-list" aria-hidden="true"></i></button>
       </nav>
 
-      <a class="btn-getstarted" href="#sign_in">Prijavi se</a>
+      <a class="btn-getstarted" id="auth-button" href="#sign_in">Prijava</a>
     </div>
   </header>
 
-  <!-- End Header -->
-
-  <!-- ======= Main Content (SPApp) ======= -->
-  <main id="spapp" role="main">
-    <section id="home" data-load="tpl/home.html"></section>
-    <section id="about" data-load="tpl/about.html"></section>
-    <section id="team" data-load="tpl/team.html"></section>
-    <section id="reviews" data-load="tpl/reviews.html"></section>
-    <section id="services" data-load="tpl/services.html"></section>
-    <section id="booking" data-load="tpl/booking.html"></section>
-    <section id="contact" data-load="tpl/contact.html"></section>
-    <section id="sign_in" data-load="tpl/sign_in.html"></section>
-    <section id="register" data-load="tpl/register.html"></section>
-    <section id="admin_panel" data-load="tpl/admin_panel.html"></section>
-    <section id="instructor_panel" data-load="tpl/instructor_panel.html"></section>
-    <section id="forgot_password" data-load="tpl/forgot_password.html"></section>
-    <section id="reset_password" data-load="tpl/reset_password.html"></section>
+  <main id="spapp" tabindex="-1">
+    <section id="view-home" data-template="tpl/home"></section>
+    <section id="view-about" data-template="tpl/about"></section>
+    <section id="view-team" data-template="tpl/team"></section>
+    <section id="view-reviews" data-template="tpl/reviews"></section>
+    <section id="view-services" data-template="tpl/services"></section>
+    <section id="view-booking" data-template="tpl/booking"></section>
+    <section id="view-contact" data-template="tpl/contact"></section>
+    <section id="view-sign_in" data-template="tpl/sign_in"></section>
+    <section id="view-register" data-template="tpl/register"></section>
+    <section id="view-forgot_password" data-template="tpl/forgot_password"></section>
+    <section id="view-reset_password" data-template="tpl/reset_password"></section>
+    <section id="view-admin_panel" data-template="tpl/admin_panel"></section>
+    <section id="view-instructor_panel" data-template="tpl/instructor_panel"></section>
   </main>
-  <!-- End Main -->
 
-  <!-- ======= Footer ======= -->
-  <footer id="footer" class="footer dark-background">
+  <footer id="footer" class="footer">
     <div class="container footer-top">
       <div class="row gy-4">
 
-        <div class="col-lg-3 col-md-6 footer-about">
-          <a href="home.html" class="logo d-flex align-items-center">
+        <div class="col-lg-4 col-md-6 footer-about">
+          <a href="#home" class="logo d-flex align-items-center">
             <span class="sitename">Unisport</span>
           </a>
-          <div class="footer-contact pt-3">
+          <div class="footer-contact">
             <p>Bjelašnica, Babin Do 71000</p>
-            <p class="mt-3"><strong>Telefon:</strong> <span>+387 61 337 548</span></p>
-            <p><strong>Email:</strong> <span>unisportskolaskijanja@gmail.com</span></p>
+            <p><strong>Telefon:</strong> <a href="tel:+38761337548">+387 61 337 548</a></p>
+            <p><strong>Email:</strong> <a href="mailto:unisportskolaskijanja@gmail.com">unisportskolaskijanja@gmail.com</a></p>
           </div>
-          <div class="social-links d-flex mt-4">
-            <a href="https://www.facebook.com/p/%C5%A0kola-skijanja-Unisport-100066648347319/" class="facebook"
-              target="_blank" rel="noopener noreferrer">
-              <i class="bi bi-facebook"></i>
-            </a>
-
-            <a href="https://www.instagram.com/skiunisport/" class="instagram" target="_blank"
-              rel="noopener noreferrer">
-              <i class="bi bi-instagram"></i>
-            </a>
+          <div class="social-links d-flex">
+            <a href="https://www.facebook.com/p/%C5%A0kola-skijanja-Unisport-100066648347319/" target="_blank"
+              rel="noopener noreferrer" aria-label="Facebook"><i class="bi bi-facebook" aria-hidden="true"></i></a>
+            <a href="https://www.instagram.com/skiunisport/" target="_blank" rel="noopener noreferrer"
+              aria-label="Instagram"><i class="bi bi-instagram" aria-hidden="true"></i></a>
           </div>
         </div>
 
-        <div class="col-lg-2 col-md-6 footer-links">
-          <h4>Linkovi</h4>
-          <!-- Inside Footer -->
+        <div class="col-lg-4 col-md-6 footer-links">
+          <h2 class="footer-heading">Linkovi</h2>
           <ul>
             <li><a href="#home">Početna</a></li>
-            <li><a href="#about">O Nama</a></li>
-            <li id="footer-team"><a href="#team">Tim</a></li>
+            <li><a href="#about">O nama</a></li>
+            <li data-hide-for="instructor"><a href="#team">Tim</a></li>
             <li><a href="#reviews">Recenzije</a></li>
             <li><a href="#services">Usluge</a></li>
-            <li id="footer-booking"><a href="#booking">Rezervacija</a></li>
-            <li id="footer-contact"><a href="#contact">Kontaktirajte nas</a></li>
+            <li data-hide-for="instructor"><a href="#booking">Rezervacija</a></li>
+            <li data-hide-for="instructor"><a href="#contact">Kontakt</a></li>
           </ul>
         </div>
 
-        <div class="col-lg-4 col-md-6">
-          <img src="assets/img/footer/Vucko-removebg-preview.png" alt="Unisport Image" class="footer-image">
+        <div class="col-lg-4 col-md-12 footer-mascot">
+          <img src="assets/img/footer/Vucko-removebg-preview.png" alt="Vučko, maskota Bjelašnice" width="200"
+            height="212" loading="lazy">
         </div>
 
       </div>
     </div>
 
-    <div class="container copyright text-center mt-4">
-      <p>© Copyright <strong class="px-1 sitename">Unisport</strong> All Rights Reserved</p>
+    <div class="container copyright">
+      <p>© <span id="copyright-year">2026</span> <strong class="sitename">Unisport</strong>. Sva prava zadržana.</p>
     </div>
   </footer>
-  <!-- End Footer -->
 
-  <!-- Scroll Top Button -->
-  <a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center">
-    <i class="bi bi-arrow-up-short"></i>
-  </a>
+  <button type="button" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center"
+    aria-label="Na vrh stranice"><i class="bi bi-arrow-up-short" aria-hidden="true"></i></button>
 
-  <!-- Preloader -->
-  <div id="preloader"></div>
+  <div id="preloader" aria-hidden="true"></div>
 
+  <!-- Shared confirm dialog (js/utils.js -> UI.confirm) -->
+  <div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="confirm-modal-title">Potvrda</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+        </div>
+        <div class="modal-body" id="confirm-modal-message"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Odustani</button>
+          <button type="button" class="btn btn-danger" id="confirm-modal-ok">Potvrdi</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  <!-- ========== SCRIPTS ========== -->
-
-  <script>
-    // Capture token BEFORE SPA routing
-    window.resetToken = null;
-
-    const originalHash = window.location.hash;
-
-    if (originalHash.startsWith("#reset_password/token=")) {
-      window.resetToken = originalHash.split("token=")[1];
-      // Force SPApp to load only the view
-      window.location.hash = "#reset_password";
-    }
-
-    console.log("Captured token:", window.resetToken);
-  </script>
-
-
-  <!-- 1) jQuery core  -->
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-
-  <!-- 2) jQuery Validation plugin -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.17.0/jquery.validate.min.js"></script>
-
-
-  <!-- BlockUI Plugin -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.blockUI/2.70/jquery.blockUI.min.js"></script>
-
-
-  <!-- 3) Vendor Bootstrap bundle -->
+  <script src="vendor/jquery/jquery.min.js"></script>
+  <script src="vendor/jquery-validation/jquery.validate.min.js"></script>
   <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-
-  <!-- 4) PHP Email Form validation (vendor/php-email-form) -->
-  <script src="vendor/php-email-form/validate.js"></script>
-
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-
-  <!-- 5) Other vendor JS -->
+  <script src="vendor/toastr/toastr.min.js"></script>
+  <script src="vendor/flatpickr/flatpickr.min.js"></script>
+  <script src="vendor/flatpickr/bs.js"></script>
+  <script src="vendor/intl-tel-input/js/intlTelInput.min.js"></script>
   <script src="vendor/aos/aos.js"></script>
-  <script src="vendor/glightbox/js/glightbox.min.js"></script>
-  <script src="vendor/imagesloaded/imagesloaded.pkgd.min.js"></script>
-  <script src="vendor/isotope-layout/isotope.pkgd.min.js"></script>
-  <script src="vendor/purecounter/purecounter_vanilla.js"></script>
-  <script src="vendor/waypoints/noframework.waypoints.js"></script>
-  <script src="vendor/swiper/swiper-bundle.min.js"></script>
+  <script src="vendor/glightbox/glightbox.min.js"></script>
 
-  <!-- 6) Main JS -->
-  <script src="js/main.js"></script>
-
-  <!-- 7) SPApp loader & custom -->
-  <script src="js/jquery.spapp.js"></script>
-  <script src="js/custom.js"></script>
-
-  <!-- 8) CDN Bootstrap bundle -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-  <!-- 9) Toastr -->
-  <script src="https://cdn.jsdelivr.net/npm/toastr@2.1.4/build/toastr.min.js"></script>
-
-  <!-- 10) utilities -->
-  <script src="utils/constants.js"></script>
-  <script src="utils/rest-client.js"></script>
-  <script src="utils/utils.js"></script>
-
-
-  <!-- 11) services -->
-  <script src="services/user-service.js"></script>
-  <script src="services/instructor-panel-service.js"></script>
-  <script src="services/admin-panel-service.js"></script>
-  <script src="services/client-service.js"></script>
-  <script src="services/booking-service.js"></script>
-
-  <!-- 12) Initialize once DOM is ready -->
-  <script>
-    $(function () {
-      UserService.init();
-    });
-  </script>
-
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pages/home.js"></script>
+  <script src="js/pages/team.js"></script>
+  <script src="js/pages/reviews.js"></script>
+  <script src="js/pages/services.js"></script>
+  <script src="js/pages/contact.js"></script>
+  <script src="js/pages/auth.js"></script>
+  <script src="js/pages/booking.js"></script>
+  <script src="js/pages/admin.js"></script>
+  <script src="js/pages/instructor.js"></script>
+  <script src="js/app.js"></script>
 </body>
 
 </html>
