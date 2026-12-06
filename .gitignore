@@ -1,0 +1,20 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Database dumps and private exports (real customer data)
+_private/
+*.sql.gz
+*dump*.sql
+prod*.sql
+
+# Dependencies and test output
+node_modules/
+test-results/
+playwright-report/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

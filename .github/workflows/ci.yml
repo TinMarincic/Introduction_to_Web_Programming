@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests (PHP 8.5, MySQL 8.4)
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_pw
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_root_pw"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_mysql, gd, curl, fileinfo, simplexml, exif
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Composer install and audit
+        working-directory: backend
+        run: |
+          composer validate --no-check-publish
+          composer install --no-interaction --no-progress
+          composer audit --locked
+      - name: PHP lint
+        working-directory: backend
+        run: find public src bin database tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: API, migration and S3 client tests
+        working-directory: backend/tests
+        env:
+          TEST_DB_HOST: 127.0.0.1
+          TEST_DB_PORT: "3306"
+          TEST_DB_USER: root
+          TEST_DB_PASSWORD: ci_root_pw
+          TEST_PHP: php
+        run: |
+          npm ci
+          npm test
+      - name: SigV4 signer test vectors
+        working-directory: backend
+        run: php tests/php/run.php
+
+  docker:
+    name: Docker image builds and serves /health
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t unisport-api backend
+      - name: Smoke test
+        run: |
+          docker run -d --name api -e PORT=8080 -e APP_ENV=development -e RUN_MIGRATIONS=0 -p 8080:8080 unisport-api
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/health
+          # Only public/ may be served: these must not be reachable.
+          for p in /.env /composer.json /src/App.php /vendor/autoload.php /bin/migrate.php; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080$p")
+            echo "$p -> $code"; [ "$code" != "200" ] || { echo "$p is publicly readable"; exit 1; }
+          done
+          docker logs api
+
+  frontend:
+    name: Frontend browser tests (Chrome)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Playwright tests (mocked API)
+        working-directory: tests/frontend
+        run: |
+          npm ci
+          npx playwright test
