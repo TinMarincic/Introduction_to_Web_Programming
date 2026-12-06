@@ -34,6 +34,8 @@ test('summary and bookings show only the instructor\'s own data', async () => {
   assert.equal(mine[0].client_name, 'Korisnik Jedan');
   assert.equal(mine[0].phone, '+387 61 100 001');
   assert.equal(mine[0].start_time, '09:00');
+  const [service] = await app.query('SELECT name FROM services WHERE id = 1');
+  assert.equal(mine[0].service_name, service.name, 'the panel shows the booked service (QA B20)');
   const other = (await app.request('GET', '/me/instructor/bookings', { token: marko })).json;
   assert.equal(other.length, 0);
 

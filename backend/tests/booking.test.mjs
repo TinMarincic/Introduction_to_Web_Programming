@@ -122,6 +122,14 @@ test('admins can book on behalf of a phone client with participant details', asy
   const sent = await app.mailsSince(before, 1);
   assert.deepEqual(sent.map((x) => x.to), [SEED.lejla.username], 'instructor only: no confirmation for the admin\'s own phone booking');
   assert.match(sent[0].subject, /Telefonski Gost/);
+
+  // The admin's own list shows who the lesson is for (QA B24).
+  const listed = (await app.request('GET', '/me/bookings', { token: admin })).json.find((b) => b.id === r.json.booking_id);
+  assert.equal(listed.participant_first_name, 'Telefonski');
+  assert.equal(listed.participant_last_name, 'Gost');
+  assert.equal(listed.participant_phone, row.participant_phone);
+  assert.equal(listed.week_start_date, null);
+  assert.equal(listed.week_end_date, null);
 });
 
 test('GET /me/bookings shows only the caller\'s bookings', async () => {
@@ -132,6 +140,9 @@ test('GET /me/bookings shows only the caller\'s bookings', async () => {
   const owners = await app.query(`SELECT DISTINCT user_id FROM bookings WHERE id IN (${ids.join(',')})`);
   assert.deepEqual(owners.map((o) => o.user_id), [SEED.user1.id]);
   assert.equal(mine.json[0].instructor_name, 'Ana');
+  for (const key of ['participant_first_name', 'participant_last_name', 'participant_phone', 'week_start_date', 'week_end_date']) {
+    assert.ok(key in mine.json[0], key);
+  }
   assert.equal(mine.headers.get('cache-control'), 'no-store');
 });
 
@@ -237,6 +248,9 @@ test('ski school: booking, validation, capacity and inactive weeks', async () =>
 
   const mine = (await app.request('GET', '/me/bookings', { token: user1 })).json.find((b) => b.id === ok.json.booking_id);
   assert.equal(mine.week_label, week.label);
+  assert.equal(mine.week_start_date, week.start_date, 'week dates for the booking card (UX15)');
+  assert.equal(mine.week_end_date, week.end_date);
+  assert.equal(mine.participant_first_name, null);
   assert.equal(mine.allergies, 'kikiriki');
 });
 

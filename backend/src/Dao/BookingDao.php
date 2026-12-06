@@ -154,8 +154,10 @@ final class BookingDao extends BaseDao
         return $this->all(
             "SELECT b.id, b.session_type, b.date, DATE_FORMAT(b.start_time, '%H:%i') AS start_time, b.num_of_hours, b.status,
                     s.name AS service_name, i.name AS instructor_name, i.surname AS instructor_surname,
-                    w.label AS week_label, b.first_name, b.last_name, b.phone_number, b.date_of_birth, b.ski_level,
-                    b.address, b.is_vegetarian, b.allergies
+                    w.label AS week_label, w.start_date AS week_start_date, w.end_date AS week_end_date,
+                    b.first_name, b.last_name, b.phone_number, b.date_of_birth, b.ski_level,
+                    b.address, b.is_vegetarian, b.allergies,
+                    b.participant_first_name, b.participant_last_name, b.participant_phone
              FROM bookings b
              LEFT JOIN services s ON s.id = b.service_id
              LEFT JOIN users i ON i.id = b.instructor_id
@@ -173,8 +175,10 @@ final class BookingDao extends BaseDao
     {
         return $this->all(
             'SELECT b.id AS booking_id, ' . self::CLIENT_NAME . ' AS client_name, ' . self::CLIENT_PHONE . " AS phone,
-                    b.date, DATE_FORMAT(b.start_time, '%H:%i') AS start_time, b.session_type, b.num_of_hours, b.status
+                    b.date, DATE_FORMAT(b.start_time, '%H:%i') AS start_time, b.session_type, b.num_of_hours, b.status,
+                    s.name AS service_name
              FROM bookings b JOIN users c ON c.id = b.user_id
+             LEFT JOIN services s ON s.id = b.service_id
              WHERE b.instructor_id = :iid AND b.date >= :today AND b.status <> 'cancelled' AND c.is_system = 0
              ORDER BY b.date, b.start_time",
             ['iid' => $instructorId, 'today' => $today]
