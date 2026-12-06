@@ -4,8 +4,13 @@
 // The seed accounts come from backend/database/seed.dev.sql.
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
+import { execSync } from "node:child_process";
 
 const MAIL_LOG = process.env.E2E_MAIL_LOG || "/tmp/unisport-mail.log";
+// Optional: a shell command that reads SQL on stdin and runs it on the backend's database, e.g.
+//   E2E_MYSQL="mysql -h 127.0.0.1 -u root unisport". Used to move a lesson into the past, because
+// reviews are only open to visitors whose lesson has already taken place. Without it that part is skipped.
+const MYSQL = process.env.E2E_MYSQL || "";
 const ADMIN = { email: "admin@unisport.test", password: "DevAdmin#2026" };
 const INSTRUCTOR = { email: "ana.instruktor@unisport.test", password: "DevInstructor#2026", name: "Ana Primjer" };
 
@@ -79,7 +84,8 @@ test("book a private lesson, see it, review, cancel it; join the ski school", as
   await expect(page.locator("#auth-button")).toHaveText("Odjava");
   await page.goto("/#booking");
   await page.click('label.choice-card:has(input[value="privateInstruction"])');
-  await page.selectOption("#booking-service", { label: "1 na 1" });
+  // The option text also carries the price ("1 na 1 · 60 KM/sat").
+  await page.selectOption("#booking-service", await page.locator("#booking-service option", { hasText: /^1 na 1\b/ }).getAttribute("value"));
   await page.evaluate((d) => document.querySelector("#booking-date")._flatpickr.setDate(d, true), tomorrow);
   await page.selectOption("#booking-instructor-select", { label: INSTRUCTOR.name });
   const slot = page.locator(".slot:not([disabled])").first();
@@ -109,22 +115,37 @@ test("book a private lesson, see it, review, cancel it; join the ski school", as
   await expect(page.locator(".toast-success", { hasText: "školu skijanja" })).toBeVisible();
   await expect(page.locator(".booking-card")).toHaveCount(2);
 
-  // Review (allowed because the user has a booking)
-  await page.goto("/#reviews");
-  await expect(page.locator("#add-review-container")).toBeVisible();
-  await page.click("#add-review-container button");
-  await page.click('label[for="grade-5"]');
-  await page.fill("#review-note", "E2E: <b>odlično</b> " + stamp);
-  await page.click("#review-form [type=submit]");
-  await expect(page.locator("#review-list")).toContainText("E2E: <b>odlično</b> " + stamp);
-
   // Cancel the private lesson
-  await page.goto("/#booking");
   const card = page.locator(".booking-card", { hasText: INSTRUCTOR.name });
   await card.locator("[data-cancel]").click();
   await page.click("#confirm-modal-ok");
   await expect(page.locator(".booking-card", { hasText: INSTRUCTOR.name })).toHaveCount(0);
   await expect(page.locator(".booking-card")).toHaveCount(1);
+
+  // Reviews open only after a lesson has taken place.
+  await page.goto("/#reviews");
+  await expect(page.locator("#review-list")).toBeVisible();
+  await expect(page.locator("#add-review-container")).toBeHidden();
+  if (MYSQL) {
+    await page.goto("/#booking");
+    await page.click('label.choice-card:has(input[value="privateInstruction"])');
+    await page.selectOption("#booking-service", await page.locator("#booking-service option", { hasText: /^1 na 1\b/ }).getAttribute("value"));
+    await page.evaluate((d) => document.querySelector("#booking-date")._flatpickr.setDate(d, true), tomorrow);
+    await page.selectOption("#booking-instructor-select", { label: INSTRUCTOR.name });
+    await page.locator(".slot:not([disabled])").first().click();
+    await page.selectOption("#booking-hours", "1");
+    await page.click("#booking-submit");
+    await expect(page.locator(".toast-success", { hasText: "Privatni čas je rezervisan" })).toBeVisible();
+    execSync(MYSQL, { input: `UPDATE bookings b JOIN users u ON u.id = b.user_id SET b.date = DATE_SUB(CURDATE(), INTERVAL 1 DAY) WHERE u.username = '${user.email}' AND b.session_type = 'Private_instruction';` });
+    await page.goto("/#home");
+    await page.goto("/#reviews");
+    await expect(page.locator("#add-review-container")).toBeVisible();
+    await page.click("#add-review-container button");
+    await page.click('label[for="grade-5"]');
+    await page.fill("#review-note", "E2E: <b>odlično</b> " + stamp);
+    await page.click("#review-form [type=submit]");
+    await expect(page.locator("#review-list")).toContainText("E2E: <b>odlično</b> " + stamp);
+  }
   await signOut(page);
 });
 

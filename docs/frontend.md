@@ -83,8 +83,13 @@ closed days), instructor availability and password reset. Start the backend loca
 `MAIL_DRIVER=log` and `CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173`, then:
 
 ```bash
-E2E_MAIL_LOG=/path/to/mail.log npx playwright test --config playwright.e2e.config.mjs
+E2E_MAIL_LOG=/path/to/mail.log E2E_MYSQL="mysql -h 127.0.0.1 -u root unisport" \
+  npx playwright test --config playwright.e2e.config.mjs
 ```
+
+`E2E_MYSQL` is optional: a command that runs SQL from stdin on the backend's database. The test uses it to move a
+lesson into the past, because reviews open only after a lesson has taken place; without it the review step is
+skipped. The login rate limit counts per address, so empty the `rate_limits` table between repeated runs.
 
 ## Deploy (Cloudflare Pages)
 
