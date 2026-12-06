@@ -40,6 +40,9 @@ Rules the code follows: every API value is escaped (`Utils.esc`) or set with `te
   pills. Touch targets are at least 44 px, including calendar days and the phone country list.
 - **Templates** are requested without `.html` (`tpl/<view>`), as Cloudflare Pages serves them; `tests/frontend/server.mjs`
   does the same and sends the `_headers` policy.
+- **Unknown paths.** `404.html` is a static page (root-absolute asset paths, no scripts). Because it sits at the top
+  level, Cloudflare Pages answers every unknown path, nested ones too, with it and status 404 instead of falling back
+  to `index.html`; `tests/frontend/server.mjs` does the same. `index.html` uses root-absolute paths as well.
 - **CSP.** `style-src 'self'` with `style-src-attr 'unsafe-inline'`; the reason is written in `frontend/_headers`.
 
 ## Run locally

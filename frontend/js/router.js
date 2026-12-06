@@ -1,6 +1,6 @@
 /*
  * Minimal hash router for the single-page site.
- * Each <section id="view-NAME" data-template="tpl/NAME"> in main#spapp is the view NAME
+ * Each <section id="view-NAME" data-template="/tpl/NAME"> in main#spapp is the view NAME
  * (templates are requested without ".html": Cloudflare Pages serves tpl/NAME.html at that URL
  * and would redirect the .html form).
  * Hash forms: #view, #view/key=value&k2=v2 and #view?key=value.
@@ -122,7 +122,7 @@
       s.hidden = !active;
     });
     updateActiveLinks(view);
-    document.title = (def.title ? def.title + " – " : "") + "Unisport";
+    document.title = def.title ? def.title + " – Unisport" : "Unisport – škola skijanja na Bjelašnici";
     document.dispatchEvent(new CustomEvent("route:change", { detail: { view: view } }));
 
     if (!isInitial) {
