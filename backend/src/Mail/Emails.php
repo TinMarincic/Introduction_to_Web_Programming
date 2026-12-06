@@ -55,6 +55,30 @@ final class Emails
         return self::send($email, $name, 'Resetovanje lozinke - Unisport', $html, $text);
     }
 
+    /**
+     * Someone tried to register with an address that already has an account.
+     * The API answers exactly as for a new registration (no enumeration); the
+     * owner of the address learns about it here.
+     */
+    public static function existingAccount(string $email, string $name): bool
+    {
+        $forgot = Config::frontendUrl() . '/#forgot_password';
+        $n = self::e($name);
+        $l = self::e($forgot);
+        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p>"
+            . '<p>Neko je pokušao napraviti novi račun s ovom email adresom, ali vi već imate račun kod nas.</p>'
+            . "<p>Prijavite se postojećom lozinkom. Ako ste je zaboravili, postavite novu ovdje: <a href=\"{$l}\">{$l}</a></p>"
+            . '<p>Ako to niste bili vi, zanemarite ovaj email.</p>'
+            . '<hr>'
+            . "<p>Dear <strong>{$n}</strong>,</p>"
+            . '<p>Someone tried to register with this email address, but you already have an account. Sign in with your password or reset it: '
+            . "<a href=\"{$l}\">{$l}</a></p>"
+            . self::signatureHtml();
+        $text = "Poštovani/Poštovana {$name},\n\nVeć imate račun s ovom email adresom. Prijavite se ili postavite novu lozinku:\n{$forgot}\n\n"
+            . "Ako to niste bili vi, zanemarite ovaj email.\n\n" . self::SIGNATURE_BS;
+        return self::send($email, $name, 'Već imate račun / You already have an account', $html, $text);
+    }
+
     public static function instructorNewBooking(string $email, string $instructorName, string $clientName, string $date, string $time, int $hours): bool
     {
         $html = '<p>Poštovani <strong>' . self::e($instructorName) . '</strong>,</p><p>Imate novu rezervaciju!</p>'

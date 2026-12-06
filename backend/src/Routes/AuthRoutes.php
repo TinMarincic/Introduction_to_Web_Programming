@@ -14,8 +14,7 @@ final class AuthRoutes
     public static function register(): void
     {
         Flight::route('POST /auth/register', static function (): void {
-            (new AuthService())->register(Input::json());
-            Response::json(['message' => 'Registracija uspješna! Provjerite email i potvrdite svoju adresu.'], 201);
+            Response::json(['message' => (new AuthService())->register(Input::json())], 201);
         });
 
         Flight::route('POST /auth/login', static function (): void {

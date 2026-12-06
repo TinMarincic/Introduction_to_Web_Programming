@@ -10,8 +10,11 @@ after(async () => { await app.stop(); });
 test('SQL-injection-shaped values are treated as data', async () => {
   for (const username of ["' OR '1'='1", "admin@unisport.test' -- ", 'admin@unisport.test" OR 1=1 #']) {
     const r = await app.request('POST', '/auth/login', { body: { username, password: "' OR '1'='1" } });
-    assert.equal(r.status, 401, username);
+    assert.equal(r.status, 400, username); // not an email address
+    assert.equal(r.json.token, undefined);
   }
+  const wrong = await app.request('POST', '/auth/login', { body: { username: SEED.admin.username, password: "' OR '1'='1" } });
+  assert.equal(wrong.status, 401);
   const user = await app.login(SEED.user1);
   const r = await app.request('POST', '/contact', { token: user, body: { subject: "x'); DROP TABLE users; --", message: "1' OR '1'='1" } });
   assert.equal(r.status, 200);

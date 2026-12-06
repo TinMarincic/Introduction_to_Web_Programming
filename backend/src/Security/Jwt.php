@@ -41,8 +41,13 @@ final class Jwt
         } catch (Throwable) {
             return null;
         }
-        if (!isset($payload['sub'], $payload['tv'], $payload['role'])
-            || !is_int($payload['sub']) || !is_int($payload['tv']) || !is_string($payload['role'])) {
+        if (!isset($payload['sub'], $payload['tv'], $payload['role'], $payload['exp'], $payload['iat'])
+            || !is_int($payload['sub']) || !is_int($payload['tv']) || !is_string($payload['role'])
+            || !is_int($payload['exp']) || !is_int($payload['iat'])) {
+            return null;
+        }
+        // Defence in depth: tokens we issue never live longer than the TTL.
+        if ($payload['exp'] - $payload['iat'] > Config::jwtTtl() || $payload['exp'] <= $payload['iat']) {
             return null;
         }
         return ['sub' => $payload['sub'], 'role' => $payload['role'], 'tv' => $payload['tv']];

@@ -13,6 +13,7 @@ use UniSport\Dao\ServiceDao;
 use UniSport\Dao\SkiSchoolWeekDao;
 use UniSport\Dao\UserDao;
 use UniSport\Http\ApiException;
+use UniSport\Http\ClientIp;
 use UniSport\Http\Input;
 use UniSport\Http\Response;
 use UniSport\Http\Validator;
@@ -26,6 +27,25 @@ final class AdminRoutes
     public static function register(): void
     {
         $admin = static fn() => Auth::requireRole([Roles::ADMIN]);
+
+        // ---- Diagnostics -------------------------------------------------
+        // Shows how the client IP is seen behind the hosting proxies, to set
+        // CLIENT_IP_HEADER / TRUSTED_PROXY_HOPS after deploying. Only these
+        // headers, nothing else from the request or the configuration.
+        Flight::route('GET /admin/diagnostics/request', static function () use ($admin): void {
+            $admin();
+            $h = static fn(string $key): ?string => isset($_SERVER[$key]) ? mb_substr((string) $_SERVER[$key], 0, 500) : null;
+            Response::noStore();
+            Response::json([
+                'remote_addr' => $h('REMOTE_ADDR'),
+                'x_forwarded_for' => $h('HTTP_X_FORWARDED_FOR'),
+                'x_real_ip' => $h('HTTP_X_REAL_IP'),
+                'cf_connecting_ip' => $h('HTTP_CF_CONNECTING_IP'),
+                'true_client_ip' => $h('HTTP_TRUE_CLIENT_IP'),
+                'forwarded' => $h('HTTP_FORWARDED'),
+                'client_ip' => ClientIp::get(),
+            ]);
+        });
 
         // ---- Bookings ----------------------------------------------------
         Flight::route('GET /admin/bookings/private', static function () use ($admin): void {

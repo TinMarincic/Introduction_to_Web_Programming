@@ -41,20 +41,33 @@ test('registration ignores mass-assignment fields and sends a verification email
   assert.notEqual(row.id, 1);
   assert.match(row.password, /^\$2y\$/);
   assert.match(row.verification_token_hash, /^[a-f0-9]{64}$/);
-  const token = app.tokenFor('novi2@example.test', 'verify_email');
+  const token = await app.tokenFor('novi2@example.test', 'verify_email');
   assert.ok(token, 'verification link was emailed');
   const verifyMail = app.mails().filter((m) => m.to === 'novi2@example.test').pop();
   assert.equal(verifyMail.reply_to, 'inbox@unisport.test', 'automatic emails reply to the school inbox');
   assert.notEqual(token, row.verification_token_hash, 'only the hash is stored');
 });
 
-test('duplicate email (any case) and duplicate phone are rejected', async () => {
-  let r = await app.request('POST', '/auth/register', { body: newUser(3, { username: 'NOVI2@example.test' }) });
-  assert.equal(r.status, 409);
-  assert.equal(r.json.code, 'email_taken');
-  r = await app.request('POST', '/auth/register', { body: newUser(4, { phone: '+387 62 555 002' }) });
-  assert.equal(r.status, 409);
-  assert.equal(r.json.code, 'phone_taken');
+test('existing email (any case): same answer as a new account, the owner is emailed instead; phones may repeat', async () => {
+  const fresh = await app.request('POST', '/auth/register', { body: newUser(6) });
+  assert.equal(fresh.status, 201);
+  const r = await app.request('POST', '/auth/register', { body: newUser(3, { username: 'NOVI2@example.test', password: 'Druga#Lozinka99' }) });
+  assert.equal(r.status, 201, 'no account enumeration through registration');
+  assert.deepEqual(r.json, fresh.json);
+  const [{ n }] = await app.query("SELECT COUNT(*) n FROM users WHERE username = 'novi2@example.test'");
+  assert.equal(n, 1);
+  const [row] = await app.query("SELECT name, surname, password FROM users WHERE username = 'novi2@example.test'");
+  assert.equal(row.surname, 'Korisnik2', 'existing account untouched');
+  const [notice] = await app.waitForMails((m) => m.to === 'novi2@example.test' && /forgot_password/.test(m.text));
+  assert.ok(notice, 'owner is told they already have an account');
+  assert.doesNotMatch(notice.text, /token=/, 'no verification or reset link in the notice');
+  assert.doesNotMatch(notice.text, /Druga#Lozinka99/);
+
+  // Families share phone numbers: the same phone is accepted.
+  const shared = await app.request('POST', '/auth/register', { body: newUser(4, { phone: '+387 62 555 002' }) });
+  assert.equal(shared.status, 201, JSON.stringify(shared.json));
+  const [{ p }] = await app.query("SELECT COUNT(*) p FROM users WHERE phone = '+387 62 555 002'");
+  assert.equal(p, 2);
 });
 
 test('unverified account: wrong password says nothing about verification, right password asks to verify', async () => {

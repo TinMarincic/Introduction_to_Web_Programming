@@ -34,15 +34,6 @@ final class UserDao extends BaseDao
         return $this->scalar('SELECT 1 FROM users WHERE username = :email LIMIT 1', ['email' => $email]) !== null;
     }
 
-    public function phoneExists(string $phone): bool
-    {
-        $normalized = preg_replace('/\s+/', '', $phone);
-        return $this->scalar(
-            "SELECT 1 FROM users WHERE REPLACE(phone, ' ', '') = :phone AND " . self::ACTIVE . ' LIMIT 1',
-            ['phone' => $normalized]
-        ) !== null;
-    }
-
     public function createUser(string $name, string $surname, string $email, string $passwordHash, string $phone, string $verifyHash, string $verifyExpires): int
     {
         return $this->insert(
