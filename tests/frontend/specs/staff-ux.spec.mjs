@@ -419,8 +419,11 @@ test.describe("photos and gallery", () => {
     await page.setInputFiles("#instructor-image", { name: "nova.png", mimeType: "image/png", buffer: PNG });
     await expect(page.locator("#instructor-image-name")).toHaveText("nova.png");
     await expect(page.locator("#instructor-image-preview")).toHaveAttribute("src", /^blob:/);
-    await page.click("#instructorModal .btn-close");
-    await expect(page.locator("#instructorModal")).toBeHidden();
+    // Bootstrap ignores a close while the modal is still fading in, so retry until it has gone.
+    await expect(async () => {
+      await page.click("#instructorModal .btn-close", { timeout: 1000 });
+      await expect(page.locator("#instructorModal")).toBeHidden({ timeout: 1500 });
+    }).toPass();
     await page.click("[data-action=add-instructor]");
     await expect(page.locator("#instructor-image-preview")).toHaveAttribute("src", /default\.svg$/);
     await expect(page.locator("#instructor-image-name")).toHaveText("Nije izabrana");

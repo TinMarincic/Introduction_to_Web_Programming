@@ -37,8 +37,18 @@ export const SEED = {
   user3: { username: 'korisnik3@unisport.test', password: 'DevUser#2026', id: 7 },
 };
 
+/** The app's UTC offset right now, e.g. "+01:00" (the API sets the same session time zone). */
+function sarajevoOffset() {
+  const part = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Sarajevo', timeZoneName: 'longOffset' })
+    .formatToParts(new Date()).find((p) => p.type === 'timeZoneName').value;
+  return part === 'GMT' ? '+00:00' : part.replace('GMT', '');
+}
+
 export async function adminConnection(database) {
-  return mysql.createConnection({ ...DB, database, multipleStatements: true, dateStrings: true, charset: 'utf8mb4' });
+  const conn = await mysql.createConnection({ ...DB, database, multipleStatements: true, dateStrings: true, charset: 'utf8mb4' });
+  // The dev seed uses CURDATE(); without this it is the server's UTC date, a day behind localDate() around midnight.
+  await conn.query('SET time_zone = ?', [sarajevoOffset()]);
+  return conn;
 }
 
 export async function createDatabase(name) {
