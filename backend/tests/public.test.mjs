@@ -91,6 +91,8 @@ test('500 errors are generic JSON without internals', async () => {
   assert.equal(r.status, 500);
   assert.deepEqual(Object.keys(r.json), ['error']);
   assert.doesNotMatch(r.text, /secret|RuntimeException|\.php|#0|trace/i);
+  // The worker's stderr arrives asynchronously; wait briefly for the log line.
+  for (let i = 0; i < 40 && !/Simulated failure/.test(app.log()); i++) await new Promise((res) => setTimeout(res, 50));
   assert.match(app.log(), /Simulated failure/, 'the real error is logged server-side');
 });
 

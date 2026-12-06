@@ -10,6 +10,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { mkdirSync, readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:net';
 import mysql from 'mysql2/promise';
 
 export const BACKEND = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -86,43 +87,34 @@ export async function startApp(name, extraEnv = {}) {
   const mailLog = join(dir, 'mail.log');
   writeFileSync(mailLog, '');
 
-  const port = 20000 + randomInt(20000);
-  const env = {
-    ...process.env,
-    APP_ENV: 'testing',
-    APP_DEBUG: '0',
-    ...dbEnv(database),
-    JWT_SECRET: randomBytes(32).toString('hex'),
-    MAIL_DRIVER: 'log',
-    MAIL_LOG_PATH: mailLog,
-    MAIL_ADMIN_ADDRESS: 'admin-inbox@unisport.test',
-    STORAGE_DRIVER: 'local',
-    STORAGE_LOCAL_PATH: join(dir, 'storage'),
-    STORAGE_PUBLIC_BASE_URL: `http://127.0.0.1:${port}/media`,
-    CORS_ALLOWED_ORIGINS: ORIGIN,
-    FRONTEND_URL: 'https://skiunisport.test',
-    CRON_SECRET,
-    TRUSTED_PROXY_HOPS: '1',
-    PHP_CLI_SERVER_WORKERS: '6',
-    ...extraEnv,
-  };
-  const server = spawn(PHP, [
-    '-d', 'upload_max_filesize=60M', '-d', 'post_max_size=64M', '-d', 'memory_limit=384M',
-    '-d', 'display_errors=0', '-d', 'log_errors=1',
-    '-S', `127.0.0.1:${port}`, 'tests/router.php',
-  ], { cwd: BACKEND, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let port;
+  let server;
   let serverLog = '';
-  server.stdout.on('data', (d) => { serverLog += d; });
-  server.stderr.on('data', (d) => { serverLog += d; });
-
-  const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 100; i++) {
-    try {
-      const r = await fetch(`${base}/health`);
-      if (r.ok) break;
-    } catch { /* not up yet */ }
-    await new Promise((res) => setTimeout(res, 100));
+  let base;
+  for (let attempt = 0; attempt < 5 && !base; attempt++) {
+    port = await freePort();
+    serverLog = '';
+    const env = serverEnv(database, dir, mailLog, port, extraEnv);
+    server = spawn(PHP, [
+      '-d', 'upload_max_filesize=60M', '-d', 'post_max_size=64M', '-d', 'memory_limit=384M',
+      '-d', 'display_errors=0', '-d', 'log_errors=1',
+      '-S', `127.0.0.1:${port}`, 'tests/router.php',
+    ], { cwd: BACKEND, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    server.stdout.on('data', (d) => { serverLog += d; });
+    server.stderr.on('data', (d) => { serverLog += d; });
+    let exited = false;
+    server.on('exit', () => { exited = true; });
+    for (let i = 0; i < 200 && !exited; i++) {
+      try {
+        const r = await fetch(`http://127.0.0.1:${port}/health`);
+        if (r.ok) { base = `http://127.0.0.1:${port}`; break; }
+      } catch { /* not up yet */ }
+      await new Promise((res) => setTimeout(res, 100));
+    }
+    if (!base) server.kill('SIGKILL');
   }
+  if (!base) throw new Error(`PHP server did not start: ${serverLog}`);
+  const env = serverEnv(database, dir, mailLog, port, extraEnv);
 
   const app = {
     base,
@@ -190,6 +182,43 @@ export async function startApp(name, extraEnv = {}) {
     },
   };
   return app;
+}
+
+function serverEnv(database, dir, mailLog, port, extraEnv) {
+  return {
+    ...process.env,
+    APP_ENV: 'testing',
+    APP_DEBUG: '0',
+    ...dbEnv(database),
+    JWT_SECRET: JWT_SECRET,
+    MAIL_DRIVER: 'log',
+    MAIL_LOG_PATH: mailLog,
+    MAIL_ADMIN_ADDRESS: 'admin-inbox@unisport.test',
+    STORAGE_DRIVER: 'local',
+    STORAGE_LOCAL_PATH: join(dir, 'storage'),
+    STORAGE_PUBLIC_BASE_URL: `http://127.0.0.1:${port}/media`,
+    CORS_ALLOWED_ORIGINS: ORIGIN,
+    FRONTEND_URL: 'https://skiunisport.test',
+    CRON_SECRET,
+    TRUSTED_PROXY_HOPS: '1',
+    PHP_CLI_SERVER_WORKERS: '6',
+    ...extraEnv,
+  };
+}
+
+const JWT_SECRET = randomBytes(32).toString('hex');
+
+/** Asks the OS for a free TCP port. */
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
 }
 
 export function randomIp() {
