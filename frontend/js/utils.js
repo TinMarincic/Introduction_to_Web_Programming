@@ -315,6 +315,9 @@
     $btn.prop("disabled", true).attr("aria-busy", "true")
       .html('<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>' + esc(busyText || "Molimo sačekajte…"));
     UI.whenSlow(promise, function (note) {
+      // The button already shows a spinner: the note under it is text only.
+      var spinner = note.querySelector(".spinner-border");
+      if (spinner) spinner.parentNode.removeChild(spinner);
       var group = btn.closest(".input-group, .panel-section-head");
       var footer = btn.closest(".modal-footer");
       if (footer) footer.insertBefore(note, footer.firstChild);
@@ -339,7 +342,7 @@
 
   UI.errorState = function (text) {
     return '<div class="state state-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>' +
-      esc(text) + '</span> <button type="button" class="btn btn-link p-0 align-baseline" data-action="retry">Pokušaj ponovo</button></div>';
+      esc(text) + '</span><button type="button" class="btn btn-outline-primary" data-action="retry">Učitaj ponovo</button></div>';
   };
 
   UI.showAlert = function (el, type, message) {

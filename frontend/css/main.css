@@ -244,8 +244,12 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 /* "Server se pokreće…" under a busy button or a loading field (free backend waking up). */
 .slow-note { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 0.92rem; }
 .modal-footer .slow-note { flex-basis: 100%; margin: 0 0 4px; }
-.state-error { color: #a1131b; flex-wrap: wrap; }
-.state-error .btn-link { color: var(--accent); font-weight: 500; }
+/* Error: icon, message and the "Učitaj ponovo" button as a centred column. */
+.state-error { color: #a1131b; flex-direction: column; }
+.state-error > i { font-size: 1.5rem; line-height: 1; }
+/* States inside the public card grids (Tim, Recenzije, Cijene) take the whole row; empty is a soft card. */
+.team-grid > .state, .reviews-grid > .state, .pricing-grid > .state { grid-column: 1 / -1; }
+.team-grid > .state-empty, .reviews-grid > .state-empty, .pricing-grid > .state-empty { background: var(--bg-soft); border-radius: var(--radius); padding: 40px 20px; }
 
 /* Status badges */
 .status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
