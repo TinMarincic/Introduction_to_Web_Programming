@@ -21,6 +21,7 @@ test("user login stores {token, user}, updates the nav and logout clears it", as
   expect(api.calls.find((c) => c.path === "auth/login").auth).toBeNull();
   await page.click("#auth-button");
   await expect(page.locator("#auth-button")).toHaveText("Prijava");
+  await expect(page.locator(".toast-info")).toContainText("Odjavljeni ste");
   expect(await session(page)).toBeNull();
 });
 
@@ -113,7 +114,7 @@ test("registration sends the contract fields and shows the check-email state", a
   await expect(page.locator("#register-done")).toBeVisible();
   await expect(page.locator("#register-done-email")).toHaveText("li.o@example.com");
   expect(api.calls.find((c) => c.path === "auth/register").body).toEqual({
-    name: "Li", surname: "O", username: "li.o@example.com", phone: "+38761123456", password: "dovoljno-duga-lozinka"
+    name: "Li", surname: "O", username: "li.o@example.com", phone: "+387 61 123 456", password: "dovoljno-duga-lozinka"
   });
 });
 
