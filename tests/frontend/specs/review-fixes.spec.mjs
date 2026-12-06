@@ -428,6 +428,72 @@ test.describe("public pages", () => {
     await context.close();
   });
 
+  test("UX13: calendar days, month arrows and phone country rows are at least 44 px on a phone", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await installMockApi(page);
+    await loginAs(page, "user");
+    await gotoView(page, "booking");
+    await choose(page, "privateInstruction");
+    await page.click("#booking-date-display");
+    const calendar = page.locator(".flatpickr-calendar.open");
+    await expect(calendar).toBeVisible();
+    const days = await calendar.locator(".flatpickr-day").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.width, r.height]; }));
+    expect(days.length).toBeGreaterThanOrEqual(28);
+    for (const [w, h] of days) {
+      // Sub-pixel layout can report 43.99997.
+      expect(Math.round(w)).toBeGreaterThanOrEqual(44);
+      expect(Math.round(h)).toBeGreaterThanOrEqual(44);
+    }
+    await page.screenshot({ path: test.info().outputPath("calendar-375.png") });
+    // flatpickr hides an arrow when no bookable day lies in that direction; show both to measure them.
+    const arrows = await calendar.locator(".flatpickr-prev-month, .flatpickr-next-month").evaluateAll((els) => els.map((el) => {
+      el.classList.remove("flatpickr-disabled");
+      const r = el.getBoundingClientRect();
+      return [r.width, r.height];
+    }));
+    expect(arrows.length).toBe(2);
+    for (const [w, h] of arrows) {
+      expect(Math.round(w)).toBeGreaterThanOrEqual(44);
+      expect(Math.round(h)).toBeGreaterThanOrEqual(44);
+    }
+    await page.screenshot({ path: test.info().outputPath("calendar-arrows-375.png") });
+    const cal = await calendar.boundingBox();
+    expect(cal.x).toBeGreaterThanOrEqual(0);
+    expect(cal.x + cal.width).toBeLessThanOrEqual(375);
+    await page.keyboard.press("Escape");
+
+    await choose(page, "skiSchool");
+    await page.click("#view-booking .iti__selected-flag:visible");
+    const rows = page.locator(".iti__country-list:visible .iti__country");
+    await expect(rows.first()).toBeVisible();
+    const heights = await rows.evaluateAll((els) => els.slice(0, 12).map((el) => el.getBoundingClientRect().height));
+    for (const h of heights) expect(Math.round(h)).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: test.info().outputPath("countries-375.png") });
+    await context.close();
+  });
+
+  test("the selected admin tab is readable on a phone (white text on the red pill)", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await installMockApi(page);
+    await loginAs(page, "admin");
+    await gotoView(page, "admin_panel");
+    const active = page.locator(".panel-tabs .nav-link.active");
+    await expect(active).toHaveCount(1);
+    await expect(active).toHaveCSS("color", "rgb(255, 255, 255)");
+    const colours = await active.evaluate((el) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--accent)";
+      el.appendChild(probe);
+      const accent = getComputedStyle(probe).color;
+      probe.remove();
+      return [getComputedStyle(el).backgroundColor, accent];
+    });
+    expect(colours[0]).toBe(colours[1]);
+    await context.close();
+  });
+
   test("UX15: phone country names are Bosnian", async ({ page }) => {
     await installMockApi(page);
     await gotoView(page, "register");

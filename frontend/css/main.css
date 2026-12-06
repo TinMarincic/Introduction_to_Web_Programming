@@ -494,6 +494,21 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .flatpickr-day.selected, .flatpickr-day.selected:hover { background: var(--accent); border-color: var(--accent); }
 .flatpickr-day.today { border-color: var(--accent); }
 
+/* Touch: 44 px day cells, month arrows and country rows (the libraries ship 39 px, 34 px and about 30 px). */
+@media (pointer: coarse), (max-width: 575px) {
+  .flatpickr-calendar, .flatpickr-days, .dayContainer { width: 308px; }
+  .dayContainer { min-width: 308px; max-width: 308px; }
+  .flatpickr-day { max-width: 44px; height: 44px; line-height: 44px; }
+  .flatpickr-months .flatpickr-month,
+  .flatpickr-months .flatpickr-prev-month,
+  .flatpickr-months .flatpickr-next-month { height: 44px; }
+  .flatpickr-months .flatpickr-prev-month,
+  .flatpickr-months .flatpickr-next-month { width: 44px; padding: 15px; }
+  .flatpickr-current-month { padding-top: 12px; }
+  .iti__country { padding: 12px 10px; }
+  .iti__country-list { max-height: 264px; }
+}
+
 /* ------------------------------------------------------------------
    Admin and instructor panels
 ------------------------------------------------------------------ */
@@ -508,7 +523,9 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
   .panel-tabs .nav-link { border: 1px solid var(--border); border-radius: 999px; background: var(--surface); padding: 8px 14px; }
   .panel-tabs .nav-link.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 }
-.panel-tabs .nav-link.active { background: var(--bg-soft); border-color: var(--border) var(--border) var(--bg-soft); }
+@media (min-width: 768px) {
+  .panel-tabs .nav-link.active { background: var(--bg-soft); border-color: var(--border) var(--border) var(--bg-soft); }
+}
 .panel-content { padding-top: 24px; }
 .panel-section { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 20px; }
 .panel-section h2 { font-size: 1.2rem; margin: 0 0 14px; }
