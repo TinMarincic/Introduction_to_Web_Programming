@@ -6,6 +6,8 @@
  *   frontend/tpl/en/<view>.html                             English templates the router fetches on English pages
  *   frontend/js/i18n/en.js                                  English texts for the scripts (I18n.t in js/utils.js)
  *   frontend/sitemap.xml                                    all pages, with their hreflang alternates
+ *   backend/src/I18n/content.en.json                        the dictionary's "content" section for the backend's
+ *                                                           English emails (service names and descriptions)
  * Each page is the single-page shell with its own <head> (title, description, canonical, hreflang, Open Graph,
  * JSON-LD), a "BS | EN" switch to the same page in the other language and its own view's template already in its
  * <section>, so the content is in the raw HTML. The other views are loaded by the router when visited.
@@ -337,6 +339,20 @@ function scriptDictionary(dict, problems) {
     "window.I18N_DICT = " + JSON.stringify(data, null, 1) + ";\n";
 }
 
+/*
+ * The backend's copy of the admin-entered content translations (en.json -> content), so English emails name a
+ * service as the English pages do (UniSport\I18n\Translator::content). Its key is relative to frontend/, like the
+ * other generated files.
+ */
+export const BACKEND_CONTENT = "../backend/src/I18n/content.en.json";
+
+function backendContent(dict) {
+  return JSON.stringify({
+    generated: "by tools/build-pages.mjs from tools/pages/i18n/en.json (content): do not edit",
+    content: dict.content
+  }, null, 1) + "\n";
+}
+
 /* { "<path relative to frontend/>": content } for every generated file. Throws if an English text is missing. */
 export function buildAll({ today = new Date().toISOString().slice(0, 10), dict = readDictionary() } = {}) {
   dict.__used = new Set();
@@ -350,6 +366,7 @@ export function buildAll({ today = new Date().toISOString().slice(0, 10), dict =
   }
   const shells = { bs: shellFor("bs", dict, problems), en: shellFor("en", dict, problems) };
   files["js/i18n/en.js"] = scriptDictionary(dict, problems);
+  files[BACKEND_CONTENT] = backendContent(dict);
   if (problems.length) {
     throw new Error("No English text in tools/pages/i18n/en.json for:\n  " + [...new Set(problems)].join("\n  "));
   }
@@ -373,6 +390,9 @@ export function staleFiles(files = buildAll()) {
   return Object.keys(files).filter((rel) => readExisting(rel) !== files[rel]);
 }
 
+/* A generated file's path from the repository root ("frontend/sitemap.xml", "backend/src/I18n/content.en.json"). */
+const shown = (rel) => path.relative(ROOT, path.join(FRONTEND, rel));
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   let files;
   try {
@@ -384,7 +404,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (process.argv.includes("--check")) {
     const stale = staleFiles(files);
     if (stale.length) {
-      console.error("Out of date (run node tools/build-pages.mjs): " + stale.map((f) => "frontend/" + f).join(", "));
+      console.error("Out of date (run node tools/build-pages.mjs): " + stale.map(shown).join(", "));
       process.exit(1);
     }
     console.log("Generated pages are up to date.");
@@ -394,7 +414,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       fs.mkdirSync(path.dirname(file), { recursive: true });
       if (readExisting(rel) !== content) {
         fs.writeFileSync(file, content);
-        console.log("wrote frontend/" + rel);
+        console.log("wrote " + shown(rel));
       }
     }
   }
