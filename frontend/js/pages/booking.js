@@ -7,6 +7,7 @@
 (function () {
   "use strict";
   var esc = Utils.esc;
+  var t = I18n.t;
   var C = window.AppConfig;
 
   var state = {
@@ -104,10 +105,16 @@
 
   /* "2027-01-04", "2027-01-08" -> "4.–8. jan." (fits a closed select on a 320 px phone) */
   var MONTHS_SHORT = ["jan.", "feb.", "mar.", "apr.", "maj", "jun", "jul", "avg.", "sep.", "okt.", "nov.", "dec."];
+  var MONTHS_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   function shortRange(start, end) {
     var a = Utils.parseIsoDate(start), b = Utils.parseIsoDate(end);
     if (!a || !b) return Utils.formatRange(start, end);
+    if (I18n.lang === "en") {
+      // "4–8 Jan", "29 Jan – 2 Feb"
+      if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) return a.getDate() + "–" + b.getDate() + " " + MONTHS_SHORT_EN[b.getMonth()];
+      return a.getDate() + " " + MONTHS_SHORT_EN[a.getMonth()] + " – " + b.getDate() + " " + MONTHS_SHORT_EN[b.getMonth()];
+    }
     if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) {
       return a.getDate() + ".–" + b.getDate() + ". " + MONTHS_SHORT[b.getMonth()];
     }
@@ -115,18 +122,14 @@
   }
 
   function weekSpotsLabel(left) {
-    return left > 0 ? left + " " + Utils.plural(left, "mjesto", "mjesta", "mjesta") : "popunjeno";
+    return left > 0 ? left + " " + Utils.plural(left, "mjesto", "mjesta", "mjesta") : t("popunjeno");
   }
 
   function hasOpenWeek() {
     return state.weeks.some(function (w) { return parseInt(w.spots_left, 10) > 0; });
   }
 
-  var LEVELS = { "početnik": "Početnik", "napredni": "Napredni" };
-
-  function levelLabel(level) {
-    return LEVELS[level] || level || "";
-  }
+  var levelLabel = I18n.levelLabel;
 
   /* "Pon 07.12.2026." (summary, booking cards and the date field use the same form) */
   function dayLabel(iso) {
@@ -174,12 +177,12 @@
   /* ---------- private lesson: cascading fields ---------- */
 
   function resetInstructor(text) {
-    setOptions(document.getElementById("booking-instructor-select"), text || "Prvo izaberite datum", [], true);
+    setOptions(document.getElementById("booking-instructor-select"), text || t("Prvo izaberite datum"), [], true);
     var note = document.getElementById("instructor-note");
     note.hidden = true;
     note.textContent = "";
     state.instructors = {};
-    resetSlots("Prvo izaberite instruktora");
+    resetSlots(t("Prvo izaberite instruktora"));
   }
 
   function resetSlots(text, loading) {
@@ -189,7 +192,7 @@
     document.getElementById("start-slots").innerHTML = loading
       ? '<div class="slot-placeholder">' + UI.loading(text, true) + "</div>"
       : '<span class="slot-placeholder">' + esc(text) + "</span>";
-    resetHours("Prvo izaberite početak");
+    resetHours(t("Prvo izaberite početak"));
   }
 
   function resetHours(text) {
@@ -200,7 +203,7 @@
   function onDateChange(dateStr) {
     var seq = ++state.seq;
     if (!dateStr) { resetInstructor(); return Promise.resolve(); }
-    resetInstructor("Učitavanje instruktora…");
+    resetInstructor(t("Učitavanje instruktora…"));
     var req = Api.get("instructors/available?date=" + encodeURIComponent(dateStr), { auth: false });
     slowUnder("booking-instructor-select", req);
     return req.then(function (list) {
@@ -213,19 +216,19 @@
       });
       var note = document.getElementById("instructor-note");
       if (!options.length) {
-        setOptions(select, "Nema slobodnih instruktora", [], true);
-        note.textContent = "Za ovaj datum nema slobodnih instruktora. Izaberite drugi datum.";
+        setOptions(select, t("Nema slobodnih instruktora"), [], true);
+        note.textContent = t("Za ovaj datum nema slobodnih instruktora. Izaberite drugi datum.");
         note.hidden = false;
         return;
       }
-      setOptions(select, "Izaberite instruktora", options, false);
+      setOptions(select, t("Izaberite instruktora"), options, false);
       var preferred = state.preferredInstructor;
       if (preferred) {
         if (options.some(function (o) { return String(o.value) === String(preferred); })) {
           select.value = String(preferred);
           $(select).trigger("change");
         } else {
-          note.textContent = "Instruktor kojeg ste izabrali nije slobodan ovog dana. Izaberite drugog instruktora ili drugi datum.";
+          note.textContent = t("Instruktor kojeg ste izabrali nije slobodan ovog dana. Izaberite drugog instruktora ili drugi datum.");
           note.hidden = false;
         }
       } else if (options.length === 1) {
@@ -235,8 +238,8 @@
       }
     }).catch(function (err) {
       if (seq !== state.seq) return;
-      resetInstructor("Instruktori nisu učitani");
-      Api.report(err, "Nije moguće učitati instruktore.");
+      resetInstructor(t("Instruktori nisu učitani"));
+      Api.report(err, t("Nije moguće učitati instruktore."));
     });
   }
 
@@ -248,8 +251,8 @@
     if (instructorId && state.preferredInstructor && String(instructorId) === String(state.preferredInstructor)) {
       note.hidden = true;
     }
-    if (!instructorId || !date) { resetSlots("Prvo izaberite instruktora"); return Promise.resolve(); }
-    resetSlots("Učitavanje termina…", true);
+    if (!instructorId || !date) { resetSlots(t("Prvo izaberite instruktora")); return Promise.resolve(); }
+    resetSlots(t("Učitavanje termina…"), true);
     return Api.get("instructors/" + encodeURIComponent(instructorId) + "/busy?date=" + encodeURIComponent(date), { auth: false })
       .then(function (busy) {
         if (seq !== state.seq) return;
@@ -260,8 +263,8 @@
       })
       .catch(function (err) {
         if (seq !== state.seq) return;
-        resetSlots("Termini nisu učitani");
-        Api.report(err, "Nije moguće učitati termine.");
+        resetSlots(t("Termini nisu učitani"));
+        Api.report(err, t("Nije moguće učitati termine."));
       });
   }
 
@@ -281,14 +284,14 @@
       html += '<button type="button" class="slot" role="radio" aria-checked="false" data-hour="' + h + '"' +
         (disabled ? " disabled" : ' tabindex="' + (free === 0 ? "0" : "-1") + '"') + ">" +
         '<span class="slot-time">' + label + "</span>" +
-        (taken ? '<span class="slot-state">zauzeto</span>' : isPast ? '<span class="slot-state">prošlo</span>' : "") +
+        (taken ? '<span class="slot-state">' + esc(t("zauzeto")) + "</span>" : isPast ? '<span class="slot-state">' + esc(t("prošlo")) + "</span>" : "") +
         "</button>";
       if (!disabled) free++;
     }
     var box = document.getElementById("start-slots");
     if (!free) {
       box.innerHTML = '<span class="slot-placeholder">' +
-        (past ? "Za danas više nema slobodnih termina. Izaberite drugi datum." : "Instruktor nema slobodnih termina ovog dana.") + "</span>";
+        esc(past ? t("Za danas više nema slobodnih termina. Izaberite drugi datum.") : t("Instruktor nema slobodnih termina ovog dana.")) + "</span>";
       return;
     }
     box.innerHTML = html;
@@ -310,11 +313,11 @@
     for (var d = 1; d <= C.BOOKING_MAX_HOURS; d++) {
       if (hour + d > C.BOOKING_CLOSING_HOUR) break;
       if (booked[hour + d - 1]) break;
-      options.push({ value: d, label: Utils.hoursLabel(d) + " (do " + Utils.pad(hour + d) + ":00)" });
+      options.push({ value: d, label: t("{hours} (do {time})", { hours: Utils.hoursLabel(d), time: Utils.pad(hour + d) + ":00" }) });
     }
     var hoursSelect = document.getElementById("booking-hours");
     var previous = hoursSelect.value;
-    setOptions(hoursSelect, "Izaberite trajanje", options, false);
+    setOptions(hoursSelect, t("Izaberite trajanje"), options, false);
     // Keep the chosen length if it still fits, otherwise start with the shortest one (1 sat).
     var keep = options.some(function (o) { return String(o.value) === previous; });
     if (options.length) hoursSelect.value = keep ? previous : String(options[0].value);
@@ -340,11 +343,11 @@
       var startH = Utils.hourOf(start);
       var price = priceOf(service);
       return [
-        ["Instruktor", state.instructors[instructorId] || ""],
-        ["Datum", dayLabel(date)],
-        ["Vrijeme", start + "–" + Utils.pad(startH + hours) + ":00"],
-        ["Vrsta časa", service.name],
-        ["Cijena", price === null ? "na upit" : (price * hours) + " KM"]
+        [t("Instruktor"), state.instructors[instructorId] || ""],
+        [t("Datum"), dayLabel(date)],
+        [t("Vrijeme"), start + "–" + Utils.pad(startH + hours) + ":00"],
+        [t("Vrsta časa"), I18n.content(service.name)],
+        [t("Cijena"), price === null ? t("na upit") : (price * hours) + " KM"]
       ];
     }
     if (type === "skiSchool") {
@@ -355,10 +358,10 @@
       if (!week || !level) return null;
       var schoolPrice = priceOf(schoolServiceFor(level));
       return [
-        ["Program", "Škola skijanja"],
-        ["Sedmica", Utils.formatRange(week.start_date, week.end_date)],
-        ["Nivo", levelLabel(level)],
-        ["Cijena", schoolPrice === null ? "na upit" : schoolPrice + " KM"]
+        [t("Program"), t("Škola skijanja")],
+        [t("Sedmica"), Utils.formatRange(week.start_date, week.end_date)],
+        [t("Nivo"), levelLabel(level)],
+        [t("Cijena"), schoolPrice === null ? t("na upit") : schoolPrice + " KM"]
       ];
     }
     return null;
@@ -383,12 +386,12 @@
       var phoneEl = document.getElementById("participant-phone");
       var iti = window.intlTelInputGlobals && window.intlTelInputGlobals.getInstance(phoneEl);
       var phone = phoneEl.value.trim() && iti && iti.isValidNumber() ? window.phoneForApi(phoneEl) : phoneEl.value.trim();
-      if (who) rows.unshift(["Klijent", who + (phone ? " (" + phone + ")" : "")]);
+      if (who) rows.unshift([t("Klijent"), who + (phone ? " (" + phone + ")" : "")]);
     }
     box.hidden = !rows;
     // One item per line; the price (always last) stands out.
     box.innerHTML = rows ? rows.filter(function (r) { return r[1]; }).map(function (r) {
-      return '<div' + (r[0] === "Cijena" ? ' class="summary-price"' : "") + "><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>";
+      return '<div' + (r[0] === t("Cijena") ? ' class="summary-price"' : "") + "><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>";
     }).join("") : "";
   }
 
@@ -398,7 +401,7 @@
     var select = document.getElementById("school-week");
     var previous = select.value;
     if (!state.weeks.length) {
-      setOptions(select, "Trenutno nema otvorenih termina", [], true);
+      setOptions(select, t("Trenutno nema otvorenih termina"), [], true);
       return;
     }
     var options = state.weeks.map(function (w) {
@@ -406,13 +409,13 @@
       var label = shortRange(w.start_date, w.end_date) + " · " + weekSpotsLabel(isFinite(left) ? left : 0);
       return { value: w.id, label: label, disabled: !(left > 0) };
     });
-    setOptions(select, "Izaberite sedmicu", options, false);
+    setOptions(select, t("Izaberite sedmicu"), options, false);
     if (previous && options.some(function (o) { return String(o.value) === previous && !o.disabled; })) select.value = previous;
   }
 
   function loadWeeks() {
     var select = document.getElementById("school-week");
-    if (!state.weeks.length) setOptions(select, "Učitavanje termina…", [], true);
+    if (!state.weeks.length) setOptions(select, t("Učitavanje termina…"), [], true);
     var req = Api.get("ski-school/weeks", { auth: false });
     slowUnder("school-week", req);
     return req.then(function (weeks) {
@@ -425,29 +428,29 @@
     }).catch(function (err) {
       state.weeks = [];
       state.weeksLoaded = false;
-      setOptions(select, "Termini nisu učitani", [], true);
-      Api.report(err, "Nije moguće učitati termine škole skijanja.");
+      setOptions(select, t("Termini nisu učitani"), [], true);
+      Api.report(err, t("Nije moguće učitati termine škole skijanja."));
     });
   }
 
   function loadServices() {
     var select = document.getElementById("booking-service");
-    setOptions(select, "Učitavanje usluga…", [], true);
+    setOptions(select, t("Učitavanje usluga…"), [], true);
     var req = Api.get("api/services", { auth: false });
     slowUnder("booking-service", req);
     return req.then(function (services) {
       state.allServices = Array.isArray(services) ? services : [];
       state.services = state.allServices.filter(function (s) { return s.category === "private_instruction"; });
-      setOptions(select, state.services.length ? "Izaberite vrstu časa" : "Nema dostupnih usluga",
+      setOptions(select, state.services.length ? t("Izaberite vrstu časa") : t("Nema dostupnih usluga"),
         state.services.map(function (s) {
           var price = priceOf(s);
-          return { value: s.id, label: s.name + (price === null ? "" : " · " + price + " KM/sat") };
+          return { value: s.id, label: I18n.content(s.name) + (price === null ? "" : " · " + t("{price} KM/sat", { price: price })) };
         }), !state.services.length);
       if (state.preferredService && serviceById(state.preferredService)) select.value = String(state.preferredService);
       updateSummary();
     }).catch(function (err) {
-      setOptions(select, "Usluge nisu učitane", [], true);
-      Api.report(err, "Nije moguće učitati usluge.");
+      setOptions(select, t("Usluge nisu učitane"), [], true);
+      Api.report(err, t("Nije moguće učitati usluge."));
     });
   }
 
@@ -464,8 +467,8 @@
     sf.hidden = !school || closed; sf.disabled = !school || closed;
     document.getElementById("school-closed").hidden = !closed;
     document.getElementById("school-closed-text").textContent = state.weeks.length
-      ? "Sve sedmice škole skijanja su popunjene."
-      : "Trenutno nema otvorenih termina škole skijanja.";
+      ? t("Sve sedmice škole skijanja su popunjene.")
+      : t("Trenutno nema otvorenih termina škole skijanja.");
     document.getElementById("admin-participant").hidden = !(priv && isAdmin());
     $("#admin-participant input").prop("required", priv && isAdmin());
     var submit = document.getElementById("booking-submit");
@@ -528,44 +531,45 @@
 
   function cancelControl(b) {
     if (isAdmin() || !hasStarted(b)) {
-      return '<button type="button" class="btn btn-outline-danger" data-cancel="' + esc(b.id) + '">Otkaži rezervaciju</button>';
+      return '<button type="button" class="btn btn-outline-danger" data-cancel="' + esc(b.id) + '">' + esc(t("Otkaži rezervaciju")) + "</button>";
     }
     var text = b.session_type === "Ski_school"
-      ? "Sedmica je počela, pa prijavu više nije moguće otkazati."
-      : "Čas je počeo, pa ga više nije moguće otkazati.";
-    return '<p class="booking-locked">' + esc(text) + ' <a href="/kontakt/">Kontaktirajte nas</a> ako trebate pomoć.</p>';
+      ? t("Sedmica je počela, pa prijavu više nije moguće otkazati.")
+      : t("Čas je počeo, pa ga više nije moguće otkazati.");
+    return '<p class="booking-locked">' + esc(text) + " " +
+      t('<a href="{contact}">Kontaktirajte nas</a> ako trebate pomoć.', { contact: esc(Router.urlFor("contact")) }) + "</p>";
   }
 
   /* Title and "when" of a booking: the card header and the cancel dialog. */
   function bookingHeadline(b) {
     if (b.session_type === "Ski_school") {
-      return { title: "Škola skijanja", when: weekDates(b) || b.week_label || "" };
+      return { title: t("Škola skijanja"), when: weekDates(b) || b.week_label || "" };
     }
-    return { title: "Privatni čas", when: [dayLabel(b.date), timeRange(b)].filter(Boolean).join(" · ") };
+    return { title: t("Privatni čas"), when: [dayLabel(b.date), timeRange(b)].filter(Boolean).join(" · ") };
   }
 
   function bookingCard(b) {
     var rows = [];
     var head = bookingHeadline(b);
     if (b.session_type === "Ski_school") {
-      rows.push(["Polaznik", [b.first_name, b.last_name].filter(Boolean).join(" ")]);
-      rows.push(["Datum rođenja", Utils.formatDate(b.date_of_birth)]);
-      rows.push(["Nivo", levelLabel(b.ski_level)]);
-      rows.push(["Telefon", Utils.formatPhone(b.phone_number)]);
-      if (b.address) rows.push(["Adresa", b.address]);
-      rows.push(["Vegetarijanska ishrana", String(b.is_vegetarian) === "1" ? "Da" : "Ne"]);
-      if (b.allergies) rows.push(["Napomene", b.allergies]);
+      rows.push([t("Polaznik"), [b.first_name, b.last_name].filter(Boolean).join(" ")]);
+      rows.push([t("Datum rođenja"), Utils.formatDate(b.date_of_birth)]);
+      rows.push([t("Nivo"), levelLabel(b.ski_level)]);
+      rows.push([t("Telefon"), Utils.formatPhone(b.phone_number)]);
+      if (b.address) rows.push([t("Adresa"), b.address]);
+      rows.push([t("Vegetarijanska ishrana"), String(b.is_vegetarian) === "1" ? t("Da") : t("Ne")]);
+      if (b.allergies) rows.push([t("Napomene"), b.allergies]);
     } else {
       var participant = [b.participant_first_name, b.participant_last_name].filter(Boolean).join(" ");
       if (participant) {
         // Phone bookings made by the admin for someone else.
-        rows.push(["Polaznik", participant]);
-        if (b.participant_phone) rows.push(["Telefon polaznika", Utils.formatPhone(b.participant_phone)]);
+        rows.push([t("Polaznik"), participant]);
+        if (b.participant_phone) rows.push([t("Telefon polaznika"), Utils.formatPhone(b.participant_phone)]);
       }
-      rows.push(["Instruktor", [b.instructor_name, b.instructor_surname].filter(Boolean).join(" ")]);
-      rows.push(["Vrsta", b.service_name]);
+      rows.push([t("Instruktor"), [b.instructor_name, b.instructor_surname].filter(Boolean).join(" ")]);
+      rows.push([t("Vrsta"), I18n.content(b.service_name)]);
       var hours = parseInt(b.num_of_hours, 10) || 0;
-      rows.push(["Trajanje", hours ? Utils.hoursLabel(hours) : ""]);
+      rows.push([t("Trajanje"), hours ? Utils.hoursLabel(hours) : ""]);
     }
     return '<article class="booking-card" data-booking-id="' + esc(b.id) + '">' +
       "<header><h3>" + esc(head.title) + "</h3>" +
@@ -601,7 +605,7 @@
       jump.hidden = true;
       if (err.handled) return;
       section.hidden = false;
-      list.innerHTML = UI.errorState(err.message || "Nije moguće učitati vaše rezervacije.");
+      list.innerHTML = UI.errorState(err.message || t("Nije moguće učitati vaše rezervacije."));
     });
   }
 
@@ -659,7 +663,7 @@
       if (this.optional(el)) return true;
       var d = Utils.parseIsoDate(value);
       return !!d && d <= Utils.today() && d >= Utils.parseIsoDate(el.min);
-    }, "Unesite ispravan datum rođenja.");
+    }, t("Unesite ispravan datum rođenja."));
 
     function altOf(el) {
       // flatpickr hides the real date input and shows its own "alt" input instead.
@@ -687,28 +691,29 @@
         phoneNumber: { required: true, phoneValid: true }
       },
       messages: {
-        sessionType: "Izaberite vrstu rezervacije.",
-        service: "Izaberite vrstu časa.",
-        sessionDate: "Izaberite datum.",
-        instructor: "Izaberite instruktora.",
-        hours: "Izaberite trajanje.",
-        participantFirstName: { required: "Unesite ime polaznika." },
-        participantLastName: { required: "Unesite prezime polaznika." },
-        participantPhone: { required: "Unesite broj telefona polaznika." },
-        week: "Izaberite sedmicu.",
-        firstName: { required: "Unesite ime polaznika." },
-        lastName: { required: "Unesite prezime polaznika." },
-        dateOfBirth: { required: "Unesite datum rođenja." },
-        skiLevel: "Izaberite nivo skijanja.",
-        phoneNumber: { required: "Unesite broj telefona." }
+        sessionType: t("Izaberite vrstu rezervacije."),
+        service: t("Izaberite vrstu časa."),
+        sessionDate: t("Izaberite datum."),
+        instructor: t("Izaberite instruktora."),
+        hours: t("Izaberite trajanje."),
+        participantFirstName: { required: t("Unesite ime polaznika.") },
+        participantLastName: { required: t("Unesite prezime polaznika.") },
+        participantPhone: { required: t("Unesite broj telefona polaznika.") },
+        week: t("Izaberite sedmicu."),
+        firstName: { required: t("Unesite ime polaznika.") },
+        lastName: { required: t("Unesite prezime polaznika.") },
+        dateOfBirth: { required: t("Unesite datum rođenja.") },
+        skiLevel: t("Izaberite nivo skijanja."),
+        phoneNumber: { required: t("Unesite broj telefona.") }
       }
     });
 
     state.datePicker = window.flatpickr(document.getElementById("booking-date"), {
-      locale: window.flatpickr.l10ns.bs || "default",
+      // English pages: flatpickr's own English, weeks from Monday; "Mon 7 Dec 2026".
+      locale: I18n.lang === "en" ? { firstDayOfWeek: 1 } : window.flatpickr.l10ns.bs || "default",
       dateFormat: "Y-m-d",
       altInput: true,
-      altFormat: "D d.m.Y.",
+      altFormat: I18n.lang === "en" ? "D j M Y" : "D d.m.Y.",
       monthSelectorType: "static",
       now: Utils.today(),
       minDate: firstBookableDay(),
@@ -761,7 +766,7 @@
       if (type === "privateInstruction") {
         if (!document.getElementById("booking-start").value) {
           // Only once start times are on screen (an instructor is chosen); before that the earlier fields say what is missing.
-          if (document.getElementById("booking-instructor-select").value) showFieldNote("start-error", "Izaberite početak.");
+          if (document.getElementById("booking-instructor-select").value) showFieldNote("start-error", t("Izaberite početak."));
           valid = false;
         }
         if (valid) promise = submitPrivate();
@@ -771,8 +776,8 @@
       if (!promise) return;
       hideFieldNote("submit-error");
 
-      UI.busy("#booking-submit", promise, "Slanje rezervacije…").then(function (res) {
-        UI.toast.success(type === "skiSchool" ? "Prijava za školu skijanja je zaprimljena." : "Privatni čas je rezervisan.");
+      UI.busy("#booking-submit", promise, t("Slanje rezervacije…")).then(function (res) {
+        UI.toast.success(type === "skiSchool" ? t("Prijava za školu skijanja je zaprimljena.") : t("Privatni čas je rezervisan."));
         state.preferredInstructor = null;
         resetForm();
         loadWeeks();
@@ -817,7 +822,7 @@
           });
           return;
         }
-        Api.report(err, "Rezervacija nije uspjela.");
+        Api.report(err, t("Rezervacija nije uspjela."));
       });
     });
 
@@ -832,16 +837,16 @@
           : [booking.instructor_name, booking.instructor_surname].filter(Boolean).join(" ");
         what = [head.title, head.when, who].filter(Boolean).join(", ");
       }
-      var message = what ? "Želite li otkazati rezervaciju: " + what + "?" : "Želite li otkazati ovu rezervaciju?";
-      UI.confirm(message, { confirmText: "Otkaži rezervaciju", title: "Otkazivanje" }).then(function (ok) {
+      var message = what ? t("Želite li otkazati rezervaciju: {what}?", { what: what }) : t("Želite li otkazati ovu rezervaciju?");
+      UI.confirm(message, { confirmText: t("Otkaži rezervaciju"), title: t("Otkazivanje") }).then(function (ok) {
         if (!ok) return;
         Api.del("bookings/" + encodeURIComponent(id)).then(function (res) {
-          UI.toast.success((res && res.message) || "Rezervacija je otkazana.");
+          UI.toast.success(I18n.serverText(res && res.message, t("Rezervacija je otkazana.")));
           loadMyBookings();
           loadWeeks();
           loadDays();
         }).catch(function (err) {
-          Api.report(err, "Rezervaciju nije moguće otkazati.");
+          Api.report(err, t("Rezervaciju nije moguće otkazati."));
           // Started in the meantime (booking_started) or already cancelled elsewhere: show the current list.
           if (err.status === 409 || err.status === 404) loadMyBookings();
         });

@@ -35,7 +35,7 @@
       try {
         window.localStorage.setItem(KEY, JSON.stringify({ token: token, user: user }));
       } catch (e) {
-        UI.toast.error("Prijava nije moguća jer preglednik blokira lokalnu pohranu.");
+        UI.toast.error(I18n.t("Prijava nije moguća jer preglednik blokira lokalnu pohranu."));
       }
       notify();
     },

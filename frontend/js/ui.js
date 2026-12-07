@@ -2,6 +2,7 @@
 (function () {
   "use strict";
 
+  var t = I18n.t;
   var body = document.body;
   var header = document.getElementById("header");
   var toggle = document.querySelector(".mobile-nav-toggle");
@@ -19,7 +20,7 @@
     body.classList.toggle("mobile-nav-active", open);
     if (!toggle) return;
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
-    toggle.setAttribute("aria-label", open ? "Zatvori meni" : "Otvori meni");
+    toggle.setAttribute("aria-label", open ? t("Zatvori meni") : t("Otvori meni"));
     var icon = toggle.querySelector("i");
     icon.classList.toggle("bi-list", !open);
     icon.classList.toggle("bi-x", open);
@@ -107,33 +108,33 @@
     if (v && this.name && (this.name in v.submitted || this.name in v.invalid)) v.element(this);
   });
   $.extend($.validator.messages, {
-    required: "Ovo polje je obavezno.",
-    email: "Unesite ispravnu email adresu.",
-    number: "Unesite broj.",
-    digits: "Unesite cijeli broj.",
-    min: $.validator.format("Vrijednost mora biti najmanje {0}."),
-    max: $.validator.format("Vrijednost može biti najviše {0}."),
-    range: $.validator.format("Unesite vrijednost od {0} do {1}."),
-    step: $.validator.format("Unesite višekratnik broja {0}."),
-    minlength: $.validator.format("Unesite najmanje {0} znakova."),
-    maxlength: $.validator.format("Unesite najviše {0} znakova."),
-    rangelength: $.validator.format("Unesite od {0} do {1} znakova."),
-    equalTo: "Unesite istu vrijednost ponovo.",
-    url: "Unesite ispravnu web adresu.",
-    date: "Unesite ispravan datum.",
-    dateISO: "Unesite ispravan datum."
+    required: t("Ovo polje je obavezno."),
+    email: t("Unesite ispravnu email adresu."),
+    number: t("Unesite broj."),
+    digits: t("Unesite cijeli broj."),
+    min: $.validator.format(t("Vrijednost mora biti najmanje {0}.")),
+    max: $.validator.format(t("Vrijednost može biti najviše {0}.")),
+    range: $.validator.format(t("Unesite vrijednost od {0} do {1}.")),
+    step: $.validator.format(t("Unesite višekratnik broja {0}.")),
+    minlength: $.validator.format(t("Unesite najmanje {0} znakova.")),
+    maxlength: $.validator.format(t("Unesite najviše {0} znakova.")),
+    rangelength: $.validator.format(t("Unesite od {0} do {1} znakova.")),
+    equalTo: t("Unesite istu vrijednost ponovo."),
+    url: t("Unesite ispravnu web adresu."),
+    date: t("Unesite ispravan datum."),
+    dateISO: t("Unesite ispravan datum.")
   });
   $.validator.addMethod("maxBytes", function (value, el, max) {
     return this.optional(el) || Utils.byteLength(value) <= max;
-  }, $.validator.format("Lozinka je preduga (najviše {0} bajtova)."));
+  }, $.validator.format(t("Lozinka je preduga (najviše {0} bajtova).")));
   $.validator.addMethod("phoneValid", function (value, el) {
     var iti = window.intlTelInputGlobals && window.intlTelInputGlobals.getInstance(el);
     if (!value) return this.optional(el);
     return !!iti && iti.isValidNumber();
-  }, "Unesite ispravan broj telefona.");
+  }, t("Unesite ispravan broj telefona."));
   $.validator.addMethod("strictEmail", function (value, el) {
     return this.optional(el) || /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/.test(value);
-  }, "Unesite ispravnu email adresu.");
+  }, t("Unesite ispravnu email adresu."));
 
   /*
    * File pickers styled as a button: <div class="file-pick"><input type="file" class="file-input" id="x">
@@ -181,7 +182,8 @@
     return window.intlTelInput(input, {
       initialCountry: "ba",
       preferredCountries: PREFERRED_COUNTRIES,
-      localizedCountries: countryNames(),
+      // English pages: the library's own English country names.
+      localizedCountries: I18n.lang === "en" ? {} : countryNames(),
       separateDialCode: true,
       autoPlaceholder: "aggressive",
       utilsScript: "/vendor/intl-tel-input/js/utils.js"

@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   var esc = Utils.esc;
+  var t = I18n.t;
   // Neutral placeholder for instructors without a photo (also used if a photo fails to load).
   var DEFAULT_PHOTO = "/assets/img/team/default.svg";
 
@@ -12,18 +13,19 @@
       '<div class="pic"><img src="' + esc(photo) + '" alt="' + esc(name) + '" width="400" height="500" loading="lazy" decoding="async"></div>' +
       '<div class="member-info">' +
       "<h2>" + esc(name) + "</h2>" +
-      (i.licence ? '<span class="licence">' + esc(i.licence) + "</span>" : "") +
+      (i.licence ? '<span class="licence">' + esc(I18n.content(i.licence)) + "</span>" : "") +
       '<a href="#booking/instructor=' + esc(encodeURIComponent(String(i.id))) + '" class="btn btn-outline-primary btn-sm" data-hide-for="instructor"' +
-      ' aria-label="Rezervišite termin kod: ' + esc(name) + '"><span class="label-long">Rezervišite termin</span><span class="label-short">Rezervišite</span></a>' +
+      ' aria-label="' + esc(t("Rezervišite termin kod: {name}", { name: name })) + '"><span class="label-long">' + esc(t("Rezervišite termin")) +
+      '</span><span class="label-short">' + esc(t("Rezervišite")) + "</span></a>" +
       "</div></article>";
   }
 
   function load() {
     var list = document.getElementById("team-list");
-    list.innerHTML = UI.loading("Učitavanje instruktora…");
+    list.innerHTML = UI.loading(t("Učitavanje instruktora…"));
     Api.get("instructors", { auth: false }).then(function (instructors) {
       if (!Array.isArray(instructors) || !instructors.length) {
-        list.innerHTML = UI.empty("Trenutno nema instruktora za prikaz.");
+        list.innerHTML = UI.empty(t("Trenutno nema instruktora za prikaz."));
         return;
       }
       list.innerHTML = instructors.map(card).join("");
@@ -35,7 +37,7 @@
       });
       if (Session.hasRole("instructor")) list.querySelectorAll("[data-hide-for=instructor]").forEach(function (b) { b.hidden = true; });
     }).catch(function (err) {
-      list.innerHTML = UI.errorState(err.message || "Nije moguće učitati instruktore.");
+      list.innerHTML = UI.errorState(err.message || t("Nije moguće učitati instruktore."));
     });
   }
 

@@ -2,10 +2,11 @@
 (function () {
   "use strict";
 
+  var t = I18n.t;
   var PASSWORD_RULES = { required: true, minlength: 8, maxBytes: 72 };
   var PASSWORD_MESSAGES = {
-    minlength: "Lozinka mora imati najmanje 8 znakova.",
-    maxBytes: "Lozinka je preduga (najviše 72 znaka)."
+    minlength: t("Lozinka mora imati najmanje 8 znakova."),
+    maxBytes: t("Lozinka je preduga (najviše 72 znaka).")
   };
 
   /*
@@ -17,7 +18,7 @@
       var input = document.querySelector(this.getAttribute("data-target"));
       if (input) input.type = "password";
       this.setAttribute("aria-pressed", "false");
-      this.setAttribute("aria-label", "Prikaži lozinku");
+      this.setAttribute("aria-label", t("Prikaži lozinku"));
       $(this).find("i").addClass("bi-eye").removeClass("bi-eye-slash");
     });
   }
@@ -111,7 +112,7 @@
       var $form = $("#login-form");
       $form.validate({
         rules: { username: { required: true, strictEmail: true }, password: { required: true } },
-        messages: { username: { required: "Unesite email." }, password: { required: "Unesite lozinku." } }
+        messages: { username: { required: t("Unesite email.") }, password: { required: t("Unesite lozinku.") } }
       });
 
       $form.on("submit", function (e) {
@@ -122,12 +123,12 @@
 
         var email = $("#login-email").val().trim().toLowerCase();
         var password = $("#login-password").val();
-        UI.busy($form.find("[type=submit]"), Api.post("auth/login", { username: email, password: password }, { auth: false }), "Prijava…")
+        UI.busy($form.find("[type=submit]"), Api.post("auth/login", { username: email, password: password }, { auth: false }), t("Prijava…"))
           .then(function (res) {
-            if (!res || !res.token || !res.user) throw new ApiError(500, "Prijava nije uspjela.");
+            if (!res || !res.token || !res.user) throw new ApiError(500, t("Prijava nije uspjela."));
             Session.set(res.token, res.user);
             $form[0].reset();
-            UI.toast.success("Dobrodošli, " + (res.user.name || "") + "!");
+            UI.toast.success(t("Dobrodošli, {name}!", { name: res.user.name || "" }));
             goAfterSignIn(res.user.role);
           })
           .catch(function (err) {
@@ -136,7 +137,7 @@
               $("#login-unverified").prop("hidden", false);
               return;
             }
-            UI.showAlert("#login-alert", "danger", err.message || "Prijava nije uspjela.");
+            UI.showAlert("#login-alert", "danger", err.message || t("Prijava nije uspjela."));
             if (err.status === 429) {
               lockSubmit($form.find("[type=submit]"), err.retryAfter);
               return;
@@ -150,10 +151,10 @@
 
       $("#resend-verification").on("click", function () {
         if (!lastUnverifiedEmail) return;
-        UI.busy(this, Api.post("auth/resend-verification", { email: lastUnverifiedEmail }, { auth: false }), "Slanje…")
+        UI.busy(this, Api.post("auth/resend-verification", { email: lastUnverifiedEmail }, { auth: false }), t("Slanje…"))
           .then(function (res) {
             $("#login-unverified").prop("hidden", true);
-            UI.showAlert("#login-alert", "success", (res && res.message) || "Ako račun postoji i nije potvrđen, poslali smo novi link.");
+            UI.showAlert("#login-alert", "success", I18n.serverText(res && res.message, t("Ako račun postoji i nije potvrđen, poslali smo novi link.")));
           })
           .catch(function (err) { UI.showAlert("#login-alert", "danger", err.message); });
       });
@@ -186,7 +187,8 @@
   function registerFieldFor(err) {
     if (err.code === "phone_taken") return "phone";
     if (err.status !== 400 || err.code !== "validation") return null;
-    var m = err.message || "";
+    // The API's own (Bosnian) message: err.message is translated on English pages.
+    var m = (err.data && typeof err.data.error === "string" && err.data.error) || err.message || "";
     if (/telefon/i.test(m)) return "phone";
     if (/email/i.test(m)) return "email";
     if (/lozink/i.test(m)) return "password";
@@ -211,11 +213,11 @@
           password: PASSWORD_RULES
         },
         messages: {
-          name: { required: "Unesite ime." },
-          surname: { required: "Unesite prezime." },
-          email: { required: "Unesite email." },
-          phone: { required: "Unesite broj telefona." },
-          password: $.extend({ required: "Unesite lozinku." }, PASSWORD_MESSAGES)
+          name: { required: t("Unesite ime.") },
+          surname: { required: t("Unesite prezime.") },
+          email: { required: t("Unesite email.") },
+          phone: { required: t("Unesite broj telefona.") },
+          password: $.extend({ required: t("Unesite lozinku.") }, PASSWORD_MESSAGES)
         }
       });
 
@@ -231,7 +233,7 @@
           phone: window.phoneForApi(phone),
           password: $("#reg-password").val()
         };
-        UI.busy($form.find("[type=submit]"), Api.post("auth/register", payload, { auth: false }), "Registracija…")
+        UI.busy($form.find("[type=submit]"), Api.post("auth/register", payload, { auth: false }), t("Registracija…"))
           .then(function () {
             $form[0].reset();
             $("#register-done-email").text(email);
@@ -245,7 +247,7 @@
               showFieldError($form, field, err.message);
               return;
             }
-            UI.showAlert("#register-alert", "danger", err.message || "Registracija nije uspjela.");
+            UI.showAlert("#register-alert", "danger", err.message || t("Registracija nije uspjela."));
           });
       });
     },
@@ -263,20 +265,20 @@
   var forgot = {
     onCreate: function () {
       var $form = $("#forgot-form");
-      $form.validate({ rules: { email: { required: true, strictEmail: true } }, messages: { email: { required: "Unesite email." } } });
+      $form.validate({ rules: { email: { required: true, strictEmail: true } }, messages: { email: { required: t("Unesite email.") } } });
       $form.on("submit", function (e) {
         e.preventDefault();
         UI.hideAlert("#forgot-alert");
         if (!$form.valid()) return;
         var email = $("#forgot-email").val().trim().toLowerCase();
-        UI.busy($form.find("[type=submit]"), Api.post("auth/forgot-password", { email: email }, { auth: false }), "Slanje…")
+        UI.busy($form.find("[type=submit]"), Api.post("auth/forgot-password", { email: email }, { auth: false }), t("Slanje…"))
           .then(function (res) {
             rememberResetEmail(email);
             $form[0].reset();
             // The confirmation takes the form's place, so it does not look as if it should be sent again.
             $form.prop("hidden", true);
             UI.showAlert("#forgot-alert", "success",
-              (res && res.message) || "Ako račun s tim emailom postoji, poslali smo link za promjenu lozinke.");
+              I18n.serverText(res && res.message, t("Ako račun s tim emailom postoji, poslali smo link za promjenu lozinke.")));
           })
           .catch(function (err) { UI.showAlert("#forgot-alert", "danger", err.message); });
       });
@@ -311,7 +313,7 @@
       var $form = $("#reset-form");
       $form.validate({
         rules: { password: PASSWORD_RULES },
-        messages: { password: $.extend({ required: "Unesite novu lozinku." }, PASSWORD_MESSAGES) }
+        messages: { password: $.extend({ required: t("Unesite novu lozinku.") }, PASSWORD_MESSAGES) }
       });
       $form.on("submit", function (e) {
         e.preventDefault();
@@ -327,14 +329,14 @@
           return;
         }
         var payload = { token: resetToken, password: $("#reset-password-input").val() };
-        UI.busy($form.find("[type=submit]"), Api.post("auth/reset-password", payload, { auth: false }), "Spremanje…")
+        UI.busy($form.find("[type=submit]"), Api.post("auth/reset-password", payload, { auth: false }), t("Spremanje…"))
           .then(function () {
             var email = resetEmail;
             resetToken = null;
             resetEmail = "";
             forgetResetEmail();
             $form[0].reset();
-            var message = "Lozinka je promijenjena. Prijavite se novom lozinkom.";
+            var message = t("Lozinka je promijenjena. Prijavite se novom lozinkom.");
             if (Session.isLoggedIn()) {
               // Ends the old session too (the page reloads on the sign-in form).
               Session.clear({ view: "sign_in", message: message, level: "success" });
@@ -396,13 +398,13 @@
     Router.go(Session.isLoggedIn() ? "home" : "sign_in");
     // Mail apps and link scanners often open a link twice; the second time it is already used.
     if (wasVerified(token)) {
-      UI.toast.success("Email je već potvrđen. Možete se prijaviti.");
+      UI.toast.success(t("Email je već potvrđen. Možete se prijaviti."));
       return;
     }
     Api.post("auth/verify-email", { token: token }, { auth: false })
       .then(function () {
         rememberVerified(token);
-        UI.toast.success("Email je potvrđen. Sada se možete prijaviti.");
+        UI.toast.success(t("Email je potvrđen. Sada se možete prijaviti."));
       })
       .catch(function (err) {
         if (err.status === 0 || err.status === 429 || err.status >= 500) {
@@ -410,8 +412,7 @@
           return;
         }
         // Used or expired: not necessarily a problem, the account may already be confirmed.
-        UI.toast.info("Ovaj link je već iskorišten ili je istekao. Ako ste email već potvrdili, samo se prijavite. " +
-          "Ako niste, pri prijavi možete zatražiti novi link.");
+        UI.toast.info(t("Ovaj link je već iskorišten ili je istekao. Ako ste email već potvrdili, samo se prijavite. Ako niste, pri prijavi možete zatražiti novi link."));
       });
   }
 
