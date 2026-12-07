@@ -85,6 +85,8 @@
 
   /* jQuery Validation: Bootstrap 5 styling and Bosnian messages. */
   $.validator.setDefaults({
+    // Messages are text: API errors shown under a field (showErrors) must not be parsed as HTML.
+    escapeHtml: true,
     errorElement: "div",
     errorClass: "invalid-feedback",
     ignore: ":hidden, :disabled",

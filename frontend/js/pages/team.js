@@ -13,7 +13,7 @@
       '<div class="pic"><img src="' + esc(photo) + '" alt="' + esc(name) + '" width="400" height="500" loading="lazy" decoding="async"></div>' +
       '<div class="member-info">' +
       "<h2>" + esc(name) + "</h2>" +
-      (i.licence ? '<span class="licence">' + esc(I18n.content(i.licence)) + "</span>" : "") +
+      (i.licence ? '<span class="licence">' + I18n.contentHtml(i.licence) + "</span>" : "") +
       '<a href="#booking/instructor=' + esc(encodeURIComponent(String(i.id))) + '" class="btn btn-outline-primary btn-sm" data-hide-for="instructor"' +
       ' aria-label="' + esc(t("Rezervišite termin kod: {name}", { name: name })) + '"><span class="label-long">' + esc(t("Rezervišite termin")) +
       '</span><span class="label-short">' + esc(t("Rezervišite")) + "</span></a>" +

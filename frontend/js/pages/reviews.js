@@ -25,7 +25,8 @@
       "<header><" + h + ">" + esc(author) + "</" + h + ">" +
       (r.created_at ? '<time datetime="' + esc(String(r.created_at).slice(0, 10)) + '">' + esc(Utils.formatDate(r.created_at)) + "</time>" : "") +
       "</header>" + stars(r.grade) +
-      (note ? '<blockquote><p>' + esc(note) + "</p></blockquote>" : "") +
+      // Reviews are shown as written, mostly in Bosnian: marked so on English pages (screen readers).
+      (note ? "<blockquote" + (I18n.lang === "en" ? ' lang="bs"' : "") + "><p>" + esc(note) + "</p></blockquote>" : "") +
       (isAdmin && r.id !== undefined && r.id !== null
         ? '<button type="button" class="btn btn-outline-danger btn-sm review-delete" data-action="delete-review" data-id="' + esc(r.id) +
           '" data-author="' + esc(author) + '"><i class="bi bi-trash me-1" aria-hidden="true"></i>Obriši</button>'
