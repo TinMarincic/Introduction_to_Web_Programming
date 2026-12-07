@@ -41,7 +41,18 @@ export const TRANSLATED_SCRIPTS = ["utils.js", "ui.js", "api.js", "session.js", 
   "pages/team.js", "pages/reviews.js", "pages/services.js", "pages/contact.js", "pages/auth.js", "pages/booking.js"];
 const STAFF_VIEWS = new Set(["admin_panel", "instructor_panel"]);
 
-// Open Graph images: the hero photos (alt texts as in tpl/home.html and its translation).
+// Link-preview image of every page (Open Graph / Twitter), made by tools/icons/build-icons.mjs: landscape
+// 1200x630, so chats and social sites show it whole. A page may set its own landscape `image` instead.
+// The words in the picture are Bosnian on both languages' pages; the alt text is in the page's language.
+export const SHARE_IMAGE = {
+  url: "/assets/img/share/unisport-share.jpg", width: 1200, height: 630,
+  alt: {
+    bs: "Polaznici škole skijanja Unisport na snijegu Bjelašnice, s logom i natpisom Škola skijanja Unisport · Bjelašnica",
+    en: "Students of the Unisport ski school on the snow at Bjelašnica, with the logo and the words Škola skijanja Unisport · Bjelašnica"
+  }
+};
+
+// The hero photos (alt texts as in tpl/home.html): the school's images in the structured data.
 const IMG = {
   hero1: { url: "/assets/img/hero-carousel/pozadina1.jpg", width: 1200, height: 1600, alt: { bs: "Staze Bjelašnice pod snijegom", en: "Bjelašnica's slopes under snow" } },
   hero2: { url: "/assets/img/hero-carousel/pozadina2.jpg", width: 1200, height: 1600, alt: { bs: "Polaznici Unisport škole skijanja", en: "Students of the Unisport ski school" } },
@@ -55,49 +66,49 @@ const IMG = {
  */
 const VIEWS = [
   {
-    view: "home", image: IMG.hero1, business: true,
+    view: "home", business: true,
     bs: { path: "/", crumb: "Početna", title: "Škola skijanja na Bjelašnici – Unisport, Sarajevo",
       description: "Škola skijanja Unisport – više od 20 godina na Bjelašnici. Januarska ski škola za djecu i odrasle i privatni časovi skijanja s licenciranim instruktorima." },
     en: { path: "/en/", crumb: "Home", title: "Ski School & Private Ski Lessons – Bjelašnica, Sarajevo",
       description: "Unisport ski school on Bjelašnica near Sarajevo: private ski lessons with licensed instructors all season and a January ski school for children and adults." }
   },
   {
-    view: "about", image: IMG.hero3,
+    view: "about",
     bs: { path: "/o-nama/", crumb: "O nama", title: "O nama – škola skijanja Unisport na Bjelašnici",
       description: "Unisport je više od 20 godina jedan od najpouzdanijih izbora za učenje skijanja na Bjelašnici: licencirani instruktori, grupni i individualni časovi." },
     en: { path: "/en/about/", crumb: "About us", title: "About us – Unisport ski school on Bjelašnica",
       description: "For more than 20 years Unisport has been one of the most trusted places to learn to ski on Bjelašnica: licensed instructors, group and private lessons." }
   },
   {
-    view: "team", image: IMG.hero2,
+    view: "team",
     bs: { path: "/tim/", crumb: "Tim", title: "Instruktori skijanja na Bjelašnici – tim Unisport",
       description: "Upoznajte licencirane instruktore skijanja škole Unisport na Bjelašnici kod Sarajeva i rezervišite privatni čas kod instruktora po vašem izboru." },
     en: { path: "/en/team/", crumb: "Team", title: "Ski instructors on Bjelašnica – the Unisport team",
       description: "Meet the licensed ski instructors of the Unisport ski school on Bjelašnica near Sarajevo and book a private lesson with the instructor of your choice." }
   },
   {
-    view: "services", image: IMG.hero2,
+    view: "services",
     bs: { path: "/usluge/", crumb: "Usluge", title: "Usluge i cijene: časovi skijanja i ski škola za djecu",
       description: "Ski škola za djecu i odrasle svakog januara, privatni časovi skijanja (1 na 1, 1 na 2, 1 na 3) i noćno skijanje na Bjelašnici. Usluge i cijene." },
     en: { path: "/en/services/", crumb: "Lessons", title: "Ski lessons and prices: private lessons and ski school",
       description: "Ski school for children and adults every January, private ski lessons (1 to 1, 1 to 2, 1 to 3) and night skiing on Bjelašnica. Lessons and prices." }
   },
   {
-    view: "reviews", image: IMG.hero3,
+    view: "reviews",
     bs: { path: "/recenzije/", crumb: "Recenzije", title: "Recenzije – škola skijanja Unisport, Bjelašnica",
       description: "Iskustva polaznika škole skijanja Unisport na Bjelašnici: utisci o januarskoj ski školi i privatnim časovima skijanja s našim instruktorima." },
     en: { path: "/en/reviews/", crumb: "Reviews", title: "Reviews – Unisport ski school, Bjelašnica",
       description: "What our students say about the Unisport ski school on Bjelašnica: the January ski school and private ski lessons with our instructors." }
   },
   {
-    view: "contact", image: IMG.hero1, business: true,
+    view: "contact", business: true,
     bs: { path: "/kontakt/", crumb: "Kontakt", title: "Kontakt – škola skijanja Unisport, Bjelašnica",
       description: "Škola skijanja Unisport, Babin Do, Bjelašnica. Pozovite nas na +387 61 337 548 ili +387 62 714 198, ili pišite na unisportskolaskijanja@gmail.com." },
     en: { path: "/en/contact/", crumb: "Contact", title: "Contact – Unisport ski school, Bjelašnica",
       description: "Unisport ski school, Babin Do, Bjelašnica. Call us on +387 61 337 548 or +387 62 714 198, or write to unisportskolaskijanja@gmail.com." }
   },
   {
-    view: "booking", image: IMG.hero2,
+    view: "booking",
     bs: { path: "/rezervacija/", crumb: "Rezervacija", title: "Rezervacija časa skijanja na Bjelašnici – Unisport",
       description: "Rezervišite privatni čas skijanja s instruktorom po izboru ili se prijavite za januarsku školu skijanja Unisport na Bjelašnici." },
     en: { path: "/en/booking/", crumb: "Booking", title: "Book a ski lesson on Bjelašnica – Unisport",
@@ -109,7 +120,7 @@ const LOCALE = { bs: "bs_BA", en: "en_GB" };
 
 /* Every public page, Bosnian first: { view, lang, path, altPath, crumb, title, description, image, locale, business }. */
 export const PAGES = LANGS.flatMap((lang) => VIEWS.map((v) => ({
-  view: v.view, lang, ...v[lang], altPath: v[lang === "bs" ? "en" : "bs"].path, image: v.image,
+  view: v.view, lang, ...v[lang], altPath: v[lang === "bs" ? "en" : "bs"].path, image: v.image || null,
   locale: LOCALE[lang], business: !!v.business
 })));
 
@@ -128,7 +139,7 @@ const BUSINESS = {
   alternateName: "Unisport",
   description: VIEWS[0].bs.description,
   url: ORIGIN + "/",
-  logo: ORIGIN + "/assets/img/nav/logo.png",
+  logo: ORIGIN + "/icon-192.png", // the largest copy of the badge (Google wants at least 112 px)
   image: [IMG.hero1, IMG.hero2, IMG.hero3].map((i) => ORIGIN + i.url),
   telephone: "+387 61 337 548",
   email: "unisportskolaskijanja@gmail.com",
@@ -183,7 +194,8 @@ export function alternatesOf(page) {
 
 function headFor(page) {
   const url = ORIGIN + page.path;
-  const image = ORIGIN + page.image.url;
+  const img = page.image || SHARE_IMAGE;
+  const image = ORIGIN + img.url;
   // A data block (type application/ld+json) is never executed, so script-src 'self' does not block it.
   const json = JSON.stringify(structuredData(page), null, 2).replace(/</g, "\\u003c");
   const lines = [
@@ -197,13 +209,14 @@ function headFor(page) {
     `<meta property="og:title" content="${attr(page.title)}">`,
     `<meta property="og:description" content="${attr(page.description)}">`,
     `<meta property="og:image" content="${attr(image)}">`,
-    `<meta property="og:image:width" content="${page.image.width}">`,
-    `<meta property="og:image:height" content="${page.image.height}">`,
-    `<meta property="og:image:alt" content="${attr(page.image.alt[page.lang])}">`,
+    `<meta property="og:image:width" content="${img.width}">`,
+    `<meta property="og:image:height" content="${img.height}">`,
+    `<meta property="og:image:alt" content="${attr(img.alt[page.lang])}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${attr(page.title)}">`,
     `<meta name="twitter:description" content="${attr(page.description)}">`,
     `<meta name="twitter:image" content="${attr(image)}">`,
+    `<meta name="twitter:image:alt" content="${attr(img.alt[page.lang])}">`,
     ...alternatesOf(page).map(([lang, href]) => `<link rel="alternate" hreflang="${lang}" href="${attr(href)}">`),
     `<script type="application/ld+json">\n${json}\n  </script>`
   ];

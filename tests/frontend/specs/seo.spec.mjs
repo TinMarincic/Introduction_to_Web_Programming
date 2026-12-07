@@ -75,7 +75,7 @@ for (const page of PAGES) {
     expect(metaContent(html, "property", "og:url")).toBe(url);
     expect(metaContent(html, "property", "og:title")).toBe(page.title);
     expect(metaContent(html, "property", "og:description")).toBe(page.description);
-    expect(metaContent(html, "property", "og:image")).toMatch(new RegExp(`^${ORIGIN}/assets/img/hero-carousel/pozadina\\d\\.jpg$`));
+    expect(metaContent(html, "property", "og:image")).toBe(`${ORIGIN}/assets/img/share/unisport-share.jpg`);
     expect(metaContent(html, "name", "twitter:card")).toBe("summary_large_image");
     expect(metaContent(html, "name", "twitter:title")).toBe(page.title);
     const english = page.path.startsWith("/en/");
@@ -145,7 +145,7 @@ test("links between pages point at pages that exist, and English pages link to E
     const body = html.replace(/<div class="lang-switch"[\s\S]*?<\/div>/, "");
     for (const m of body.matchAll(/href="(\/[^"]*)"/g)) {
       const link = m[1];
-      if (/^\/(assets|css|vendor|favicon)/.test(link)) continue;
+      if (/^\/(assets|css|vendor|favicon|icon-|apple-touch-icon)/.test(link)) continue;
       count++;
       const [path, hash] = link.split("#");
       expect(paths.has(path), link).toBe(true);
@@ -167,7 +167,7 @@ test("JSON-LD: the school on the home and contact pages as in the footer (in eac
   expect(school).toMatchObject({
     name: "Škola skijanja Unisport",
     url: ORIGIN + "/",
-    logo: ORIGIN + "/assets/img/nav/logo.png",
+    logo: ORIGIN + "/icon-192.png",
     telephone: "+387 61 337 548",
     email: "unisportskolaskijanja@gmail.com",
     address: { "@type": "PostalAddress", streetAddress: "Babin Do", addressLocality: "Bjelašnica", postalCode: "71000", addressCountry: "BA" }
