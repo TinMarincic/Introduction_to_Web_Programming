@@ -2,13 +2,13 @@ import { test, expect } from "@playwright/test";
 import { installMockApi, loginAs } from "../mock-api.mjs";
 import { watchErrors, gotoView } from "./helpers.mjs";
 
-const PUBLIC = ["home", "about", "team", "reviews", "services", "booking", "contact", "en", "sign_in", "register", "forgot_password", "reset_password"];
+const PUBLIC = ["home", "about", "team", "reviews", "services", "booking", "contact", "sign_in", "register", "forgot_password", "reset_password"];
 
-for (const view of PUBLIC) {
-  test(`${view} loads without console errors`, async ({ page }) => {
+for (const [view, lang] of PUBLIC.map((v) => [v, "bs"]).concat(PUBLIC.map((v) => [v, "en"]))) {
+  test(`${view}${lang === "en" ? " (English)" : ""} loads without console errors`, async ({ page }) => {
     const errors = watchErrors(page);
     await installMockApi(page);
-    await gotoView(page, view);
+    await gotoView(page, view, { lang });
     await page.waitForTimeout(300);
     expect(errors).toEqual([]);
     // Exactly one view is visible and it is the requested one.

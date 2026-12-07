@@ -1,0 +1,184 @@
+<div class="page booking-page">
+  <div class="brand-circles" aria-hidden="true">
+    <span class="circle circle-red"></span>
+    <span class="circle circle-dark"></span>
+    <img src="/assets/img/booking/skier.png" alt="" class="ski-figure" width="500" height="500" loading="lazy">
+  </div>
+
+  <div class="container narrow">
+    <div class="page-heading text-center">
+      <h1>Booking</h1>
+      <p>Ski school or a private lesson with an instructor.</p>
+      <button type="button" class="btn btn-outline-primary my-bookings-jump" id="my-bookings-jump" hidden>
+        <i class="bi bi-calendar-check" aria-hidden="true"></i> Your bookings <span class="jump-count" id="my-bookings-count"></span>
+      </button>
+    </div>
+
+    <div id="booking-login" class="card-panel text-center" hidden>
+      <i class="bi bi-person-lock display-6 text-accent" aria-hidden="true"></i>
+      <h2 class="h5 mt-3">Sign in to book a lesson</h2>
+      <div class="mt-3">
+        <a href="#sign_in" class="btn btn-primary">Sign in</a>
+        <a href="#register" class="btn btn-outline-primary ms-2">Create an account</a>
+      </div>
+    </div>
+
+    <div id="booking-instructor" class="card-panel text-center" hidden>
+      <h2 class="h5">Bookings are made by students and the administrator.</h2>
+      <a href="#instructor_panel" class="btn btn-primary mt-2">My panel</a>
+    </div>
+
+    <form id="booking-form" class="card-panel booking-form" novalidate hidden>
+      <fieldset class="field">
+        <legend class="form-label">Type of booking</legend>
+        <div class="choice-cards">
+          <label class="choice-card">
+            <input type="radio" name="sessionType" value="privateInstruction" required>
+            <span class="choice-body">
+              <i class="bi bi-person-check" aria-hidden="true"></i>
+              <span class="choice-title">Private lesson</span>
+              <span class="choice-sub">A lesson with the instructor of your choice</span>
+            </span>
+          </label>
+          <label class="choice-card">
+            <input type="radio" name="sessionType" value="skiSchool">
+            <span class="choice-body">
+              <i class="bi bi-people" aria-hidden="true"></i>
+              <span class="choice-title">Ski school</span>
+              <span class="choice-sub">A week-long programme in January</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Private instruction -->
+      <fieldset id="private-fields" class="booking-fields" disabled hidden>
+        <legend class="visually-hidden">Private lesson</legend>
+
+        <div id="admin-participant" class="admin-box" hidden>
+          <h2 class="h6">Student details (phone booking)</h2>
+          <div class="row g-3">
+            <div class="col-sm-6 field">
+              <label for="participant-first-name" class="form-label">First name</label>
+              <input type="text" class="form-control" id="participant-first-name" name="participantFirstName" maxlength="100">
+            </div>
+            <div class="col-sm-6 field">
+              <label for="participant-last-name" class="form-label">Surname</label>
+              <input type="text" class="form-control" id="participant-last-name" name="participantLastName" maxlength="100">
+            </div>
+            <div class="col-12 field">
+              <label for="participant-phone" class="form-label">Phone number</label>
+              <input type="tel" class="form-control" id="participant-phone" name="participantPhone">
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6 field">
+            <label for="booking-service" class="form-label">Type of lesson</label>
+            <select id="booking-service" name="service" class="form-select" required>
+              <option value="">Choose a type of lesson</option>
+            </select>
+          </div>
+          <div class="col-md-6 field">
+            <label for="booking-date" class="form-label">Date</label>
+            <div class="date-wrap">
+              <input type="text" id="booking-date" name="sessionDate" class="form-control" placeholder="Choose a date"
+                autocomplete="off" required>
+              <i class="bi bi-calendar3 date-icon" aria-hidden="true"></i>
+            </div>
+          </div>
+          <div class="col-12 field">
+            <label for="booking-instructor-select" class="form-label">Instructor</label>
+            <select id="booking-instructor-select" name="instructor" class="form-select" required disabled>
+              <option value="">Choose a date first</option>
+            </select>
+            <div class="field-note" id="instructor-note" hidden></div>
+          </div>
+          <div class="col-12 field">
+            <span class="form-label d-block" id="start-label">Start time</span>
+            <div class="slot-grid" id="start-slots" role="radiogroup" aria-labelledby="start-label">
+              <span class="slot-placeholder">Choose an instructor first</span>
+            </div>
+            <input type="hidden" id="booking-start" name="startTime">
+            <div class="field-error" id="start-error" role="alert" hidden></div>
+          </div>
+          <div class="col-md-6 field">
+            <label for="booking-hours" class="form-label">Duration</label>
+            <select id="booking-hours" name="hours" class="form-select" required disabled>
+              <option value="">Choose a start time first</option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- Ski school -->
+      <p id="school-closed" class="booking-closed" role="status" hidden>
+        <span id="school-closed-text"></span> <a href="/en/contact/">Contact us</a>
+      </p>
+
+      <fieldset id="school-fields" class="booking-fields" disabled hidden>
+        <legend class="visually-hidden">Ski school</legend>
+        <div class="row g-3">
+          <div class="col-12 field">
+            <label for="school-week" class="form-label">Week</label>
+            <select id="school-week" name="week" class="form-select" required>
+              <option value="">Loading dates…</option>
+            </select>
+            <div class="field-error" id="week-error" role="alert" hidden></div>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="school-first-name" class="form-label">Student's first name</label>
+            <input type="text" id="school-first-name" name="firstName" class="form-control" maxlength="100" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="school-last-name" class="form-label">Student's surname</label>
+            <input type="text" id="school-last-name" name="lastName" class="form-control" maxlength="100" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="school-dob" class="form-label">Date of birth</label>
+            <input type="date" id="school-dob" name="dateOfBirth" class="form-control" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="school-level" class="form-label">Skiing level</label>
+            <select id="school-level" name="skiLevel" class="form-select" required>
+              <option value="">Choose a level</option>
+              <option value="početnik">Beginner</option>
+              <option value="napredni">Advanced</option>
+            </select>
+          </div>
+          <div class="col-12 field">
+            <label for="school-phone" class="form-label">Phone number (for the WhatsApp group)</label>
+            <input type="tel" id="school-phone" name="phoneNumber" class="form-control" required>
+          </div>
+          <div class="col-12 field">
+            <label for="school-address" class="form-label">Pick-up address <span class="optional">(optional)</span></label>
+            <input type="text" id="school-address" name="address" class="form-control" maxlength="255">
+          </div>
+          <fieldset class="col-sm-6 field">
+            <legend class="form-label">Vegetarian meals</legend>
+            <div class="btn-group" role="group">
+              <input type="radio" class="btn-check" name="isVegetarian" id="veg-no" value="0" checked>
+              <label class="btn btn-outline-primary" for="veg-no">No</label>
+              <input type="radio" class="btn-check" name="isVegetarian" id="veg-yes" value="1">
+              <label class="btn btn-outline-primary" for="veg-yes">Yes</label>
+            </div>
+          </fieldset>
+          <div class="col-12 field">
+            <label for="school-allergies" class="form-label">Allergies and notes <span class="optional">(optional)</span></label>
+            <textarea id="school-allergies" name="allergies" class="form-control" rows="2" maxlength="500"></textarea>
+          </div>
+        </div>
+      </fieldset>
+
+      <dl class="booking-summary" id="booking-summary" aria-live="polite" hidden></dl>
+      <button type="submit" class="btn btn-primary btn-lg w-100 mt-4" id="booking-submit" hidden>Confirm booking</button>
+      <div class="field-error" id="submit-error" role="alert" hidden></div>
+    </form>
+
+    <section id="my-bookings" class="my-bookings" aria-labelledby="my-bookings-title" hidden>
+      <h2 id="my-bookings-title" tabindex="-1">Your bookings</h2>
+      <div id="my-bookings-list"></div>
+    </section>
+  </div>
+</div>

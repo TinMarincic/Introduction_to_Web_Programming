@@ -21,10 +21,9 @@
 </head>
 
 <body>
-  <a class="skip-link" href="#spapp" lang="bs">Preskoči na sadržaj</a>
+  <a class="skip-link" href="#spapp">Preskoči na sadržaj</a>
 
-  <!-- lang="bs" on the shared chrome: the English page (/en/) has <html lang="en"> but this header and footer stay Bosnian. -->
-  <header id="header" class="header d-flex align-items-center sticky-top" lang="bs">
+  <header id="header" class="header d-flex align-items-center sticky-top">
     <div class="container-fluid container-xl position-relative d-flex align-items-center">
 
       <a href="/" class="logo d-flex align-items-center me-auto">
@@ -43,6 +42,7 @@
           <li data-hide-for="instructor"><a href="/kontakt/" data-view="contact">Kontakt</a></li>
           <li data-only-for="admin" hidden><a href="/#admin_panel" data-view="admin_panel">Admin panel</a></li>
           <li data-only-for="instructor" hidden><a href="/#instructor_panel" data-view="instructor_panel">Moj panel</a></li>
+          <!-- @lang-switch -->
         </ul>
         <button type="button" class="mobile-nav-toggle d-xl-none" aria-label="Otvori meni" aria-expanded="false"
           aria-controls="nav-links"><i class="bi bi-list" aria-hidden="true"></i></button>
@@ -60,7 +60,6 @@
     <section id="view-services" data-template="/tpl/services"></section>
     <section id="view-booking" data-template="/tpl/booking"></section>
     <section id="view-contact" data-template="/tpl/contact"></section>
-    <section id="view-en" data-template="/tpl/en"></section>
     <section id="view-sign_in" data-template="/tpl/sign_in"></section>
     <section id="view-register" data-template="/tpl/register"></section>
     <section id="view-forgot_password" data-template="/tpl/forgot_password"></section>
@@ -69,7 +68,7 @@
     <section id="view-instructor_panel" data-template="/tpl/instructor_panel"></section>
   </main>
 
-  <footer id="footer" class="footer" lang="bs">
+  <footer id="footer" class="footer">
     <div class="container footer-top">
       <div class="row gy-4">
 
@@ -100,7 +99,6 @@
             <li><a href="/usluge/">Usluge</a></li>
             <li data-hide-for="instructor"><a href="/rezervacija/">Rezervacija</a></li>
             <li data-hide-for="instructor"><a href="/kontakt/">Kontakt</a></li>
-            <li><a href="/en/" hreflang="en" lang="en">English</a></li>
           </ul>
         </div>
 
@@ -123,7 +121,7 @@
   <div id="preloader" aria-hidden="true"></div>
 
   <!-- Shared confirm dialog (js/utils.js -> UI.confirm) -->
-  <div class="modal fade" id="confirm-modal" lang="bs" tabindex="-1" aria-labelledby="confirm-modal-title" aria-hidden="true">
+  <div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
@@ -159,7 +157,6 @@
   <script src="/js/pages/reviews.js"></script>
   <script src="/js/pages/services.js"></script>
   <script src="/js/pages/contact.js"></script>
-  <script src="/js/pages/en.js"></script>
   <script src="/js/pages/auth.js"></script>
   <script src="/js/pages/booking.js"></script>
   <script src="/js/pages/admin.js"></script>

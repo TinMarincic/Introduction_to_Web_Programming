@@ -195,6 +195,22 @@ fieldset legend.form-label { font-size: 1rem; float: none; }
   .navmenu ul { left: auto; width: 300px; }
 }
 
+/* Language switch "BS | EN" (last item of the menu): links to this page in each language, the current one marked. */
+.lang-switch { display: flex; align-items: center; }
+.lang-switch .lang-sep { color: var(--muted); }
+.navmenu .lang-switch a[aria-current] { font-weight: 700; }
+@media (min-width: 1200px) {
+  .navmenu .nav-lang { margin-left: 4px; }
+  .navmenu .lang-switch a { padding-left: 8px; padding-right: 8px; font-size: 14px; }
+  .navmenu .lang-switch a::after { left: 8px; right: 8px; }
+  .navmenu .lang-switch a[aria-current] { color: var(--accent); }
+}
+@media (max-width: 1199px) {
+  .navmenu .nav-lang { border-top: 1px solid var(--border, #e5e7eb); margin-top: 6px; padding: 4px 12px 0; }
+  .navmenu .lang-switch a { display: inline-block; padding: 12px 10px; min-width: 44px; text-align: center; }
+  .navmenu .lang-switch a[aria-current] { color: var(--accent-dark); background: none; }
+}
+
 /* ------------------------------------------------------------------
    Views
 ------------------------------------------------------------------ */
@@ -379,8 +395,6 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .feature-list i { color: var(--accent); font-size: 1.25rem; }
 .about-video { text-align: center; }
 .about-video video { width: 100%; max-width: 340px; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); background: #000; }
-/* A photo in the same place (English page). */
-.about-video img { width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
 
 /* ------------------------------------------------------------------
    Team

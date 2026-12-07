@@ -31,9 +31,12 @@
       <p class="not-found-code" aria-hidden="true">404</p>
       <h1>Stranica nije pronađena</h1>
       <p class="not-found-text">Stranica koju tražite ne postoji ili je premještena.</p>
+      <!-- One 404 page for both languages (Cloudflare Pages serves this file for every unknown path). -->
+      <p class="not-found-text" lang="en">Page not found: it does not exist or has moved.</p>
       <div class="not-found-actions">
         <a href="/" class="btn btn-primary">Početna</a>
         <a href="/kontakt/" class="btn btn-outline-primary">Kontakt</a>
+        <a href="/en/" class="btn btn-outline-primary" lang="en" hreflang="en">English</a>
       </div>
     </div>
   </main>
