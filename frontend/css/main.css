@@ -394,6 +394,7 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .feature-list li { display: flex; align-items: center; gap: 12px; font-weight: 500; color: var(--heading); }
 .feature-list i { color: var(--accent); font-size: 1.25rem; }
 .about-video { text-align: center; }
+.about-video video:not([controls]) { pointer-events: none; }
 .about-video video { width: 100%; max-width: 340px; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); background: #000; }
 
 /* ------------------------------------------------------------------

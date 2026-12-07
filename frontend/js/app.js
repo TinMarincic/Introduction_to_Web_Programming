@@ -93,7 +93,14 @@
   });
 
   Router.define("home", { onCreate: P.home.onCreate, onReady: P.home.onReady });
-  Router.define("about", { title: t("O nama") });
+  var aboutVideo = null;
+  Router.define("about", {
+    title: t("O nama"),
+    onReady: function (el) {
+      if (aboutVideo) aboutVideo.disconnect();
+      aboutVideo = window.loopVideos(el.querySelectorAll(".about-video video"));
+    }
+  });
   Router.define("team", { title: t("Tim"), onCreate: P.team.onCreate, onReady: P.team.onReady });
   Router.define("reviews", { title: t("Recenzije"), onCreate: P.reviews.onCreate, onReady: P.reviews.onReady });
   Router.define("services", { title: t("Usluge i cijene"), onCreate: P.services.onCreate, onReady: P.services.onReady });
