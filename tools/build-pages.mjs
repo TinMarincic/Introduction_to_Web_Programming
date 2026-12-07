@@ -55,7 +55,7 @@ export const SHARE_IMAGE = {
 // The hero photos (alt texts as in tpl/home.html): the school's images in the structured data.
 const IMG = {
   hero1: { url: "/assets/img/hero-carousel/pozadina1.jpg", width: 1200, height: 1600, alt: { bs: "Staze Bjelašnice pod snijegom", en: "Bjelašnica's slopes under snow" } },
-  hero2: { url: "/assets/img/hero-carousel/pozadina2.jpg", width: 1200, height: 1600, alt: { bs: "Polaznici Unisport škole skijanja", en: "Students of the Unisport ski school" } },
+  hero2: { url: "/assets/img/hero-carousel/pozadina2.jpg", width: 1200, height: 1600, alt: { bs: "Staze i žičara na Bjelašnici", en: "Slopes and ski lift on Bjelašnica" } },
   hero3: { url: "/assets/img/hero-carousel/pozadina3.jpg", width: 1200, height: 1600, alt: { bs: "Skijanje na Bjelašnici", en: "Skiing on Bjelašnica" } }
 };
 
