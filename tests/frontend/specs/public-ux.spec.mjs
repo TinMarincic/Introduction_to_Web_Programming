@@ -51,12 +51,14 @@ test.describe("P1: unknown paths", () => {
   });
 });
 
-test("P18: home keeps the full page title; other views add their own", async ({ page }) => {
+test("P18: every page has its own title (public pages from tools/build-pages.mjs, the others name the view)", async ({ page }) => {
   await installMockApi(page);
   await gotoView(page, "home");
-  await expect(page).toHaveTitle("Unisport – škola skijanja na Bjelašnici");
+  await expect(page).toHaveTitle("Škola skijanja na Bjelašnici – Unisport, Sarajevo");
   await gotoView(page, "about");
-  await expect(page).toHaveTitle("O nama – Unisport");
+  await expect(page).toHaveTitle("O nama – škola skijanja Unisport na Bjelašnici");
+  await gotoView(page, "sign_in");
+  await expect(page).toHaveTitle("Prijava – Unisport");
 });
 
 test.describe("P2: open mobile menu", () => {

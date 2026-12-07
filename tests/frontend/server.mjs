@@ -18,39 +18,68 @@ const TYPES = {
   ".xml": "application/xml"
 };
 
-// Headers for "/*" from _headers, adapted for http://localhost (no HSTS, no upgrade-insecure-requests,
-// local API origin instead of the production one).
-function loadHeaders() {
+// The rules of _headers ("/*", "/tpl/*", …; rules for other hosts such as the pages.dev previews are
+// skipped). "/*" is adapted for http://localhost (no HSTS, no upgrade-insecure-requests, local API origin
+// instead of the production one).
+function loadHeaderRules() {
   const text = fs.readFileSync(path.join(root, "_headers"), "utf8");
-  const headers = {};
-  let inRoot = false;
+  const rules = [];
+  let rule = null;
   for (const line of text.split("\n")) {
     if (line.startsWith("#") || !line.trim()) { continue; }
-    if (!line.startsWith(" ")) { inRoot = line.trim() === "/*"; continue; }
-    if (!inRoot) continue;
+    if (!line.startsWith(" ")) {
+      const pattern = line.trim();
+      rule = pattern.startsWith("/") ? { pattern, headers: {} } : null;
+      if (rule) {
+        const re = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/:[a-z]+/g, "[^/]+");
+        rule.re = new RegExp("^" + re + "$");
+        rules.push(rule);
+      }
+      continue;
+    }
+    if (!rule) continue;
     const i = line.indexOf(":");
-    headers[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    rule.headers[line.slice(0, i).trim()] = line.slice(i + 1).trim();
   }
-  delete headers["Strict-Transport-Security"];
-  if (headers["Content-Security-Policy"]) {
-    headers["Content-Security-Policy"] = headers["Content-Security-Policy"]
-      .replace(/;\s*upgrade-insecure-requests/, "")
-      .replace("https://api.skiunisport.com", apiOrigin);
+  const all = rules.find((r) => r.pattern === "/*");
+  if (all) {
+    delete all.headers["Strict-Transport-Security"];
+    if (all.headers["Content-Security-Policy"]) {
+      all.headers["Content-Security-Policy"] = all.headers["Content-Security-Policy"]
+        .replace(/;\s*upgrade-insecure-requests/, "")
+        .replace("https://api.skiunisport.com", apiOrigin);
+    }
   }
-  return headers;
+  return rules;
 }
-const securityHeaders = loadHeaders();
+const headerRules = loadHeaderRules();
+// Like Cloudflare Pages: the headers of every rule whose path matches (Cache-Control is set below).
+const headersFor = (pathname) => Object.assign({}, ...headerRules.filter((r) => r.re.test(pathname)).map((r) => r.headers));
+const securityHeaders = headersFor("/");
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
-  // Like Cloudflare Pages ("pretty URLs"): /tpl/x.html redirects to /tpl/x, and /tpl/x serves x.html.
+  // Like Cloudflare Pages ("pretty URLs"): /tpl/x.html redirects to /tpl/x, and /tpl/x serves x.html;
+  // a folder's page is served at /folder/ (/folder, /folder/index and /folder/index.html redirect there).
+  // /index.html itself is still served (the Playwright web server check asks for it).
+  const index = /^(.*\/)index(\.html)?$/.exec(url.pathname);
+  if (index && url.pathname !== "/index.html") {
+    res.writeHead(308, { Location: index[1] + url.search }).end();
+    return;
+  }
   if (/\.html$/.test(url.pathname) && url.pathname !== "/index.html") {
     res.writeHead(308, { Location: url.pathname.replace(/\.html$/, "") + url.search }).end();
     return;
   }
   let file = path.normalize(path.join(root, decodeURIComponent(url.pathname)));
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
-  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+    if (!url.pathname.endsWith("/")) {
+      res.writeHead(308, { Location: url.pathname + "/" + url.search }).end();
+      return;
+    }
+    file = path.join(file, "index.html");
+  }
   if (!fs.existsSync(file) && !path.extname(file) && fs.existsSync(file + ".html")) file += ".html";
   if (!fs.existsSync(file)) {
     // Like Cloudflare Pages with a top-level 404.html: every unknown path gets that page with status 404
@@ -65,7 +94,7 @@ const server = http.createServer((req, res) => {
   }
   const stat = fs.statSync(file);
   const type = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
-  const headers = { ...securityHeaders, "Content-Type": type, "Cache-Control": "no-store" };
+  const headers = { ...headersFor(url.pathname), "Content-Type": type, "Cache-Control": "no-store" };
 
   // Range requests so <video> works in Chrome.
   const range = req.headers.range && /bytes=(\d*)-(\d*)/.exec(req.headers.range);

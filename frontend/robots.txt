@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /tpl/
 
 Sitemap: https://skiunisport.com/sitemap.xml
