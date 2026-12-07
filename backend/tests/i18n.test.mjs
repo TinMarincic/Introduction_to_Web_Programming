@@ -111,9 +111,9 @@ test('register without lang (older pages) or with an unknown lang: Bosnian, exac
     assert.equal(await localeOf(u.username), 'bs', JSON.stringify(extra));
     const mail = await lastMailTo(u.username);
     assert.equal(mail.subject, 'Potvrdite vašu email adresu / Verify your email address');
-    assert.match(mail.text, /^Poštovani\/Poštovana Jezik,\n\nMolimo vas da kliknete na link kako biste potvrdili svoju email adresu:\nhttps:\/\/skiunisport\.test\/#verify_email\/token=/);
-    // Below the Bosnian text the same in English, with the English page's link (same token).
-    assert.match(mail.text, /\n\nDear Jezik,\n\nPlease click the link below .*\nhttps:\/\/skiunisport\.test\/en\/#verify_email\/token=[a-f0-9]{64}\n/s);
+    // The Bosnian email as before English emails (byte for byte: tests/php/EmailsGoldenTest.php).
+    assert.match(mail.text, /^Poštovani\/Poštovana Jezik,\n\nPotvrdite svoju email adresu \(link vrijedi 48 sati\):\nhttps:\/\/skiunisport\.test\/#verify_email\/token=[a-f0-9]{64}\n\nDear Jezik,/);
+    assert.doesNotMatch(mail.text, /\/en\//);
     assert.match(mail.text, /\n\nUnisport Škola Skijanja$/);
     assert.match(mail.html, /<hr>/);
   }
@@ -170,7 +170,7 @@ test('forgot-password and resend-verification without lang use the stored locale
   r = await app.request('POST', '/auth/forgot-password', { body: { email } });
   assert.equal(r.status, 200);
   let [mail] = (await app.mailsSince(before, 1)).filter((m) => m.to === email);
-  assert.equal(mail.subject, 'Resetovanje lozinke - Unisport / Password reset - Unisport');
+  assert.equal(mail.subject, 'Resetovanje lozinke - Unisport');
   assert.ok(mail.text.startsWith('Poštovani/Poštovana Korisnik,'));
   assert.ok(mail.text.includes(`${SITE}/#reset_password/token=`));
 
@@ -201,11 +201,11 @@ test('booking from the English site: locale becomes en; English confirmation wit
   const mail = sent.find((m) => m.to === SEED.user1.username);
   const instructor = sent.find((m) => m.to === SEED.ana.username);
   assert.equal(mail.subject, `Booking confirmed – ${enDate(date)} 10:00–12:00`);
-  for (const line of [`Date: ${enDate(date)}`, 'Time: 10:00–12:00', 'Instructor: Ana Primjer', 'Service: 1 to 1', 'Price: 120 KM (60 KM × 2 h)',
+  for (const line of [`Date: ${enDate(date)}`, 'Time: 10:00–12:00', 'Instructor: Ana Primjer', 'Lesson: 1 person', 'Price: 120 KM (60 KM × 2 h)',
     'Your booking is confirmed:', 'If you cannot come, please cancel the booking on the website (Your bookings).']) {
     assert.ok(mail.text.includes(line), `${line}\n${mail.text}`);
   }
-  assert.match(mail.html, /<p><strong>Service:<\/strong> 1 to 1<\/p>/);
+  assert.match(mail.html, /<p><strong>Lesson:<\/strong> 1 person<\/p>/);
   assertEnglish(mail, ['Korisnik Jedan']);
   assert.match(instructor.text, /Imate novu rezervaciju\./);
   assert.match(instructor.text, new RegExp(`Datum: ${escape(bsDate(date))}`));
@@ -221,7 +221,7 @@ test('a booking without lang keeps the stored locale; lang=bs switches back to B
   assert.equal(r.status, 201, JSON.stringify(r.json));
   let mail = (await app.mailsSince(before, 2)).find((m) => m.to === SEED.user1.username);
   assert.match(mail.subject, /^Booking confirmed – /);
-  assert.ok(mail.text.includes('Service: 1 to 2'));
+  assert.ok(mail.text.includes('Lesson: 2 people'));
   assert.equal(await localeOf(SEED.user1.username), 'en');
 
   await app.settleMails();
@@ -231,7 +231,6 @@ test('a booking without lang keeps the stored locale; lang=bs switches back to B
   mail = (await app.mailsSince(before, 2)).find((m) => m.to === SEED.user1.username);
   assert.equal(mail.subject, `Rezervacija potvrđena / Booking confirmed – ${bsDate(localDate(6))} 11:00–12:00`);
   assert.ok(mail.text.includes('Usluga: 1 na 2'));
-  assert.ok(mail.text.includes('Service: 1 to 2'), 'the English part below maps the service too');
   assert.equal(await localeOf(SEED.user1.username), 'bs');
 });
 
@@ -248,8 +247,8 @@ test('ski-school sign-up from the English site: English confirmation (week dates
   const sent = await app.mailsSince(before, 2);
   const parent = sent.find((m) => m.to === SEED.user2.username);
   const inbox = sent.find((m) => m.to === 'admin-inbox@unisport.test');
-  assert.equal(parent.subject, 'Ski-school sign-up – Mia Engleska');
-  for (const line of ['We have received your ski-school sign-up:', 'Participant: Mia Engleska', 'Week: 4–8 January 2027', 'Level: advanced', 'Price: 630 KM']) {
+  assert.equal(parent.subject, 'Ski school booking – Mia Engleska');
+  for (const line of ['We have received your ski school booking:', 'Student: Mia Engleska', 'Week: 4–8 January 2027', 'Level: Advanced', 'Price: 630 KM']) {
     assert.ok(parent.text.includes(line), `${line}\n${parent.text}`);
   }
   assertEnglish(parent, ['Korisnik Dva']);
@@ -296,7 +295,7 @@ test('the admin cancels: the customer is told in their language (English and Bos
   sent = await app.mailsSince(before, 2);
   const bs = sent.find((m) => m.to === SEED.user3.username);
   assert.equal(bs.subject, 'Vaša rezervacija je otkazana / Your booking was cancelled');
-  assert.ok(bs.text.startsWith(`Poštovani/Poštovana Korisnik Tri,\n\nIzvinjavamo se, ali vaša rezervacija za termin ${bsDate(date)} 14:00 je otkazana.`), bs.text);
+  assert.ok(bs.text.startsWith(`Poštovani/Poštovana Korisnik Tri,\n\nVaša rezervacija za termin ${bsDate(date)} 14:00 je otkazana.`), bs.text);
 });
 
 test('range cancellation (closed days): each customer in their language, link to their booking page; instructors in Bosnian', async () => {
@@ -313,7 +312,7 @@ test('range cancellation (closed days): each customer in their language, link to
   const sent = await app.mailsSince(before, 4);
   const en = sent.find((m) => m.to === SEED.user2.username);
   const bs = sent.find((m) => m.to === SEED.user3.username);
-  assert.equal(en.subject, 'School closed – booking cancelled');
+  assert.equal(en.subject, 'Ski school closed – booking cancelled');
   assert.ok(en.text.includes(`Unfortunately the ski school is closed on ${enDate(date)}, so your booking for ${enDate(date)}, 09:00 (instructor: Ana Primjer) has been cancelled.`), en.text);
   assert.ok(en.text.includes(`We apologise for the inconvenience. You can book a new lesson here:\n${SITE}/en/#booking`));
   assertEnglish(en, ['Korisnik Dva']);
