@@ -123,7 +123,9 @@ Bosnian pages show "Text" (the booking cancel dialog's "Odustani" is "Keep booki
   the page's language as `lang` (`"bs"` / `"en"`, added by `I18n.withLang(body)` in `js/utils.js`). The API keeps it
   as the customer's language and writes their e-mails in it, with links to `/en/#…` for English (rules in
   `backend/README.md`, "Languages"). Service names in those e-mails come from the same `content` entries:
-  `node tools/build-pages.mjs` copies them to `backend/src/I18n/content.en.json`.
+  `node tools/build-pages.mjs` copies them to `backend/src/I18n/content.en.json`. The backend repeats the "1 na N"
+  pattern in PHP: **when you change the pattern in `I18n.content`, change `Translator::content` too**;
+  `backend/tests/content-parity.test.mjs` runs both on the same names and fails on any difference.
 - **Bosnian only:** the admin and instructor panels (an English page sends their users to `/#admin_panel` /
   `/#instructor_panel`), the admin's gallery upload and review moderation controls, and the e-mails to instructors
   and the school.

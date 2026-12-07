@@ -213,25 +213,38 @@ emails to customers follow the customer's language.
   `FRONTEND_URL/en/#reset_password/token=…&email=…` with the same encoding as
   the Bosnian links, `/en/#booking`, `/en/#forgot_password`), dates like the
   site's ("Mon 7 Dec 2026", a week "4–8 January 2027", 24-hour times), prices
-  "120 KM". **A Bosnian email** is as before: Bosnian, then the same text in
-  English below a line (its links to the English pages), subject
-  "Bosnian / English".
-- **Where the texts are:** one template per email in `src/Mail/Emails.php`,
-  written in Bosnian; each text goes through `tx()` / `p()` / `subject()`
-  (`UniSport\I18n\Translator`, the same idea as `I18n.t` on the site). The
-  English texts are in `src/I18n/en.php`, keyed by the Bosnian text.
-  `tests/php/I18nTest.php` fails when a text has no English entry, an entry
-  is unused or its `{placeholders}` differ. To change a text, change it in
-  `Emails.php` and its key and English in `en.php`.
+  "120 KM", in the site's words (booking, sign in, lesson, instructor,
+  student, ski school).
+- **A Bosnian email** (every `bs` account, every request without `lang`) is
+  byte for byte the email from before English emails: each customer email
+  runs the unchanged code (Bosnian with an English summary) unless the
+  locale is `en`. `tests/php/EmailsGoldenTest.php` renders every email
+  (customers, instructors, school inbox, daily report) with fixed inputs and
+  compares subject, HTML and text with `tests/fixtures/emails-golden.json`,
+  which was generated from `origin/main` (afbbbd4). To regenerate it (only
+  from the code that is live), follow the comment at the top of
+  `tests/php/golden/emails.php`.
+- **Where the English texts are:** the English branch of each customer email
+  in `src/Mail/Emails.php` is one template written with its Bosnian texts;
+  each text goes through `tx()` / `p()` (`UniSport\I18n\Translator`, the
+  same idea as `I18n.t` on the site). The English is in `src/I18n/en.php`,
+  keyed by the Bosnian text. `tests/php/I18nTest.php` fails when a text has
+  no English entry, an entry is unused, its `{placeholders}` differ or it
+  contains Bosnian letters.
 - **Admin-entered content** (service names such as "1 na 2" or "Ski Škola za
-  Početnike") is translated exactly as on the English pages: from
-  `tools/pages/i18n/en.json` → `content`, the site's one dictionary.
-  `node tools/build-pages.mjs` (repository root) copies that section to
-  `src/I18n/content.en.json` (generated, committed, shipped in the image);
+  Početnike") reads exactly as on the English pages: known texts from
+  `tools/pages/i18n/en.json` → `content` (the site's one dictionary), which
+  `node tools/build-pages.mjs` (repository root) copies to
+  `src/I18n/content.en.json` (generated, committed, shipped in the image;
   `build-pages.mjs --check`, the frontend's `seo.spec.mjs` and
-  `tests/php/I18nTest.php` fail when the copy is out of date. Unknown content
-  stays as entered; "1 na N" becomes "1 to N". Ski-school levels come from
-  `ski_level` (beginner / advanced).
+  `tests/php/I18nTest.php` fail when the copy is out of date); otherwise
+  "1 na 1" → "1 person", "1 na N" → "N people", "A na B" → "A to B",
+  "Termini:" → "Dates:", anything else as entered. `Translator::content`
+  mirrors `I18n.content` in `frontend/js/utils.js`;
+  `tests/content-parity.test.mjs` runs both (the frontend's own files in a
+  Node VM, the PHP in a PHP process) on the production names, every
+  `content` key and edge cases, and fails on any difference. Ski-school
+  levels come from `ski_level` (Beginner / Advanced, as on the site).
 
 ## Booking rules, limits and the daily cron
 
