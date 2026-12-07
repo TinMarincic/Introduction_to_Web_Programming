@@ -364,20 +364,62 @@ test.describe("public pages", () => {
     await expect(page.locator('#team-list a[href="#booking/instructor=6"]')).toBeVisible();
   });
 
-  test("UX12: gallery tiles are lazy stills; videos only load and play in the lightbox", async ({ page }) => {
+  test("UX12: photos are lazy stills that open the lightbox; videos loop in their tile once it is on screen", async ({ page }) => {
     const media = [];
     page.on("request", (r) => { if (/gallery\d+\.mp4/.test(r.url())) media.push(r.url()); });
     await installMockApi(page);
     await gotoView(page, "home");
     await expect(page.locator("#gallery-grid .gallery-item")).toHaveCount(15);
-    await expect(page.locator("#gallery-grid video")).toHaveCount(0);
-    await expect(page.locator("#gallery-grid .is-video .play-badge")).toHaveCount(5);
+    await expect(page.locator("#gallery-grid video")).toHaveCount(5);
+    await expect(page.locator("#gallery-grid .play-badge")).toHaveCount(0);
+    await expect(page.locator("#gallery-grid .is-video a")).toHaveCount(0);
     for (const img of await page.locator("#gallery-grid img").all()) await expect(img).toHaveAttribute("loading", "lazy");
+    // The gallery is below the hero: nothing is downloaded until a clip scrolls into view.
     expect(media).toEqual([]);
-    await page.click('#gallery-grid a[data-index="0"]'); // gallery1.mp4
-    await expect(page.locator(".glightbox-container .gslide.current video")).toBeVisible();
-    await expect.poll(() => media.length).toBeGreaterThan(0);
+    const first = page.locator("#gallery-grid video").first();
+    for (const attr of ["muted", "loop", "playsinline"]) await expect(first).toHaveAttribute(attr, "");
+    await expect(first).not.toHaveAttribute("controls", "");
+    await first.scrollIntoViewIfNeeded();
+    await expect.poll(() => first.evaluate((v) => !v.paused && v.currentTime > 0)).toBe(true);
+    expect(media.some((u) => u.endsWith("gallery1.mp4"))).toBe(true);
+    // A clip that has not been on screen has still not been requested.
+    expect(media.some((u) => u.endsWith("gallery14.mp4"))).toBe(false);
+    // Off screen again: it pauses.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => first.evaluate((v) => v.paused)).toBe(true);
+    // Photos still open the lightbox, which holds photos only.
+    await page.locator('#gallery-grid a[data-index="0"]').click();
+    await expect(page.locator(".glightbox-container .gslide.current img")).toBeVisible();
+    await expect(page.locator(".glightbox-container video")).toHaveCount(0);
     await page.keyboard.press("Escape");
+  });
+
+  test("UX12: with reduced motion a gallery clip does not play by itself and shows its controls", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await installMockApi(page);
+    await gotoView(page, "home");
+    const first = page.locator("#gallery-grid video").first();
+    await first.scrollIntoViewIfNeeded();
+    await expect(first).toHaveAttribute("controls", "");
+    expect(await first.evaluate((v) => v.paused)).toBe(true);
+    await context.close();
+  });
+
+  test("the About page shows its text on a phone browser (it used to stay invisible)", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.0.0 Mobile/15E148 Safari/604.1"
+    });
+    const page = await context.newPage();
+    await installMockApi(page);
+    await gotoView(page, "home");
+    await gotoView(page, "about");
+    const text = page.locator("#view-about .about-text");
+    await expect(text).toBeVisible();
+    expect(await text.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    expect(await page.locator("#view-about .about-video").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    await context.close();
   });
 
   test("B18: with reduced motion the hero video does not play", async ({ browser }) => {

@@ -349,9 +349,12 @@ test.describe("instructor panel", () => {
     await gotoView(page, "instructor_panel");
     await page.click(`.day-toggle[data-date="${daysFromToday(3)}"]`);
     const seen = [];
-    page.on("dialog", (d) => { seen.push(d.type()); d.dismiss(); });
+    let answered = Promise.resolve();
+    // The answer must have reached the browser before the test ends, or closing the context fails.
+    page.on("dialog", (d) => { seen.push(d.type()); answered = d.dismiss().catch(() => {}); });
     await page.close({ runBeforeUnload: true });
     await expect.poll(() => seen).toEqual(["beforeunload"]);
+    await answered;
   });
 
   test("S23: from 576 px the day grid's columns are Pon … Ned", async ({ page }) => {
