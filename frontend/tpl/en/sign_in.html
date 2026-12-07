@@ -1,0 +1,31 @@
+<div class="page auth-page">
+  <div class="container">
+    <div class="auth-card">
+      <h1>Sign in</h1>
+
+      <div id="login-alert" hidden></div>
+      <div id="login-unverified" class="alert alert-warning" role="alert" hidden>
+        <p class="mb-2">Your email address is not confirmed yet. Please click the link we sent you.</p>
+        <button type="button" class="btn btn-outline-dark" id="resend-verification">Send the link again</button>
+      </div>
+
+      <form id="login-form" novalidate>
+        <div class="field mb-3">
+          <label for="login-email" class="form-label">Email</label>
+          <input type="email" class="form-control" id="login-email" name="username" autocomplete="username" required>
+        </div>
+        <div class="field mb-2">
+          <label for="login-password" class="form-label">Password</label>
+          <div class="password-wrap">
+            <input type="password" class="form-control" id="login-password" name="password" autocomplete="current-password" required>
+            <button type="button" class="password-toggle" data-target="#login-password" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div class="text-end mb-2"><a href="#forgot_password" class="small">Forgotten your password?</a></div>
+        <button type="submit" class="btn btn-primary w-100">Sign in</button>
+      </form>
+
+      <p class="auth-switch">No account yet? <a href="#register">Create one</a></p>
+    </div>
+  </div>
+</div>

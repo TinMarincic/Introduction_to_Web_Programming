@@ -84,7 +84,10 @@ const server = http.createServer((req, res) => {
   if (!fs.existsSync(file)) {
     // Like Cloudflare Pages with a top-level 404.html: every unknown path gets that page with status 404
     // (no single-page fallback to index.html).
-    const notFound = path.join(root, "404.html");
+    // The nearest 404.html up the path (frontend/en/404.html for /en/…), as Cloudflare Pages picks it.
+    let dir = path.dirname(path.join(root, decodeURIComponent(url.pathname).replace(/\/$/, "/x")));
+    while (dir.startsWith(root) && dir !== root && !fs.existsSync(path.join(dir, "404.html"))) dir = path.dirname(dir);
+    const notFound = path.join(dir.startsWith(root) ? dir : root, "404.html");
     if (fs.existsSync(notFound)) {
       res.writeHead(404, { ...securityHeaders, "Content-Type": TYPES[".html"], "Cache-Control": "no-store" }).end(fs.readFileSync(notFound));
     } else {

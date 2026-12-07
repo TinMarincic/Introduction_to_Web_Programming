@@ -1,0 +1,48 @@
+<div class="page auth-page">
+  <div class="container">
+    <div class="auth-card">
+      <h1>Create an account</h1>
+
+      <div id="register-alert" hidden></div>
+
+      <form id="register-form" novalidate>
+        <div class="row g-3">
+          <div class="col-sm-6 field">
+            <label for="reg-name" class="form-label">First name</label>
+            <input type="text" class="form-control" id="reg-name" name="name" autocomplete="given-name" maxlength="100" required>
+          </div>
+          <div class="col-sm-6 field">
+            <label for="reg-surname" class="form-label">Surname</label>
+            <input type="text" class="form-control" id="reg-surname" name="surname" autocomplete="family-name" maxlength="100" required>
+          </div>
+          <div class="col-12 field">
+            <label for="reg-email" class="form-label">Email</label>
+            <input type="email" class="form-control" id="reg-email" name="email" autocomplete="email" maxlength="255" required>
+          </div>
+          <div class="col-12 field">
+            <label for="reg-phone" class="form-label">Phone number</label>
+            <input type="tel" class="form-control" id="reg-phone" name="phone" autocomplete="tel" required>
+          </div>
+          <div class="col-12 field">
+            <label for="reg-password" class="form-label">Password</label>
+            <div class="password-wrap">
+              <input type="password" class="form-control" id="reg-password" name="password" autocomplete="new-password" minlength="8" required aria-describedby="reg-password-help">
+              <button type="button" class="password-toggle" data-target="#reg-password" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+            </div>
+            <div class="form-text" id="reg-password-help">At least 8 characters.</div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 mt-4">Create account</button>
+      </form>
+
+      <div id="register-done" class="text-center" hidden>
+        <i class="bi bi-envelope-check display-5 text-success" aria-hidden="true"></i>
+        <h2 class="h4 mt-3">Check your email</h2>
+        <p>We have sent a message to <strong id="register-done-email"></strong>. Open the link in it to confirm your account, then sign in. If you already have an account with this address, the message tells you how to sign in.</p>
+        <a href="#sign_in" class="btn btn-primary">Sign in</a>
+      </div>
+
+      <p class="auth-switch" id="register-switch">Already have an account? <a href="#sign_in">Sign in</a></p>
+    </div>
+  </div>
+</div>

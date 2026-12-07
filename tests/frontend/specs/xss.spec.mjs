@@ -1,7 +1,8 @@
 // Every API string that reaches the page must be shown as text, never parsed as HTML.
 // The checks do not rely on script execution (the CSP would stop it anyway): each payload carries a
 // data-pwn attribute, so any element created from API data is counted, and the payload text itself
-// must be visible. The whole file runs twice: with the site's CSP and with CSP bypassed.
+// must be visible. The whole file runs with the site's CSP and with CSP bypassed, on Bosnian and on English pages
+// (the staff panels are Bosnian only).
 import { test, expect } from "@playwright/test";
 import { installMockApi, loginAs, daysFromToday, USERS } from "../mock-api.mjs";
 import { gotoView } from "./helpers.mjs";
@@ -29,14 +30,14 @@ async function expectInert(page, selector, texts) {
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
 }
 
-for (const bypassCSP of [false, true]) {
-  test.describe(bypassCSP ? "XSS without CSP" : "XSS with CSP", () => {
+for (const [bypassCSP, lang] of [[false, "bs"], [true, "bs"], [false, "en"], [true, "en"]]) {
+  test.describe((bypassCSP ? "XSS without CSP" : "XSS with CSP") + (lang === "en" ? " (English)" : ""), () => {
     test.use({ bypassCSP });
 
     test("reviews: names and notes are text (also in the admin's delete control)", async ({ page }) => {
       await installMockApi(page, { data: { reviews: [{ id: 1, grade: 5, note: P1 + P4, user_full_name: P2, created_at: "2026-01-01" }, { id: 2, grade: 3, note: P5, user_full_name: P3 }] } });
       await loginAs(page, "admin");
-      await gotoView(page, "reviews");
+      await gotoView(page, "reviews", { lang });
       await expect(page.locator("[data-action=delete-review]")).toHaveCount(2);
       await expectInert(page, "#review-list", [P1 + P4, P2, P3, P5]);
       await page.locator("[data-action=delete-review]").first().click();
@@ -48,7 +49,7 @@ for (const bypassCSP of [false, true]) {
       await installMockApi(page, {
         data: { instructors: BAD_URLS.map((url, i) => ({ id: i + 1, name: P1, surname: P2, licence: P3 + i, image_url: url })) }
       });
-      await gotoView(page, "team");
+      await gotoView(page, "team", { lang });
       await expectInert(page, "#team-list", [P1, P2, P3 + "0"]);
       const srcs = await page.locator("#team-list img").evaluateAll((imgs) => imgs.map((i) => i.getAttribute("src")));
       expect(srcs).toHaveLength(BAD_URLS.length);
@@ -59,11 +60,11 @@ for (const bypassCSP of [false, true]) {
       await installMockApi(page, {
         data: { services: [{ id: 1, name: P1, description: P2, price: 10, category: "private_instruction" }, { id: 2, name: P3, description: P4, price: null, category: "ski_school", ski_level: P5 }] }
       });
-      await gotoView(page, "services");
+      await gotoView(page, "services", { lang });
       await expectInert(page, "#pricing-cards", [P1, P2, P3, P4]);
     });
 
-    test("admin panel: bookings, ski school, services, instructors, weeks and closed days are text", async ({ page }) => {
+    if (lang === "bs") test("admin panel: bookings, ski school, services, instructors, weeks and closed days are text", async ({ page }) => {
       await installMockApi(page, {
         data: {
           adminPrivate: { [P1]: [{ booking_id: 1, client_name: P2, client_phone: P3, date: daysFromToday(1), start_time: "10:00", num_of_hours: 1, status: P4 }] },
@@ -104,7 +105,7 @@ for (const bypassCSP of [false, true]) {
         }
       });
       await loginAs(page, "admin");
-      await gotoView(page, "booking");
+      await gotoView(page, "booking", { lang });
       await expectInert(page, "#my-bookings-list", [P1, P2, P3, P4, P5]);
       await page.click('label.choice-card:has(input[value="privateInstruction"])');
       await expect(page.locator("#booking-service option")).toHaveCount(2);
@@ -119,7 +120,7 @@ for (const bypassCSP of [false, true]) {
       await expectInert(page, "#booking-summary", [P1 + " " + P2, P3]);
     });
 
-    test("instructor panel: client data is text", async ({ page }) => {
+    if (lang === "bs") test("instructor panel: client data is text", async ({ page }) => {
       await installMockApi(page, {
         data: { instructorBookings: [{ booking_id: 1, client_name: P1, phone: P2, date: daysFromToday(1), start_time: "10:00", session_type: P3, service_name: P4, num_of_hours: 1, status: P5 }] }
       });
@@ -136,7 +137,7 @@ for (const bypassCSP of [false, true]) {
             : { status: 200, body: { token: "token-user", user: { ...USERS.user, name: P2 } } }
         }
       });
-      await gotoView(page, "sign_in");
+      await gotoView(page, "sign_in", { lang });
       await page.fill("#login-email", "x@example.com");
       await page.fill("#login-password", "whatever");
       await page.click("#login-form [type=submit]");
@@ -148,6 +149,33 @@ for (const bypassCSP of [false, true]) {
       await expectInert(page, "#toast-container", [P2]);
     });
 
+    test("API error messages under a form field are text (register; an English pattern with markup in its parameter)", async ({ page }) => {
+      await installMockApi(page, { handlers: { "POST auth/register": () => ({ status: 400, body: { error: 'Polje "email ' + P1 + '" je obavezno.', code: "validation" } }) } });
+      await gotoView(page, "register", { lang });
+      await page.fill("#reg-name", "Li");
+      await page.fill("#reg-surname", "O");
+      await page.fill("#reg-email", "li.o@example.com");
+      await page.fill("#reg-phone", "61 123 456");
+      await page.fill("#reg-password", "long-enough-password");
+      await page.click("#register-form [type=submit]");
+      await expect(page.locator("#reg-email-error")).toBeVisible();
+      await expectInert(page, "#reg-email-error", ["email " + P1]);
+    });
+
+    test("admin-entered texts shaped like dictionary entries or patterns are text", async ({ page }) => {
+      await installMockApi(page, {
+        data: { services: [
+          { id: 1, name: "1 na 2 " + P1, description: "Termini: " + P2, price: 10, category: "private_instruction" },
+          { id: 2, name: "Ski Škola za Početnike", description: "ukoliko " + P4, price: 5, category: "ski_school", ski_level: "početnik" }
+        ], instructors: [{ id: 1, name: P3, surname: "x", licence: "Asistent učitelja " + P5, image_url: null }] }
+      });
+      await gotoView(page, "services", { lang });
+      await expect(page.locator("#pricing-cards .pricing-item")).toHaveCount(2);
+      await expectInert(page, "#pricing-cards", [P1, P2, P4]);
+      await gotoView(page, "team", { lang });
+      await expectInert(page, "#team-list", [P3, P5]);
+    });
+
     test("gallery: unsafe media URLs are dropped and nothing runs when the lightbox opens", async ({ page }) => {
       await installMockApi(page, {
         data: {
@@ -157,7 +185,7 @@ for (const bypassCSP of [false, true]) {
           ]
         }
       });
-      await gotoView(page, "home");
+      await gotoView(page, "home", { lang });
       await expect(page.locator("#gallery-grid .gallery-item")).toHaveCount(1);
       const hrefs = await page.locator("#gallery-grid a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
       expect(hrefs).toEqual([expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/assets\/img\/gallery\/gallery2\.jpg$/)]);

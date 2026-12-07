@@ -14,6 +14,7 @@ use UniSport\Dao\SkiSchoolWeekDao;
 use UniSport\Dao\UserDao;
 use UniSport\Http\ApiException;
 use UniSport\Http\Validator;
+use UniSport\I18n\Locale;
 use UniSport\Mail\Emails;
 use UniSport\Security\CurrentUser;
 use UniSport\Security\RateLimiter;
@@ -123,6 +124,8 @@ final class BookingService
             ]);
         });
         self::countForDailyCap($user);
+        // The page's language becomes the customer's email language (Locale::remember).
+        $locale = Locale::remember($user, Locale::fromRequest($data));
 
         // Emails go out after the response (Deferred).
         $details = $this->bookings->findDetailed($bookingId);
@@ -146,7 +149,8 @@ final class BookingService
                 (int) $details['num_of_hours'],
                 (string) ($details['instructor_name'] ?? ''),
                 (string) ($details['service_name'] ?? ''),
-                $details['service_price'] !== null ? (int) $details['service_price'] : null
+                $details['service_price'] !== null ? (int) $details['service_price'] : null,
+                $locale
             );
         }
         return $bookingId;
@@ -230,6 +234,7 @@ final class BookingService
             ]);
         });
         self::countForDailyCap($user);
+        $locale = Locale::remember($user, Locale::fromRequest($data));
 
         // Confirmation to the parent and a notice to the school inbox (after
         // the response). Sign-ups the admin enters themselves send neither.
@@ -245,7 +250,7 @@ final class BookingService
                 'end' => (string) ($details['week_end_date'] ?? ''),
                 'level' => $level,
                 'price' => $price,
-            ]);
+            ], $locale);
             Emails::adminSkiSchoolSignup($child, $weekLabel, [
                 'Sedmica' => $weekLabel . ' (' . Emails::niceDate((string) ($details['week_start_date'] ?? '')) . ' – '
                     . Emails::niceDate((string) ($details['week_end_date'] ?? '')) . ')',
@@ -298,9 +303,7 @@ final class BookingService
             throw ApiException::notFound('Rezervacija nije pronađena.');
         }
 
-        $when = $booking['session_type'] === 'Ski_school'
-            ? 'Ski škola, ' . (string) ($booking['week_label'] ?? '')
-            : Emails::niceDate((string) $booking['date']) . ' ' . substr((string) $booking['start_time'], 0, 5);
+        $when = Emails::bookingWhen(Locale::BS, $booking);
         $what = $booking['session_type'] === 'Ski_school'
             ? 'Ski škola – ' . trim((string) $booking['first_name'] . ' ' . (string) $booking['last_name'])
             : 'Privatni čas – ' . (string) ($booking['instructor_name'] ?? '');
@@ -318,9 +321,15 @@ final class BookingService
         }
         if ($user->isAdmin()) {
             // The customer is told, unless this was the admin's own phone
-            // booking (the participant has no account email).
+            // booking (the participant has no account email). In the
+            // customer's language (users.locale).
             if (!$isOwner && $booking['client_role'] !== 'admin' && !empty($booking['client_email'])) {
-                Emails::userCancellation((string) $booking['client_email'], (string) ($booking['client_name'] ?? ''), $when);
+                Emails::userCancellation(
+                    (string) $booking['client_email'],
+                    (string) ($booking['client_name'] ?? ''),
+                    $booking,
+                    Locale::of($booking['client_locale'] ?? null)
+                );
             }
             return;
         }
@@ -388,7 +397,8 @@ final class BookingService
                     (string) $b['name'],
                     (string) $b['date'],
                     (string) $b['start_time'],
-                    (string) ($b['instructor_name'] ?? '')
+                    (string) ($b['instructor_name'] ?? ''),
+                    Locale::of($b['locale'] ?? null)
                 );
             }
             if (!empty($b['instructor_email'])) {

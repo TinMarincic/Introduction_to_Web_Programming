@@ -12,6 +12,7 @@ use UniSport\Http\ApiException;
 use UniSport\Http\Input;
 use UniSport\Http\Response;
 use UniSport\Http\Validator;
+use UniSport\I18n\Locale;
 use UniSport\Mail\Emails;
 use UniSport\Security\Auth;
 use UniSport\Security\RateLimiter;
@@ -113,7 +114,11 @@ final class UserRoutes
             $subject = (string) Validator::line($data, 'subject', 'Predmet', 1, 150);
             $message = (string) Validator::string($data, 'message', 'Poruka', 1, 5000);
             RateLimiter::hit('contact:user', (string) $u->id, 5, 3600);
-            if (!Emails::contact($u->fullName(), $u->username, $subject, $message)) {
+            // The page's language becomes the customer's email language; the
+            // school's copy (Bosnian) says when the message came from the English site.
+            $lang = Locale::fromRequest($data);
+            Locale::remember($u, $lang);
+            if (!Emails::contact($u->fullName(), $u->username, $subject, $message, $lang)) {
                 throw new ApiException(502, 'Poruku trenutno nije moguće poslati. Pokušajte ponovo kasnije.', 'mail_failed');
             }
             Response::json(['message' => 'Poruka je uspješno poslana.']);

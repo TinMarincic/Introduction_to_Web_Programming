@@ -9,6 +9,7 @@ use UniSport\Dao\UserDao;
 use UniSport\Http\ApiException;
 use UniSport\Http\ClientIp;
 use UniSport\Http\Validator;
+use UniSport\I18n\Locale;
 use UniSport\Mail\Emails;
 use UniSport\Security\Jwt;
 use UniSport\Security\RateLimiter;
@@ -112,6 +113,8 @@ final class AuthService
         $email = Validator::email($data, 'username', 'Email');
         $password = Validator::password($data, 'password');
         $phone = (string) Validator::phone($data, 'phone');
+        // The page's language (optional): the account's email language from now on.
+        $lang = Locale::fromRequest($data);
 
         // Phone numbers stay unique (owner decision). This reveals whether a
         // phone number is registered: an accepted risk, limited by the
@@ -126,19 +129,20 @@ final class AuthService
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
         if ($this->users->emailExists($email)) {
-            $this->notifyExistingAccount($email);
+            $this->notifyExistingAccount($email, $lang);
             return self::REGISTERED;
         }
 
         $token = Tokens::generate();
+        $locale = $lang ?? Locale::BS;
         try {
-            $this->users->createUser($name, $surname, $email, $passwordHash, $phone, Tokens::hash($token), Clock::inSeconds(self::VERIFY_TTL));
+            $this->users->createUser($name, $surname, $email, $passwordHash, $phone, Tokens::hash($token), Clock::inSeconds(self::VERIFY_TTL), $locale);
         } catch (\PDOException $e) {
             // Unique index race: two registrations with the same email or
             // phone at the same moment.
             if ($e->getCode() === '23000') {
                 if ($this->users->emailExists($email)) {
-                    $this->notifyExistingAccount($email);
+                    $this->notifyExistingAccount($email, $lang);
                     return self::REGISTERED;
                 }
                 if ($this->users->phoneExists($phone)) {
@@ -148,15 +152,20 @@ final class AuthService
             throw $e;
         }
 
-        Emails::verification($email, $name, $token);
+        Emails::verification($email, $name, $token, $locale);
         return self::REGISTERED;
     }
 
-    private function notifyExistingAccount(string $email): void
+    /**
+     * In the language of the page the registration came from, else the
+     * account's own. Requests without a token never change an account's
+     * locale (anyone can send them for any address).
+     */
+    private function notifyExistingAccount(string $email, ?string $lang): void
     {
         $existing = $this->users->findActiveByEmail($email);
         if ($existing !== null) {
-            Emails::existingAccount($email, (string) ($existing['name'] ?? ''));
+            Emails::existingAccount($email, (string) ($existing['name'] ?? ''), $lang ?? Locale::of($existing['locale'] ?? null));
         }
     }
 
@@ -248,7 +257,8 @@ final class AuthService
         if ($user !== null && (int) $user['email_verified'] !== 1) {
             $token = Tokens::generate();
             $this->users->setVerification((int) $user['id'], Tokens::hash($token), Clock::inSeconds(self::VERIFY_TTL));
-            Emails::verification($email, (string) ($user['name'] ?? ''), $token);
+            // The request's language (the page it was sent from), else the account's.
+            Emails::verification($email, (string) ($user['name'] ?? ''), $token, Locale::fromRequest($data) ?? Locale::of($user['locale'] ?? null));
         }
         return self::GENERIC_EMAIL_SENT;
     }
@@ -264,7 +274,8 @@ final class AuthService
         if ($user !== null) {
             $token = Tokens::generate();
             $this->users->setResetToken((int) $user['id'], Tokens::hash($token), Clock::inSeconds(self::RESET_TTL));
-            Emails::passwordReset($email, (string) ($user['name'] ?? ''), $token);
+            // The request's language (the page it was sent from), else the account's.
+            Emails::passwordReset($email, (string) ($user['name'] ?? ''), $token, Locale::fromRequest($data) ?? Locale::of($user['locale'] ?? null));
         }
         return self::GENERIC_EMAIL_SENT;
     }

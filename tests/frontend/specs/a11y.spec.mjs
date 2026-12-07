@@ -20,11 +20,14 @@ async function axeViolations(page) {
   });
 }
 
-for (const [view, role] of PAGES) {
-  test(`accessibility: ${view}${role ? " as " + role : ""} has no serious or critical axe violations`, async ({ page }) => {
+// The English pages too (the staff panels are Bosnian only).
+const EN_PAGES = PAGES.filter(([view]) => !/_panel$/.test(view)).map(([view, role]) => [view, role, "en"]);
+
+for (const [view, role, lang] of PAGES.concat(EN_PAGES)) {
+  test(`accessibility: ${view}${role ? " as " + role : ""}${lang ? " (English)" : ""} has no serious or critical axe violations`, async ({ page }) => {
     await installMockApi(page);
     if (role) await loginAs(page, role);
-    await gotoView(page, view);
+    await gotoView(page, view, { lang });
     await page.waitForTimeout(500);
     expect(await axeViolations(page)).toEqual([]);
   });

@@ -8,6 +8,10 @@
  * data-path ("/usluge/"), data-title and data-description, and on its own page the template is already
  * inside the section (data-inlined), so it is not fetched again. Every other view lives at the root as
  * a hash route: /#sign_in, /#admin_panel.
+ * Languages: English pages live under /en/ (/en/services/, /en/#sign_in) with their own copy of every public section
+ * (data-path in English); the router never leaves the page's language. data-alt-path is the same page in the other
+ * language, for the hreflang links and the "BS | EN" switch in the header. The staff views exist in Bosnian only:
+ * their address is always /#admin_panel and /#instructor_panel (app.js sends English pages there).
  * Hash forms (accepted on any page, e.g. in e-mailed links): #view, #view/key=value&k2=v2 and #view?key=value.
  * A public view is always shown at its own path and anything else at /#view; parameters are passed to
  * the view and removed from the address bar (they can hold tokens).
@@ -39,6 +43,11 @@
   var pathOf = {};
   var viewOf = {};
   var siteOrigin = null;
+  var t = I18n.t;
+  // "/" or "/en/": the home page of this language, where its hash views live.
+  var root = I18n.root;
+  var otherRoot = I18n.lang === "en" ? "/" : "/en/";
+  var STAFF_VIEWS = { admin_panel: true, instructor_panel: true };
 
   function has(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
 
@@ -87,9 +96,10 @@
     }
   }
 
-  /* The address of a view: its own page for public views, /#view for the others. */
+  /* The address of a view: its own page for public views, <root>#view for the others (staff views: /#view). */
   function urlFor(view) {
-    return has(pathOf, view) ? pathOf[view] : "/#" + view;
+    if (has(pathOf, view)) return pathOf[view];
+    return (STAFF_VIEWS[view] ? "/" : root) + "#" + view;
   }
 
   function here() { return location.pathname + location.search + location.hash; }
@@ -109,7 +119,7 @@
   /* The view and parameters an address stands for, or null if it is not one of this site's pages. */
   function routeOf(url) {
     var path = url.pathname;
-    if (!has(viewOf, path) && path !== "/" && path !== "/index.html") return null;
+    if (!has(viewOf, path) && path !== root && path !== root + "index.html") return null;
     if (url.hash && url.hash !== "#") {
       var parsed = parseHash(url.hash);
       parsed.view = parsed.view || defaultView;
@@ -123,8 +133,30 @@
     if (el) el.setAttribute(attrName, value);
   }
 
-  /* Title, description, canonical and Open Graph URL of the view being shown (views at /#… use the home page's). */
-  function updateHead(def, section) {
+  /*
+   * hreflang links and the language switch for the view being shown: a public view's page and its translation
+   * (data-alt-path); a hash view is on its language's home page (the switch keeps the view: /#sign_in <-> /en/#sign_in).
+   */
+  function updateLanguageLinks(view, page) {
+    var here = page.getAttribute("data-path");
+    var there = page.getAttribute("data-alt-path");
+    if (!there) return;
+    var bs = I18n.lang === "en" ? there : here;
+    var en = I18n.lang === "en" ? here : there;
+    var links = { bs: bs, en: en, "x-default": bs };
+    document.querySelectorAll('link[rel="alternate"][hreflang]').forEach(function (l) {
+      var h = l.getAttribute("hreflang");
+      if (has(links, h)) l.setAttribute("href", siteOrigin + links[h]);
+    });
+    var isPage = has(pathOf, view);
+    var other = isPage ? there : STAFF_VIEWS[view] ? otherRoot : otherRoot + "#" + view;
+    document.querySelectorAll(".lang-switch a[hreflang]").forEach(function (a) {
+      a.setAttribute("href", a.getAttribute("hreflang") === I18n.lang ? urlFor(view) : other);
+    });
+  }
+
+  /* Title, description, canonical and Open Graph URL of the view being shown (views at <root>#… use the home page's). */
+  function updateHead(view, def, section) {
     var page = section.hasAttribute("data-path") ? section : sectionFor(defaultView);
     var title;
     if (section.hasAttribute("data-title")) title = section.getAttribute("data-title");
@@ -132,6 +164,7 @@
     else title = (page && page.getAttribute("data-title")) || document.title;
     document.title = title;
     if (!page || !page.hasAttribute("data-path")) return;
+    updateLanguageLinks(view, page);
     var description = page.getAttribute("data-description") || "";
     var url = siteOrigin + page.getAttribute("data-path");
     setMeta('link[rel="canonical"]', "href", url);
@@ -186,7 +219,7 @@
       var role = window.Session ? Session.role() : null;
       if (def.roles.indexOf(role) === -1) {
         if (!role) {
-          UI.toast.info("Prijavite se da biste nastavili.");
+          UI.toast.info(t("Prijavite se da biste nastavili."));
           returnTarget = { view: view, params: params || {} };
         }
         var fallback = role ? defaultView : "sign_in";
@@ -204,7 +237,7 @@
       s.hidden = !active;
     });
     updateActiveLinks(view);
-    updateHead(def, section);
+    updateHead(view, def, section);
     document.dispatchEvent(new CustomEvent("route:change", { detail: { view: view } }));
 
     if (!isInitial) {
@@ -226,7 +259,7 @@
       delete loading[section.id];
       delete created[view];
       $(section).off();
-      section.innerHTML = '<div class="container py-5">' + UI.errorState("Stranicu nije moguće učitati.") + "</div>";
+      section.innerHTML = '<div class="container py-5">' + UI.errorState(t("Stranicu nije moguće učitati.")) + "</div>";
       $(section).one("click", "[data-action=retry]", function () { show(view, params); });
     });
   }
@@ -300,6 +333,22 @@
     else Promise.resolve(allowed).then(function (ok) { if (ok) go(); });
   }
 
+  /*
+   * The language switch keeps the view's parameters (a reset or verification token, a booking preselection): they
+   * are only in memory, so the link's href never holds them; the click hands them to the other language's page in
+   * its address, whose router takes them out of the address bar again (as with an e-mailed link).
+   */
+  function onSwitchClick(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest ? e.target.closest(".lang-switch a[hreflang]") : null;
+    if (!a || a.getAttribute("hreflang") === I18n.lang || !currentView || STAFF_VIEWS[currentView]) return;
+    var keys = Object.keys(currentParams || {});
+    if (!keys.length) return;
+    e.preventDefault();
+    var query = keys.map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(currentParams[k]); }).join("&");
+    window.location.assign(a.getAttribute("href").split("#")[0] + "#" + currentView + "/" + query);
+  }
+
   window.Router = {
     define: function (view, def) { routes[view] = def; },
 
@@ -310,12 +359,17 @@
       readPages();
       window.addEventListener("hashchange", function () { onLocationChange(false); });
       window.addEventListener("popstate", function () { onLocationChange(false); });
+      document.addEventListener("click", onSwitchClick);
       document.addEventListener("click", onLinkClick);
       onLocationChange(true);
     },
 
     /* Navigate in-app. Params are passed to onReady without being put in the URL. */
     go: function (view, params) {
+      if (has(routes, view) && routes[view].action) {
+        routes[view].action(params || {});
+        return;
+      }
       function go() {
         setUrl(view, true);
         show(view, params || {}, false);
@@ -336,7 +390,7 @@
 
     current: function () { return currentView; },
 
-    /* "/usluge/" for a public view, "/#sign_in" for the others. */
+    /* "/usluge/" for a public view, "/#sign_in" for the others ("/en/services/", "/en/#sign_in" on English pages). */
     urlFor: urlFor,
 
     /* { view, params } of the page being shown (used to come back after signing in). */

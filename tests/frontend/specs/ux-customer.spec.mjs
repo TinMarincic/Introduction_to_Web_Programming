@@ -378,7 +378,7 @@ test.describe("booking", () => {
     await expect(page.locator("#booking-hours")).toHaveValue("3");
     await page.click("#booking-submit");
     await expect(page.locator(".toast-success")).toBeVisible();
-    expect(api.calls.find((c) => c.method === "POST" && c.path === "bookings").body).toEqual({ instructor_id: 3, service_id: 82, date: tomorrow, start_time: "10:00", num_of_hours: 3 });
+    expect(api.calls.find((c) => c.method === "POST" && c.path === "bookings").body).toEqual({ instructor_id: 3, service_id: 82, date: tomorrow, start_time: "10:00", num_of_hours: 3, lang: "bs" });
   });
 
   test("C22/C25: 'zauzeto' is at least 12 px; the chosen Ne/Da uses the brand colour", async ({ page }) => {

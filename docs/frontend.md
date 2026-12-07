@@ -2,24 +2,34 @@
 
 Static single-page site (HTML, CSS, jQuery). No build step on the host: the `frontend/` folder is exactly what gets
 deployed. The public pages are generated HTML files that are committed (see [Pages and URLs](#pages-and-urls)).
+The site is in Bosnian (default) and English (under `/en/`, see [Languages](#languages)); the staff panels are Bosnian only.
 Paths in the table are relative to `frontend/` unless they start with `tests/` or `tools/` (repository root).
 
 ## Structure
 
 | Path | What it is |
 |---|---|
-| `index.html`, `<slug>/index.html` | **Generated** public pages (home, `o-nama/`, `tim/`, `usluge/`, `recenzije/`, `kontakt/`, `rezervacija/`): the shell with that page's head and template filled in |
-| `sitemap.xml` | **Generated**: the public pages with `lastmod` |
+| `index.html`, `<slug>/index.html` | **Generated** Bosnian public pages (home, `o-nama/`, `tim/`, `usluge/`, `recenzije/`, `kontakt/`, `rezervacija/`): the shell with that page's head and template filled in |
+| `en/index.html`, `en/<slug>/index.html` | **Generated** English public pages (`en/`, `en/about/`, `en/team/`, `en/services/`, `en/reviews/`, `en/contact/`, `en/booking/`) |
+| `tpl/en/*.html` | **Generated** English templates (translations of `tpl/*.html`) |
+| `js/i18n/en.js` | **Generated** English texts for the scripts |
+| `sitemap.xml` | **Generated**: the 14 public pages with `lastmod` and their hreflang alternates |
 | `robots.txt` | Allows everything, points to the sitemap |
-| `tpl/*.html` | Page templates (plain HTML, no scripts): inlined into their own generated page, fetched by the router for the other views |
+| `tpl/*.html` | Page templates in Bosnian (plain HTML, no scripts): inlined into their own generated page, fetched by the router for the other views; the source of the English ones |
 | `tools/pages/shell.html` (repo root) | The one page shell: header, footer, one `<section id="view-NAME">` per view. Not deployed |
-| `tools/build-pages.mjs` (repo root) | Page table (URL, title, description, Open Graph image) and the generator of the files marked generated |
+| `tools/build-pages.mjs` (repo root) | Page table (URLs, titles, descriptions per language) and the generator of the files marked generated |
+| `tools/i18n.mjs` (repo root) | Finds the texts in the Bosnian markup and puts in their English translations |
+| `tools/pages/i18n/en.json` (repo root) | The English dictionary: markup texts, script texts, API messages, admin-entered content |
+| `backend/src/I18n/content.en.json` (repo root) | **Generated** copy of `en.json` → `content` for the backend's English e-mails |
 | `js/config.js` | API base URL (production `https://api.skiunisport.com/`, `http://localhost:8000/` on localhost) |
 | `js/api.js`, `js/session.js`, `js/router.js`, `js/utils.js`, `js/ui.js`, `js/app.js` | API client, login session, router (paths and hash routes), helpers, page chrome, start-up |
 | `js/pages/*.js` | One file per page (`onCreate` binds handlers once, `onReady` loads data on every visit) |
 | `css/main.css`, `css/fonts.css` | Styles and self-hosted Roboto |
 | `vendor/` | Self-hosted libraries, versions in `vendor/VERSIONS.md` |
 | `_headers` | Cloudflare Pages security headers (CSP etc.) |
+| `favicon.ico`, `icon-96.png`, `icon-192.png`, `apple-touch-icon.png` | Site icons: the ICO holds 16, 32 and 48 px; `icon-192.png` is also the logo in the JSON-LD; the touch icon is the badge on white (180 px) |
+| `assets/img/share/unisport-share.jpg` | Link-preview image (`og:image`, 1200×630) of every page |
+| `tools/icons/build-icons.mjs` (repo root) | Makes the icons and the link-preview image from `tools/icons/logo-192.png` (the largest copy of the logo there is) and `assets/img/gallery/gallery9.jpg`; macOS `sips` + Playwright from `tests/frontend` |
 | `tools/optimize-media.sh` (repo root) | Re-compresses images/videos in `frontend/` (ImageMagick + ffmpeg) |
 | `tests/frontend/` (repo root) | Playwright tests, outside the deployed folder |
 
@@ -35,6 +45,8 @@ Asset paths are root-absolute (`/assets/…`, `/vendor/…`) because the same sc
 | `/` | `home` | `frontend/index.html`; also the page every hash route at the root runs on |
 | `/o-nama/`, `/tim/`, `/usluge/`, `/recenzije/`, `/kontakt/`, `/rezervacija/` | `about`, `team`, `services`, `reviews`, `contact`, `booking` | `frontend/<slug>/index.html` |
 | `/#sign_in`, `/#register`, `/#forgot_password`, `/#reset_password`, `/#verify_email/…`, `/#admin_panel`, `/#instructor_panel` | sign-in, staff and e-mailed links | hash routes at the root only; not in the sitemap |
+| `/en/`, `/en/about/`, `/en/team/`, `/en/services/`, `/en/reviews/`, `/en/contact/`, `/en/booking/` | the same views in English | `frontend/en/…/index.html` |
+| `/en/#sign_in`, `/en/#register`, `/en/#forgot_password`, `/en/#reset_password/…`, `/en/#verify_email/…` | English sign-in pages and links | `/en/#admin_panel` and `/en/#instructor_panel` send to the Bosnian panels |
 
 - **Generated pages.** `node tools/build-pages.mjs` writes each public page from `tools/pages/shell.html` (the only
   copy of the header, footer and script list) and `frontend/tpl/<view>.html`: its own `<title>`, description,
@@ -44,24 +56,83 @@ Asset paths are root-absolute (`/assets/…`, `/vendor/…`) because the same sc
   generated files**; `tests/frontend/specs/seo.spec.mjs` fails when they differ from what the script writes
   (`node tools/build-pages.mjs --check` shows which). Never edit `frontend/index.html` or `frontend/<slug>/index.html`
   by hand: change the shell, a template or the page table and run the script.
-- **Router.** Every public section carries `data-path`, `data-title` and `data-description`. On load the path picks
+- **Router.** Every public section carries `data-path`, `data-title`, `data-description` and `data-alt-path` (the same
+  page in the other language). On load the path picks
   the view, unless there is a hash: old and e-mailed hash links (`#services`, `#booking/type=skiSchool`,
   `#reset_password/token=…&email=…`) work on every page. A public view is always shown at its own path (`/#about` and
   `/usluge/#about` become `/o-nama/`) and every other view at `/#view`; parameters go to the view and are removed from
   the address bar, as before. Links to views (`href="/usluge/"`, `"/#sign_in"`, `"#booking/instructor=6"`) are
-  handled with `history.pushState` without a page load; the router updates the title, description, canonical and
-  `og:url`. Ctrl/Cmd-click and middle click open the real URL in a new tab.
-- **Structured data.** The home and contact pages describe the school (`SportsActivityLocation`: name, logo, both
+  handled with `history.pushState` without a page load; the router updates the title, description, canonical,
+  `og:url`, the hreflang links and the language switch. Ctrl/Cmd-click and middle click open the real URL in a new tab.
+  The router never leaves the page's language: links to the other language (the switch) load that page.
+- **Structured data.** The home and contact pages (in both languages, in English with an English description) describe the school (`SportsActivityLocation`: name, logo, both
   phone numbers, e-mail, address and social links as in the footer, coordinates from the contact page's map embed);
   the other pages have a `BreadcrumbList`; the home page also has `WebSite`. No review or rating markup. A
   `<script type="application/ld+json">` block is data, not a script, so the CSP does not block it.
 - **Search engines.** `robots.txt` allows everything; templates are fetched by Googlebot to render views but are sent
   with `X-Robots-Tag: noindex` (`_headers`, `/tpl/*`), and `404.html` is `noindex`.
-- **Add a public page:** add its template `frontend/tpl/<view>.html` and a `<section id="view-<view>"
-  data-template="/tpl/<view>"></section>` in `tools/pages/shell.html`, `Router.define` it in `js/app.js` (and its
-  script in the shell), add a row to `PAGES` in `tools/build-pages.mjs` (path with trailing slash, title at most 60
-  characters, description at most 155), link it with its path (`href="/<slug>/"`), run `node tools/build-pages.mjs`,
-  add the new path to `EXPECTED` in `seo.spec.mjs` and commit `frontend/<slug>/` with the rest.
+- **Add a public page (both languages):** add its Bosnian template `frontend/tpl/<view>.html` and a
+  `<section id="view-<view>" data-template="/tpl/<view>"></section>` in `tools/pages/shell.html`, `Router.define` it in
+  `js/app.js` with `title: t("…")` (and its script in the shell and in `TRANSLATED_SCRIPTS`), add the view to `VIEWS`
+  and `TRANSLATED_VIEWS` in `tools/build-pages.mjs` with a Bosnian and an English path, title (at most 60 characters)
+  and description (at most 155), link it with its Bosnian path (`href="/<slug>/"`; English output gets the English
+  path), run `node tools/build-pages.mjs` and add an English entry for every text it lists as missing, add both paths
+  to `EXPECTED` and `PAIRS` in `seo.spec.mjs` and commit `frontend/<slug>/`, `frontend/en/<slug>/` and
+  `frontend/tpl/en/<view>.html` with the rest.
+
+## Languages
+
+Bosnian is the default and its URLs did not change; English lives under `/en/`. The URL is the language: there is no
+redirect by browser language. Every public page has `<link rel="alternate" hreflang>` for `bs`, `en` and `x-default`
+(the Bosnian page), its own canonical URL, `og:locale` (`bs_BA` / `en_GB`) and `<html lang>`. A "BS | EN" switch,
+the last item of the menu (inside the mobile menu on small screens), links to the same page in the other language
+(a page load; accessible names "BS – Bosanski" / "EN – English"); the session (local storage) is shared. A view's
+parameters (a reset or verification token, a booking preselection) are only in memory and never in the switch's
+`href`; clicking the switch hands them to the other language's page in its address, whose router removes them again.
+English pages load neither the staff scripts (`admin.js`, `instructor.js`) nor `flatpickr/bs.js` and have no staff
+sections. Unknown addresses under `/en/` get `en/404.html` (Cloudflare Pages serves the nearest `404.html` up the
+path; `tests/frontend/server.mjs` does the same), all others `404.html`.
+
+- **Markup.** The Bosnian templates and the shell are the source; the build writes them out unchanged for Bosnian and
+  translates them for English (`tools/i18n.mjs`). A text is the inner HTML of the smallest element with text of its
+  own (a heading, a paragraph with a link inside, a button with its icon), plus the `alt`, `title`, `aria-label`,
+  `placeholder` and `data-empty` attributes (always written `attr="…"`: any other quoting stops the build). Its English text is looked up in `tools/pages/i18n/en.json` → `html` by
+  the Bosnian text itself, whitespace collapsed (`"Naša priča": "Our story"`); the value is HTML and keeps the same
+  tags and ids (a test checks). `"<view>|<text>"` gives one view its own translation of a text. Texts without a letter
+  (phone numbers) are left alone, and so are elements with `translate="no"`. Links in English output go to English
+  pages (`/usluge/` → `/en/services/`, `/#sign_in` → `/en/#sign_in`; the staff panels stay at `/#…`).
+- **Scripts.** Every text a visitor can see goes through `I18n.t("Bosnian text", { name: value })` (`js/utils.js`;
+  pages use `var t = I18n.t`). Bosnian pages get the text as written; English pages load `js/i18n/en.js` (from
+  `en.json` → `js`) before `utils.js` and get the English one. `"{name}"` takes a parameter. Plurals:
+  `Utils.plural(n, "sat", "sata", "sati")` uses the entry `"sat|sata|sati": "hour|hours"`. The argument must be one
+string literal (the build stops on anything else). `t("@context:Text")` gives one place its own English entry while
+Bosnian pages show "Text" (the booking cancel dialog's "Odustani" is "Keep booking"). Dates: `Utils.formatDate`
+  and friends give "04.01.2027." in Bosnian and "4 Jan 2027" in English, weekdays "Pon" / "Mon", times are 24-hour;
+  the calendar uses flatpickr's English with Monday first; the phone field uses the library's English country names.
+- **API texts.** The API answers in Bosnian with a stable `code`. On English pages `I18n.apiMessage` translates the
+  message (`en.json` → `api`: exact texts, patterns such as `"Možete imati najviše {n} aktivnih rezervacija. …"`,
+  field names as `"label:Ime"`), else its code (`"code:slot_taken"`), else shows the API's own text. Success
+  messages the API sends are replaced by the page's own English text (`I18n.serverText`).
+- **Admin-entered content** (Bosnian) on English pages: `I18n.content` translates known texts (`en.json` → `content`:
+  service names and descriptions, licence titles; case, surrounding spaces and a final full stop do not matter),
+  "1 na 2" → "2 people" and "Termini: …" → "Dates: …"; anything else is shown as entered and marked `lang="bs"`
+  (`I18n.contentHtml`). **After adding or rewording a service or licence in the admin panel, add its English to
+  `en.json` → `content`**, or English pages show it in Bosnian. Ski
+  levels come from `ski_level`. Reviews, names, week labels and the instructors' licence codes are shown as written.
+- **E-mails.** Registration, forgot password, resend verification, both kinds of booking and the contact form send
+  the page's language as `lang` (`"bs"` / `"en"`, added by `I18n.withLang(body)` in `js/utils.js`). The API keeps it
+  as the customer's language and writes their e-mails in it, with links to `/en/#…` for English (rules in
+  `backend/README.md`, "Languages"). Service names in those e-mails come from the same `content` entries:
+  `node tools/build-pages.mjs` copies them to `backend/src/I18n/content.en.json`. The backend repeats the "1 na N"
+  pattern in PHP: **when you change the pattern in `I18n.content`, change `Translator::content` too**;
+  `backend/tests/content-parity.test.mjs` runs both on the same names and fails on any difference.
+- **Bosnian only:** the admin and instructor panels (an English page sends their users to `/#admin_panel` /
+  `/#instructor_panel`), the admin's gallery upload and review moderation controls, and the e-mails to instructors
+  and the school.
+- **Add a text:** write it in Bosnian (template, or `t("…")` in a script) and run `node tools/build-pages.mjs`: it stops
+  and lists every text without an English entry. Add them to `tools/pages/i18n/en.json`, run the script again and
+  commit the generated files. `tests/frontend/specs/i18n.spec.mjs` also fails on entries nothing uses any more and on
+  English pages that still show Bosnian text.
 
 ## Behaviour worth knowing
 
@@ -136,6 +207,8 @@ backend.
 | `backend-review` | Frontend side of the backend review fixes: no cancel button after the start, `booking_started`, `already_signed_up`, limits in hours, one file per gallery upload request |
 | `staff-ux` | Staff UX review fixes (finding numbers in the test names): first-click save, sign-ups and private lessons layout, named cancellations, unsaved-changes guard, file pickers |
 | `seo` | Generated pages up to date; each page's raw HTML (one h1, content, title, description, canonical, Open Graph, JSON-LD); sitemap, robots and `X-Robots-Tag` on templates; links between pages; client-side navigation, back/forward, old hash and e-mailed links on any page; no CSP violations |
+| `i18n` | The dictionary (no unused or missing entries, same markup), no Bosnian text on English pages and states, English flows (register, sign in, private lesson, ski school, cancel, reset, contact, review), API messages in English, the language switch, shared session, Bosnian-only staff panels |
+| `icons` | Icon files served with their sizes (ICO and PNG headers parsed), icon links and the 1200×630 `og:image` in every page, icons loading under the CSP |
 | `screens` | Full-page screenshots at 1280 px and 375 px in `tests/frontend/screens/` (git-ignored) |
 
 ### End-to-end against a real backend

@@ -13,13 +13,15 @@ export function watchErrors(page, { ignore = [] } = {}) {
   return errors;
 }
 
-// Opens a view by its hash route: loads the site the first time, then changes only the hash, as a
-// hash link does (public views then move to their own path, e.g. /usluge/, without a page load).
-export async function gotoView(page, view) {
-  if (/^https?:\/\/(127\.0\.0\.1|localhost):/.test(page.url())) {
+// Opens a view by its hash route: loads the site the first time (lang "en": the English site, /en/#view), then
+// changes only the hash, as a hash link does (public views then move to their own path, e.g. /usluge/ or
+// /en/services/, without a page load).
+export async function gotoView(page, view, { lang = "bs" } = {}) {
+  const here = /^https?:\/\/(127\.0\.0\.1|localhost):\d+(\/[^#]*)/.exec(page.url());
+  if (here && (here[2].startsWith("/en/") === (lang === "en"))) {
     await page.evaluate((v) => { location.hash = "#" + v; }, view);
   } else {
-    await page.goto("/#" + view);
+    await page.goto((lang === "en" ? "/en/#" : "/#") + view);
   }
   await expect(page.locator(`main#spapp > section#view-${view}.is-active`)).toBeVisible();
   await page.waitForLoadState("networkidle");

@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   var esc = Utils.esc;
+  var t = I18n.t;
 
   // Shipped with the site; shown when the API has no gallery items or is unreachable.
   var STATIC_GALLERY = [
@@ -58,7 +59,7 @@
       b.type = "button";
       b.setAttribute("data-bs-target", "#hero-carousel");
       b.setAttribute("data-bs-slide-to", String(i));
-      b.setAttribute("aria-label", "Slika " + (i + 1));
+      b.setAttribute("aria-label", t("Slika {n}", { n: i + 1 }));
       if (i === 0) { b.className = "active"; b.setAttribute("aria-current", "true"); }
       indicators.appendChild(b);
     });
@@ -93,14 +94,14 @@
       return '<figure class="gallery-item is-video">' +
         '<video class="gallery-media gallery-video" muted loop playsinline preload="none" data-src="' + esc(item.safeUrl) + '"' +
         (item.safePoster ? ' poster="' + esc(item.safePoster) + '"' : "") +
-        ' aria-label="Video ' + item.number + '"></video>' + del + "</figure>";
+        ' aria-label="' + esc(t("Video {n}", { n: item.number })) + '"></video>' + del + "</figure>";
     }
     var still = item.safeThumb || item.safeUrl;
-    var label = "Uvećaj fotografiju " + item.number + " od " + count;
+    var label = t("Uvećaj fotografiju {n} od {count}", { n: item.number, count: count });
     return '<figure class="gallery-item">' +
       '<a href="' + esc(item.safeUrl) + '" class="gallery-open" data-index="' + index + '" aria-label="' + esc(label) + '">' +
-      '<img class="gallery-media" src="' + esc(still) + '" alt="Škola skijanja Unisport na Bjelašnici – fotografija ' +
-      item.number + '" loading="lazy" decoding="async">' +
+      '<img class="gallery-media" src="' + esc(still) + '" alt="' + esc(t("Škola skijanja Unisport na Bjelašnici – fotografija {n}", { n: item.number })) +
+      '" loading="lazy" decoding="async">' +
       "</a>" + del + "</figure>";
   }
 
@@ -169,7 +170,7 @@
     var isAdmin = Session.hasRole("admin");
     var grid = document.getElementById("gallery-grid");
     document.getElementById("gallery-upload-form").hidden = !isAdmin;
-    if (!grid.children.length) grid.innerHTML = '<div class="gallery-loading">' + UI.loading("Učitavanje galerije…") + "</div>";
+    if (!grid.children.length) grid.innerHTML = '<div class="gallery-loading">' + UI.loading(t("Učitavanje galerije…")) + "</div>";
     return Api.get("gallery", { auth: false }).then(function (items) {
       if (Array.isArray(items) && items.length) {
         render(items.filter(function (i) { return i && (i.type === "image" || i.type === "video"); }), isAdmin);
@@ -187,10 +188,10 @@
    * has nothing to show and when it fails: the full pages (#services, #reviews) still explain those states.
    */
   var SERVICE_KINDS = [
-    { category: "ski_school", eyebrow: "Svakog januara", title: "Škola skijanja", unit: "sedmica", link: "#booking/type=skiSchool" },
-    { category: "private_instruction", eyebrow: "Cijela sezona", title: "Individualni časovi", unit: "sat", link: "#booking/type=privateInstruction" }
+    { category: "ski_school", eyebrow: t("Svakog januara"), title: t("Škola skijanja"), unit: t("sedmica"), link: "#booking/type=skiSchool" },
+    { category: "private_instruction", eyebrow: t("Cijela sezona"), title: t("Individualni časovi"), unit: t("sat"), link: "#booking/type=privateInstruction" }
   ];
-  var LEVEL_LABELS = { "početnik": "početnike", napredni: "napredne" };
+  var LEVEL_LABELS = { "početnik": t("početnike"), napredni: t("napredne") };
   var HOME_REVIEWS = 3;
 
   function priceOf(s) {
@@ -204,8 +205,8 @@
     var min = prices.length ? Math.min.apply(null, prices) : null;
     var from = prices.some(function (p) { return p !== min; });
     var price = min === null
-      ? '<p class="price price-request">Cijena na upit</p>'
-      : '<p class="price">' + (from ? '<span class="unit">od </span>' : "") + '<span class="amount">' + esc(min) +
+      ? '<p class="price price-request">' + esc(t("Cijena na upit")) + "</p>"
+      : '<p class="price">' + (from ? '<span class="unit">' + esc(t("od")) + " </span>" : "") + '<span class="amount">' + esc(min) +
         '</span> <span class="currency">KM</span><span class="unit"> / ' + esc(kind.unit) + "</span></p>";
     var details;
     if (kind.category === "ski_school") {
@@ -214,15 +215,16 @@
         var l = LEVEL_LABELS[s.ski_level];
         if (l && levels.indexOf(l) === -1) levels.push(l);
       });
-      details = levels.length ? "Za " + levels.join(" i ") + "." : "";
+      details = levels.length ? esc(t("Za {levels}.", { levels: levels.join(t(" i ")) })) : "";
     } else {
-      details = services.map(function (s) { return String(s.name || "").trim(); }).filter(Boolean).join(" · ");
+      details = services.filter(function (s) { return String(s.name || "").trim(); })
+        .map(function (s) { return I18n.contentHtml(String(s.name).trim()); }).join(" · ");
     }
     return '<article class="pricing-item">' +
       '<span class="pricing-level">' + esc(kind.eyebrow) + "</span>" +
       "<h3>" + esc(kind.title) + "</h3>" + price +
-      (details ? '<p class="desc">' + esc(details) + "</p>" : "") +
-      '<a href="' + esc(kind.link) + '" class="btn btn-outline-primary">Rezervišite</a>' +
+      (details ? '<p class="desc">' + details + "</p>" : "") +
+      '<a href="' + esc(kind.link) + '" class="btn btn-outline-primary">' + esc(t("Rezervišite")) + "</a>" +
       "</article>";
   }
 

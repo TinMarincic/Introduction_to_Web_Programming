@@ -24,7 +24,7 @@ test.describe("P1: unknown paths", () => {
     await installMockApi(page);
     await page.goto("/usluge/zima");
     await expect(page.locator("h1")).toHaveText("Stranica nije pronađena");
-    await expect(page).toHaveTitle("Stranica nije pronađena – Unisport");
+    await expect(page).toHaveTitle("Stranica nije pronađena · Page not found – Unisport");
     // Styled: the site's font and the brand-coloured header line, not the browser defaults.
     expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain("Roboto");
     expect(await page.locator(".header").evaluate((h) => getComputedStyle(h).borderBottomColor)).toBe("rgb(217, 35, 45)");

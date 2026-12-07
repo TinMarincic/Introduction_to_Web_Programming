@@ -3,6 +3,7 @@
   "use strict";
 
   var P = window.Pages;
+  var t = I18n.t;
 
   function updateNav() {
     var role = Session.role();
@@ -17,12 +18,12 @@
 
     var auth = document.getElementById("auth-button");
     if (loggedIn) {
-      auth.textContent = "Odjava";
-      auth.setAttribute("href", "/");
+      auth.textContent = t("Odjava");
+      auth.setAttribute("href", I18n.root);
       auth.setAttribute("data-action", "logout");
     } else {
-      auth.textContent = "Prijava";
-      auth.setAttribute("href", "/#sign_in");
+      auth.textContent = t("Prijava");
+      auth.setAttribute("href", I18n.root + "#sign_in");
       auth.removeAttribute("data-action");
     }
   }
@@ -32,7 +33,7 @@
     e.preventDefault();
     // A page with unsaved changes asks first (instructor availability).
     Router.confirmLeave("home").then(function (ok) {
-      if (ok) Session.clear({ view: "home", message: "Odjavljeni ste.", level: "info" });
+      if (ok) Session.clear({ view: "home", message: t("Odjavljeni ste."), level: "info" });
     });
   });
 
@@ -53,7 +54,7 @@
     var view = reason.view || (current && !PRIVATE_VIEWS[current] ? current : "home");
     try {
       window.sessionStorage.setItem(FLASH_KEY, JSON.stringify({
-        message: reason.message || "Odjavljeni ste.",
+        message: reason.message || t("Odjavljeni ste."),
         level: reason.level || "info",
         returnTo: reason.returnTo || null
       }));
@@ -92,19 +93,26 @@
   });
 
   Router.define("home", { onCreate: P.home.onCreate, onReady: P.home.onReady });
-  Router.define("about", { title: "O nama" });
-  Router.define("team", { title: "Tim", onCreate: P.team.onCreate, onReady: P.team.onReady });
-  Router.define("reviews", { title: "Recenzije", onCreate: P.reviews.onCreate, onReady: P.reviews.onReady });
-  Router.define("services", { title: "Usluge i cijene", onCreate: P.services.onCreate, onReady: P.services.onReady });
-  Router.define("booking", { title: "Rezervacija", onCreate: P.booking.onCreate, onReady: P.booking.onReady });
-  Router.define("contact", { title: "Kontakt", onCreate: P.contact.onCreate, onReady: P.contact.onReady });
-  Router.define("sign_in", { title: "Prijava", onCreate: P.auth.signIn.onCreate, onReady: P.auth.signIn.onReady });
-  Router.define("register", { title: "Registracija", onCreate: P.auth.register.onCreate, onReady: P.auth.register.onReady });
-  Router.define("forgot_password", { title: "Zaboravljena lozinka", onCreate: P.auth.forgot.onCreate, onReady: P.auth.forgot.onReady });
-  Router.define("reset_password", { title: "Nova lozinka", onCreate: P.auth.reset.onCreate, onReady: P.auth.reset.onReady });
+  Router.define("about", { title: t("O nama") });
+  Router.define("team", { title: t("Tim"), onCreate: P.team.onCreate, onReady: P.team.onReady });
+  Router.define("reviews", { title: t("Recenzije"), onCreate: P.reviews.onCreate, onReady: P.reviews.onReady });
+  Router.define("services", { title: t("Usluge i cijene"), onCreate: P.services.onCreate, onReady: P.services.onReady });
+  Router.define("booking", { title: t("Rezervacija"), onCreate: P.booking.onCreate, onReady: P.booking.onReady });
+  Router.define("contact", { title: t("Kontakt"), onCreate: P.contact.onCreate, onReady: P.contact.onReady });
+  Router.define("sign_in", { title: t("Prijava"), onCreate: P.auth.signIn.onCreate, onReady: P.auth.signIn.onReady });
+  Router.define("register", { title: t("Registracija"), onCreate: P.auth.register.onCreate, onReady: P.auth.register.onReady });
+  Router.define("forgot_password", { title: t("Zaboravljena lozinka"), onCreate: P.auth.forgot.onCreate, onReady: P.auth.forgot.onReady });
+  Router.define("reset_password", { title: t("Nova lozinka"), onCreate: P.auth.reset.onCreate, onReady: P.auth.reset.onReady });
   Router.define("verify_email", { action: P.auth.verifyEmail });
-  Router.define("admin_panel", { title: "Admin panel", roles: ["admin"], onCreate: P.admin.onCreate, onReady: P.admin.onReady });
-  Router.define("instructor_panel", { title: "Moj panel", roles: ["instructor"], onCreate: P.instructor.onCreate, onReady: P.instructor.onReady, canLeave: P.instructor.canLeave });
+  if (I18n.lang === "en") {
+    // The staff panels are Bosnian only: on an English page their users are sent to the Bosnian panel (a page load).
+    ["admin_panel", "instructor_panel"].forEach(function (view) {
+      Router.define(view, { action: function () { window.location.assign("/#" + view); } });
+    });
+  } else {
+    Router.define("admin_panel", { title: "Admin panel", roles: ["admin"], onCreate: P.admin.onCreate, onReady: P.admin.onReady });
+    Router.define("instructor_panel", { title: "Moj panel", roles: ["instructor"], onCreate: P.instructor.onCreate, onReady: P.instructor.onReady, canLeave: P.instructor.canLeave });
+  }
 
   updateNav();
   showFlash();

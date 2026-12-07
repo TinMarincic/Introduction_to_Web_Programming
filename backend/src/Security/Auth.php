@@ -6,6 +6,7 @@ namespace UniSport\Security;
 
 use UniSport\Dao\UserDao;
 use UniSport\Http\ApiException;
+use UniSport\I18n\Locale;
 
 /**
  * Resolves the current user from the Bearer token. The token only carries
@@ -45,7 +46,8 @@ final class Auth
             (string) ($row['name'] ?? ''),
             (string) ($row['surname'] ?? ''),
             (string) $row['username'],
-            $row['phone'] !== null ? (string) $row['phone'] : null
+            $row['phone'] !== null ? (string) $row['phone'] : null,
+            Locale::of($row['locale'] ?? null)
         );
         return self::$user;
     }

@@ -1,12 +1,13 @@
 /* Contact form (logged-in users; the API rate-limits it). */
 (function () {
   "use strict";
+  var t = I18n.t;
 
   function onCreate() {
     var $form = $("#contact-form");
     $form.validate({
       rules: { subject: { required: true, maxlength: 150 }, message: { required: true, maxlength: 5000 } },
-      messages: { subject: { required: "Unesite predmet poruke." }, message: { required: "Unesite poruku." } }
+      messages: { subject: { required: t("Unesite predmet poruke.") }, message: { required: t("Unesite poruku.") } }
     });
 
     $form.on("submit", function (e) {
@@ -17,12 +18,12 @@
         subject: $("#contact-subject").val().trim(),
         message: $("#contact-message").val().trim()
       };
-      UI.busy($form.find("[type=submit]"), Api.post("contact", payload), "Slanje…").then(function () {
+      UI.busy($form.find("[type=submit]"), Api.post("contact", I18n.withLang(payload)), t("Slanje…")).then(function () {
         $form[0].reset();
-        UI.showAlert("#contact-result", "success", "Poruka je poslana. Hvala, javit ćemo vam se uskoro!");
+        UI.showAlert("#contact-result", "success", t("Poruka je poslana. Hvala, javit ćemo vam se uskoro!"));
       }).catch(function (err) {
         if (err.handled) return;
-        UI.showAlert("#contact-result", "danger", err.message || "Poruku nije moguće poslati.");
+        UI.showAlert("#contact-result", "danger", err.message || t("Poruku nije moguće poslati."));
       });
     });
   }

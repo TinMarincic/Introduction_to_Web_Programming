@@ -3,12 +3,15 @@
  *   Api.get("instructors")
  *   Api.post("auth/login", { username, password }, { auth: false })
  *   Api.upload("gallery", formData)
- * Rejections are ApiError objects with a user-facing Bosnian `message`.
+ * Rejections are ApiError objects with a user-facing `message` (Bosnian, or English on English pages:
+ * the API's Bosnian messages are translated with I18n.apiMessage, see js/utils.js).
  * An expired session (401 on a request that carried a token) is handled here once:
  * the session is cleared and the visitor is sent to the sign-in page.
  */
 (function () {
   "use strict";
+
+  var t = I18n.t;
 
   function ApiError(status, message, data, extra) {
     this.name = "ApiError";
@@ -33,31 +36,31 @@
   }
 
   function defaultMessage(status, retryAfter) {
-    if (status === 0) return "Server trenutno nije dostupan. Pokušajte ponovo za minutu.";
-    if (status === 401) return "Morate biti prijavljeni.";
-    if (status === 403) return "Nemate dozvolu za ovu radnju.";
-    if (status === 404) return "Traženi podatak nije pronađen.";
-    if (status === 409) return "Zahtjev je u sukobu s postojećim podacima.";
-    if (status === 413) return "Datoteka je prevelika.";
+    if (status === 0) return t("Server trenutno nije dostupan. Pokušajte ponovo za minutu.");
+    if (status === 401) return t("Morate biti prijavljeni.");
+    if (status === 403) return t("Nemate dozvolu za ovu radnju.");
+    if (status === 404) return t("Traženi podatak nije pronađen.");
+    if (status === 409) return t("Zahtjev je u sukobu s postojećim podacima.");
+    if (status === 413) return t("Datoteka je prevelika.");
     if (status === 429) {
       var min = retryMinutes(retryAfter);
       if (min && min > 90) {
         // Daily limits (bookings, cancellations, registrations) wait for hours, not minutes.
         var hours = Math.ceil(min / 60);
-        return "Previše pokušaja. Pokušajte ponovo za " + hours + " " + Utils.plural(hours, "sat", "sata", "sati") + ".";
+        return t("Previše pokušaja. Pokušajte ponovo za {n} {unit}.", { n: hours, unit: Utils.plural(hours, "sat", "sata", "sati") });
       }
-      return min ? "Previše pokušaja. Pokušajte ponovo za " + min + " " + Utils.plural(min, "minutu", "minute", "minuta") + "."
-        : "Previše pokušaja. Pokušajte ponovo malo kasnije.";
+      return min ? t("Previše pokušaja. Pokušajte ponovo za {n} {unit}.", { n: min, unit: Utils.plural(min, "minutu", "minute", "minuta") })
+        : t("Previše pokušaja. Pokušajte ponovo malo kasnije.");
     }
     // No "Pokušajte ponovo." here: on the pages the "Učitaj ponovo" button follows this sentence.
-    if (status >= 500) return "Došlo je do greške na serveru.";
-    return "Zahtjev nije uspio.";
+    if (status >= 500) return t("Došlo je do greške na serveru.");
+    return t("Zahtjev nije uspio.");
   }
 
   // Bosnian fallbacks for error codes whose response has no message of its own.
   var CODE_MESSAGES = {
-    too_many_bookings: "Već imate najveći dozvoljeni broj aktivnih rezervacija. Za dodatne termine nas kontaktirajte.",
-    too_many_signups: "Za ovu sedmicu ste prijavili najveći dozvoljeni broj polaznika. Za dodatne prijave nas kontaktirajte."
+    too_many_bookings: t("Već imate najveći dozvoljeni broj aktivnih rezervacija. Za dodatne termine nas kontaktirajte."),
+    too_many_signups: t("Za ovu sedmicu ste prijavili najveći dozvoljeni broj polaznika. Za dodatne prijave nas kontaktirajte.")
   };
 
   var expiredNotified = false;
@@ -69,7 +72,7 @@
     // session rendered stays in the page; the visitor returns to this view after signing in.
     Session.clear({
       view: "sign_in",
-      message: "Vaša sesija je istekla. Prijavite se ponovo.",
+      message: t("Vaša sesija je istekla. Prijavite se ponovo."),
       level: "warning",
       returnTo: window.Router ? window.Router.currentTarget() : null
     });
@@ -109,7 +112,7 @@
         if (res.ok) return data;
         var retryAfter = res.headers.get("Retry-After");
         var code = data && typeof data.code === "string" ? data.code : "";
-        var message = (data && typeof data.error === "string" && data.error) ||
+        var message = (data && typeof data.error === "string" && data.error && I18n.apiMessage(data.error, code)) ||
           (Object.prototype.hasOwnProperty.call(CODE_MESSAGES, code) && CODE_MESSAGES[code]) || defaultMessage(res.status, retryAfter);
         if (res.status === 429 && retryMinutes(retryAfter)) message = defaultMessage(429, retryAfter);
         var err = new ApiError(res.status, message, data, { retryAfter: retryAfter });
@@ -130,7 +133,7 @@
   /* Shows the error as a toast unless it was already handled (expired session). */
   function report(err, fallback) {
     if (err && err.handled) return;
-    UI.toast.error((err && err.message) || fallback || "Zahtjev nije uspio.");
+    UI.toast.error((err && err.message) || fallback || t("Zahtjev nije uspio."));
   }
 
   window.ApiError = ApiError;

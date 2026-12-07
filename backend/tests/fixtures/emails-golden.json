@@ -1,0 +1,173 @@
+{
+    "verification": {
+        "to": "ana+test@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Potvrdite vašu email adresu / Verify your email address",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Molimo vas da kliknete na link kako biste potvrdili svoju email adresu:</p><p><a href=\"https://skiunisport.test/#verify_email/token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\">https://skiunisport.test/#verify_email/token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</a></p><p>Link vrijedi 48 sati.</p><hr><p>Dear <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Please click the link below to verify your email address (valid for 48 hours):</p><p><a href=\"https://skiunisport.test/#verify_email/token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\">https://skiunisport.test/#verify_email/token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</a></p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nPotvrdite svoju email adresu (link vrijedi 48 sati):\nhttps://skiunisport.test/#verify_email/token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nDear Ana <b>Šarić</b> & Co,\n\nPlease verify your email address (valid for 48 hours):\nhttps://skiunisport.test/#verify_email/token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "passwordReset": {
+        "to": "ana+test@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Resetovanje lozinke - Unisport",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Kliknite na link da postavite novu lozinku:</p><p><a href=\"https://skiunisport.test/#reset_password/token=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&amp;email=ana%2Btest%40example.com\">https://skiunisport.test/#reset_password/token=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&amp;email=ana%2Btest%40example.com</a></p><p>Link ističe za 1 sat i može se iskoristiti samo jednom. Ako niste tražili promjenu lozinke, zanemarite ovaj email.</p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nNova lozinka (link ističe za 1 sat):\nhttps://skiunisport.test/#reset_password/token=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&email=ana%2Btest%40example.com\n\nAko niste tražili promjenu lozinke, zanemarite ovaj email.\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "existingAccount": {
+        "to": "ana+test@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Već imate račun / You already have an account",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Neko je pokušao napraviti novi račun s ovom email adresom, ali vi već imate račun kod nas.</p><p>Prijavite se postojećom lozinkom. Ako ste je zaboravili, postavite novu ovdje: <a href=\"https://skiunisport.test/#forgot_password\">https://skiunisport.test/#forgot_password</a></p><p>Ako to niste bili vi, zanemarite ovaj email.</p><hr><p>Dear <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Someone tried to register with this email address, but you already have an account. Sign in with your password or reset it: <a href=\"https://skiunisport.test/#forgot_password\">https://skiunisport.test/#forgot_password</a></p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nVeć imate račun s ovom email adresom. Prijavite se ili postavite novu lozinku:\nhttps://skiunisport.test/#forgot_password\n\nAko to niste bili vi, zanemarite ovaj email.\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "userClosureCancellation": {
+        "to": "ana@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Škola ne radi – rezervacija otkazana / School closed – booking cancelled",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Nažalost, škola skijanja ne radi na dan <strong>05.01.2027.</strong>, pa je vaša rezervacija za termin <strong>05.01.2027. 09:00</strong> (instruktor: Marko Uzorak) otkazana.</p><p>Izvinjavamo se zbog neugodnosti. Novi termin možete rezervisati ovdje: <a href=\"https://skiunisport.test/#booking\">https://skiunisport.test/#booking</a></p><hr><p>Dear <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Unfortunately the ski school is closed on <strong>05.01.2027.</strong>, so your booking for <strong>05.01.2027. 09:00</strong> (instructor: Marko Uzorak) has been cancelled.</p><p>We apologise for the inconvenience. You can book a new lesson here: <a href=\"https://skiunisport.test/#booking\">https://skiunisport.test/#booking</a></p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nNažalost, škola skijanja ne radi na dan 05.01.2027., pa je vaša rezervacija za termin 05.01.2027. 09:00 (instruktor: Marko Uzorak) otkazana.\nNovi termin: https://skiunisport.test/#booking\n\nDear Ana <b>Šarić</b> & Co,\n\nUnfortunately the ski school is closed on 05.01.2027., so your booking for 05.01.2027. 09:00 (instructor: Marko Uzorak) has been cancelled.\nBook a new lesson: https://skiunisport.test/#booking\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "userClosureCancellation-noInstructor": {
+        "to": "ana@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Škola ne radi – rezervacija otkazana / School closed – booking cancelled",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Nažalost, škola skijanja ne radi na dan <strong>05.01.2027.</strong>, pa je vaša rezervacija za termin <strong>05.01.2027. 14:00</strong> otkazana.</p><p>Izvinjavamo se zbog neugodnosti. Novi termin možete rezervisati ovdje: <a href=\"https://skiunisport.test/#booking\">https://skiunisport.test/#booking</a></p><hr><p>Dear <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Unfortunately the ski school is closed on <strong>05.01.2027.</strong>, so your booking for <strong>05.01.2027. 14:00</strong> has been cancelled.</p><p>We apologise for the inconvenience. You can book a new lesson here: <a href=\"https://skiunisport.test/#booking\">https://skiunisport.test/#booking</a></p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nNažalost, škola skijanja ne radi na dan 05.01.2027., pa je vaša rezervacija za termin 05.01.2027. 14:00 otkazana.\nNovi termin: https://skiunisport.test/#booking\n\nDear Ana <b>Šarić</b> & Co,\n\nUnfortunately the ski school is closed on 05.01.2027., so your booking for 05.01.2027. 14:00 has been cancelled.\nBook a new lesson: https://skiunisport.test/#booking\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "userBookingConfirmation": {
+        "to": "ana@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Rezervacija potvrđena / Booking confirmed – 07.12.2026. 10:00–12:00",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Vaša rezervacija je potvrđena:</p><p><strong>Datum:</strong> 07.12.2026.</p><p><strong>Vrijeme:</strong> 10:00–12:00</p><p><strong>Instruktor:</strong> Marko Uzorak</p><p><strong>Usluga:</strong> 1 na 2</p><p><strong>Cijena:</strong> 160 KM (80 KM × 2 h)</p><p>Ako ne možete doći, otkažite rezervaciju na stranici (Moje rezervacije).</p><hr><p>Dear <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Your booking is confirmed:</p><p><strong>Date:</strong> 07.12.2026.</p><p><strong>Time:</strong> 10:00–12:00</p><p><strong>Instructor:</strong> Marko Uzorak</p><p><strong>Service:</strong> 1 na 2</p><p><strong>Price:</strong> 160 KM (80 KM × 2 h)</p><p>If you cannot come, please cancel it on the website (My bookings).</p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nVaša rezervacija je potvrđena:\nDatum: 07.12.2026.\nVrijeme: 10:00–12:00\nInstruktor: Marko Uzorak\nUsluga: 1 na 2\nCijena: 160 KM (80 KM × 2 h)\n\nDear Ana <b>Šarić</b> & Co,\n\nYour booking is confirmed:\nDate: 07.12.2026.\nTime: 10:00–12:00\nInstructor: Marko Uzorak\nService: 1 na 2\nPrice: 160 KM (80 KM × 2 h)\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "userBookingConfirmation-noPrice": {
+        "to": "ana@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Rezervacija potvrđena / Booking confirmed – 31.12.2026. 15:00–16:00",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Vaša rezervacija je potvrđena:</p><p><strong>Datum:</strong> 31.12.2026.</p><p><strong>Vrijeme:</strong> 15:00–16:00</p><p><strong>Instruktor:</strong> Lejla Testna</p><p><strong>Usluga:</strong> nesto pored ponuđenih opcija</p><p>Ako ne možete doći, otkažite rezervaciju na stranici (Moje rezervacije).</p><hr><p>Dear <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Your booking is confirmed:</p><p><strong>Date:</strong> 31.12.2026.</p><p><strong>Time:</strong> 15:00–16:00</p><p><strong>Instructor:</strong> Lejla Testna</p><p><strong>Service:</strong> nesto pored ponuđenih opcija</p><p>If you cannot come, please cancel it on the website (My bookings).</p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nVaša rezervacija je potvrđena:\nDatum: 31.12.2026.\nVrijeme: 15:00–16:00\nInstruktor: Lejla Testna\nUsluga: nesto pored ponuđenih opcija\n\nDear Ana <b>Šarić</b> & Co,\n\nYour booking is confirmed:\nDate: 31.12.2026.\nTime: 15:00–16:00\nInstructor: Lejla Testna\nService: nesto pored ponuđenih opcija\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "userSkiSchoolConfirmation": {
+        "to": "ana@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Prijava za ski školu / Ski-school sign-up – Mia Šarić",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Prijava za ski školu je zaprimljena:</p><p><strong>Polaznik:</strong> Mia Šarić</p><p><strong>Sedmica:</strong> 4.–8. januar 2027. (04.01.2027. – 08.01.2027.)</p><p><strong>Nivo:</strong> početnik</p><p><strong>Cijena:</strong> 560 KM</p><hr><p>Dear <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>We have received the ski-school sign-up:</p><p><strong>Participant:</strong> Mia Šarić</p><p><strong>Week:</strong> 4.–8. januar 2027. (04.01.2027. – 08.01.2027.)</p><p><strong>Level:</strong> beginner</p><p><strong>Price:</strong> 560 KM</p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nPrijava za ski školu je zaprimljena:\nPolaznik: Mia Šarić\nSedmica: 4.–8. januar 2027. (04.01.2027. – 08.01.2027.)\nNivo: početnik\nCijena: 560 KM\n\nDear Ana <b>Šarić</b> & Co,\n\nWe have received the ski-school sign-up:\nParticipant: Mia Šarić\nWeek: 4.–8. januar 2027. (04.01.2027. – 08.01.2027.)\nLevel: beginner\nPrice: 560 KM\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "userSkiSchoolConfirmation-advanced-noPrice": {
+        "to": "ana@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Prijava za ski školu / Ski-school sign-up – Mak",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Prijava za ski školu je zaprimljena:</p><p><strong>Polaznik:</strong> Mak</p><p><strong>Sedmica:</strong> Sedmica 2 (11.01.2027. – 15.01.2027.)</p><p><strong>Nivo:</strong> napredni</p><hr><p>Dear <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>We have received the ski-school sign-up:</p><p><strong>Participant:</strong> Mak</p><p><strong>Week:</strong> Sedmica 2 (11.01.2027. – 15.01.2027.)</p><p><strong>Level:</strong> advanced</p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nPrijava za ski školu je zaprimljena:\nPolaznik: Mak\nSedmica: Sedmica 2 (11.01.2027. – 15.01.2027.)\nNivo: napredni\n\nDear Ana <b>Šarić</b> & Co,\n\nWe have received the ski-school sign-up:\nParticipant: Mak\nWeek: Sedmica 2 (11.01.2027. – 15.01.2027.)\nLevel: advanced\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "userCancellation-private": {
+        "to": "ana@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Vaša rezervacija je otkazana / Your booking was cancelled",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Izvinjavamo se, ali vaša rezervacija za termin <strong>05.01.2027. 11:00</strong> je otkazana.</p><p>Ukoliko želite, možete napraviti novu rezervaciju putem naše stranice.</p><hr><p>Dear <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>We are sorry, but your booking for <strong>05.01.2027. 11:00</strong> has been cancelled. You may book a new session at any time.</p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nVaša rezervacija za termin 05.01.2027. 11:00 je otkazana.\n\nDear Ana <b>Šarić</b> & Co,\n\nYour booking for 05.01.2027. 11:00 has been cancelled.\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "userCancellation-skiSchool": {
+        "to": "ana@example.com",
+        "to_name": "Ana <b>Šarić</b> & Co",
+        "subject": "Vaša rezervacija je otkazana / Your booking was cancelled",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani/Poštovana <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>Izvinjavamo se, ali vaša rezervacija za termin <strong>Ski škola, 4.–8. januar 2027.</strong> je otkazana.</p><p>Ukoliko želite, možete napraviti novu rezervaciju putem naše stranice.</p><hr><p>Dear <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong>,</p><p>We are sorry, but your booking for <strong>Ski škola, 4.–8. januar 2027.</strong> has been cancelled. You may book a new session at any time.</p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani/Poštovana Ana <b>Šarić</b> & Co,\n\nVaša rezervacija za termin Ski škola, 4.–8. januar 2027. je otkazana.\n\nDear Ana <b>Šarić</b> & Co,\n\nYour booking for Ski škola, 4.–8. januar 2027. has been cancelled.\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "instructorNewBooking": {
+        "to": "marko@example.com",
+        "to_name": "Marko Uzorak",
+        "subject": "Nova rezervacija – Ana <b>Šarić</b> & Co",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani <strong>Marko Uzorak</strong>,</p><p>Imate novu rezervaciju!</p><p><strong>Klijent:</strong> Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</p><p><strong>Datum:</strong> 05.01.2027.</p><p><strong>Početak:</strong> 10:00</p><p><strong>Broj sati:</strong> 2</p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani Marko Uzorak,\n\nImate novu rezervaciju.\nKlijent: Ana <b>Šarić</b> & Co\nDatum: 05.01.2027.\nPočetak: 10:00\nBroj sati: 2\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "instructorCancellation": {
+        "to": "marko@example.com",
+        "to_name": "Marko Uzorak",
+        "subject": "Otkazana rezervacija – Ana <b>Šarić</b> & Co",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani <strong>Marko Uzorak</strong>,</p><p>Klijent <strong>Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</strong> je otkazao rezervaciju.</p><p><strong>Datum:</strong> 05.01.2027.</p><p><strong>Vrijeme:</strong> 10:00</p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani Marko Uzorak,\n\nKlijent Ana <b>Šarić</b> & Co je otkazao rezervaciju.\nDatum: 05.01.2027.\nVrijeme: 10:00\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "instructorClosure": {
+        "to": "marko@example.com",
+        "to_name": "Marko Uzorak",
+        "subject": "Škola ne radi 05.01.2027. – čas otkazan",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Poštovani <strong>Marko Uzorak</strong>,</p><p>Škola skijanja ne radi na dan <strong>05.01.2027.</strong> (dan je zatvoren), pa je vaš čas otkazan. Klijent je obaviješten.</p><p><strong>Klijent:</strong> Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</p><p><strong>Datum:</strong> 05.01.2027.</p><p><strong>Vrijeme:</strong> 10:00</p><br><p><strong>Unisport Škola Skijanja</strong><br>Unisport Ski School</p></body></html>",
+        "text": "Poštovani Marko Uzorak,\n\nŠkola skijanja ne radi na dan 05.01.2027. (dan je zatvoren), pa je vaš čas otkazan. Klijent je obaviješten.\nKlijent: Ana <b>Šarić</b> & Co\nDatum: 05.01.2027.\nVrijeme: 10:00\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "adminSkiSchoolSignup": {
+        "to": "inbox@unisport.test",
+        "to_name": "Unisport Admin",
+        "subject": "Nova prijava za ski školu – Mia Šarić, 4.–8. januar 2027.",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p><strong>Nova prijava za ski školu</strong></p><p><strong>Polaznik:</strong> Mia Šarić</p><p><strong>Cijena:</strong> 560 KM</p></body></html>",
+        "text": "Nova prijava za ski školu\nPolaznik: Mia Šarić\nCijena: 560 KM\n",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "adminCancellationAlert": {
+        "to": "inbox@unisport.test",
+        "to_name": "Unisport Admin",
+        "subject": "Korisnik je otkazao rezervaciju",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p><strong>Obavijest:</strong> Korisnik je otkazao rezervaciju.</p><p><strong>Korisnik:</strong> Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co (ana@example.com)</p><p><strong>Rezervacija:</strong> Privatni čas – Marko Uzorak</p><p><strong>Termin:</strong> 05.01.2027. 10:00</p></body></html>",
+        "text": "Korisnik je otkazao rezervaciju.\nKorisnik: Ana <b>Šarić</b> & Co (ana@example.com)\nRezervacija: Privatni čas – Marko Uzorak\nTermin: 05.01.2027. 10:00\n",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "contact": {
+        "to": "inbox@unisport.test",
+        "to_name": "Unisport Admin",
+        "subject": "Kontakt forma: Pitanje <x>",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p><strong>Poruka od Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co (ana@example.com)</strong></p><p>Zdravo<br />\nškola</p></body></html>",
+        "text": "Poruka od Ana <b>Šarić</b> & Co (ana@example.com)\n\nZdravo\nškola\n",
+        "reply_to": "ana@example.com",
+        "reply_to_name": "Ana <b>Šarić</b> & Co"
+    },
+    "dailyReport": {
+        "to": "inbox@unisport.test",
+        "to_name": "Unisport Admin",
+        "subject": "Dnevni izvještaj privatnih časova – 05.01.2027.",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Dnevni izvještaj privatnih časova za datum <strong>05.01.2027.</strong>.</p><hr><h3>Marko Uzorak (ukupno: 3 h)</h3><ul><li><strong>10:00 – 2 h – 1 na 2</strong><br>Klijent: Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co (+387 61 111 222)</li><li><strong>14:00 – 1 h – 1 na 1</strong><br>Klijent: Mak (-)</li></ul><hr><h2>Ski škola</h2><h3>4.–8. januar 2027. (04.01.2027. – 08.01.2027.), u toku: 1/50 polaznika</h3><ul><li><strong>Mia Šarić, 10 god. – početnik</strong><br>Tel: +387 61 222 333 · Vegetarijanac: da · Alergije / napomene: orasi · Adresa: Sarajevo · Prijavio/la: Ana &lt;b&gt;Šarić&lt;/b&gt; &amp; Co</li></ul><h3>Sedmica 2 (11.01.2027. – 15.01.2027.), počinje 11.01.2027.: 0/50 polaznika</h3><p>Nema prijava.</p><br><p><strong>Unisport Škola Skijanja</strong></p></body></html>",
+        "text": "Dnevni izvještaj privatnih časova za 05.01.2027.\n\nMarko Uzorak (ukupno: 3 h)\n- 10:00 – 2 h – 1 na 2\n  Klijent: Ana <b>Šarić</b> & Co (+387 61 111 222)\n- 14:00 – 1 h – 1 na 1\n  Klijent: Mak (-)\n\n=== Ski škola ===\n\n4.–8. januar 2027. (04.01.2027. – 08.01.2027.), u toku: 1/50 polaznika\n- Mia Šarić, 10 god. – početnik\n  Tel: +387 61 222 333 · Vegetarijanac: da · Alergije / napomene: orasi · Adresa: Sarajevo · Prijavio/la: Ana <b>Šarić</b> & Co\n\nSedmica 2 (11.01.2027. – 15.01.2027.), počinje 11.01.2027.: 0/50 polaznika\n- nema prijava\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    },
+    "dailyReport-empty": {
+        "to": "inbox@unisport.test",
+        "to_name": "Unisport Admin",
+        "subject": "Dnevni izvještaj privatnih časova – 06.01.2027.",
+        "html": "<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#222;line-height:1.5\"><p>Dnevni izvještaj privatnih časova za datum <strong>06.01.2027.</strong>.</p><p>Danas nema privatnih časova.</p><br><p><strong>Unisport Škola Skijanja</strong></p></body></html>",
+        "text": "Dnevni izvještaj privatnih časova za 06.01.2027.\n\nDanas nema privatnih časova.\n\nUnisport Škola Skijanja",
+        "reply_to": "reply@unisport.test",
+        "reply_to_name": "Unisport"
+    }
+}
