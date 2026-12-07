@@ -23,7 +23,14 @@ const SHELL = path.join(ROOT, "tools", "pages", "shell.html");
 
 export const ORIGIN = "https://skiunisport.com";
 
-// Open Graph images: the hero photos (alt texts as in tpl/home.html).
+// Link-preview image of every page (Open Graph / Twitter), made by tools/icons/build-icons.mjs: landscape
+// 1200x630, so chats and social sites show it whole. A page may set its own landscape `image` instead.
+export const SHARE_IMAGE = {
+  url: "/assets/img/share/unisport-share.jpg", width: 1200, height: 630,
+  alt: "Polaznici škole skijanja Unisport na snijegu Bjelašnice, s logom i natpisom Škola skijanja Unisport · Bjelašnica"
+};
+
+// The hero photos (alt texts as in tpl/home.html): the school's images in the structured data.
 const IMG = {
   hero1: { url: "/assets/img/hero-carousel/pozadina1.jpg", width: 1200, height: 1600, alt: "Staze Bjelašnice pod snijegom" },
   hero2: { url: "/assets/img/hero-carousel/pozadina2.jpg", width: 1200, height: 1600, alt: "Polaznici Unisport škole skijanja" },
@@ -37,37 +44,37 @@ const IMG = {
  */
 export const PAGES = [
   {
-    view: "home", path: "/", crumb: "Početna", image: IMG.hero1,
+    view: "home", path: "/", crumb: "Početna",
     title: "Škola skijanja na Bjelašnici – Unisport, Sarajevo",
     description: "Škola skijanja Unisport – više od 20 godina na Bjelašnici. Januarska ski škola za djecu i odrasle i privatni časovi skijanja s licenciranim instruktorima."
   },
   {
-    view: "about", path: "/o-nama/", crumb: "O nama", image: IMG.hero3,
+    view: "about", path: "/o-nama/", crumb: "O nama",
     title: "O nama – škola skijanja Unisport na Bjelašnici",
     description: "Unisport je više od 20 godina jedan od najpouzdanijih izbora za učenje skijanja na Bjelašnici: licencirani instruktori, grupni i individualni časovi."
   },
   {
-    view: "team", path: "/tim/", crumb: "Tim", image: IMG.hero2,
+    view: "team", path: "/tim/", crumb: "Tim",
     title: "Instruktori skijanja na Bjelašnici – tim Unisport",
     description: "Upoznajte licencirane instruktore skijanja škole Unisport na Bjelašnici kod Sarajeva i rezervišite privatni čas kod instruktora po vašem izboru."
   },
   {
-    view: "services", path: "/usluge/", crumb: "Usluge", image: IMG.hero2,
+    view: "services", path: "/usluge/", crumb: "Usluge",
     title: "Usluge i cijene: časovi skijanja i ski škola za djecu",
     description: "Ski škola za djecu i odrasle svakog januara, privatni časovi skijanja (1 na 1, 1 na 2, 1 na 3) i noćno skijanje na Bjelašnici. Usluge i cijene."
   },
   {
-    view: "reviews", path: "/recenzije/", crumb: "Recenzije", image: IMG.hero3,
+    view: "reviews", path: "/recenzije/", crumb: "Recenzije",
     title: "Recenzije – škola skijanja Unisport, Bjelašnica",
     description: "Iskustva polaznika škole skijanja Unisport na Bjelašnici: utisci o januarskoj ski školi i privatnim časovima skijanja s našim instruktorima."
   },
   {
-    view: "contact", path: "/kontakt/", crumb: "Kontakt", image: IMG.hero1, business: true,
+    view: "contact", path: "/kontakt/", crumb: "Kontakt", business: true,
     title: "Kontakt – škola skijanja Unisport, Bjelašnica",
     description: "Škola skijanja Unisport, Babin Do, Bjelašnica. Pozovite nas na +387 61 337 548 ili +387 62 714 198, ili pišite na unisportskolaskijanja@gmail.com."
   },
   {
-    view: "booking", path: "/rezervacija/", crumb: "Rezervacija", image: IMG.hero2,
+    view: "booking", path: "/rezervacija/", crumb: "Rezervacija",
     title: "Rezervacija časa skijanja na Bjelašnici – Unisport",
     description: "Rezervišite privatni čas skijanja s instruktorom po izboru ili se prijavite za januarsku školu skijanja Unisport na Bjelašnici."
   }
@@ -85,7 +92,7 @@ const BUSINESS = {
   alternateName: "Unisport",
   description: PAGES[0].description,
   url: ORIGIN + "/",
-  logo: ORIGIN + "/assets/img/nav/logo.png",
+  logo: ORIGIN + "/icon-192.png", // the largest copy of the badge (Google wants at least 112 px)
   image: [IMG.hero1, IMG.hero2, IMG.hero3].map((i) => ORIGIN + i.url),
   telephone: "+387 61 337 548",
   email: "unisportskolaskijanja@gmail.com",
@@ -126,7 +133,8 @@ export function structuredData(page) {
 
 function headFor(page) {
   const url = ORIGIN + page.path;
-  const image = ORIGIN + page.image.url;
+  const img = page.image || SHARE_IMAGE;
+  const image = ORIGIN + img.url;
   // A data block (type application/ld+json) is never executed, so script-src 'self' does not block it.
   const json = JSON.stringify(structuredData(page), null, 2).replace(/</g, "\\u003c");
   const lines = [
@@ -140,13 +148,14 @@ function headFor(page) {
     `<meta property="og:title" content="${attr(page.title)}">`,
     `<meta property="og:description" content="${attr(page.description)}">`,
     `<meta property="og:image" content="${attr(image)}">`,
-    `<meta property="og:image:width" content="${page.image.width}">`,
-    `<meta property="og:image:height" content="${page.image.height}">`,
-    `<meta property="og:image:alt" content="${attr(page.image.alt)}">`,
+    `<meta property="og:image:width" content="${img.width}">`,
+    `<meta property="og:image:height" content="${img.height}">`,
+    `<meta property="og:image:alt" content="${attr(img.alt)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${attr(page.title)}">`,
     `<meta name="twitter:description" content="${attr(page.description)}">`,
-    `<meta name="twitter:image" content="${attr(image)}">`
+    `<meta name="twitter:image" content="${attr(image)}">`,
+    `<meta name="twitter:image:alt" content="${attr(img.alt)}">`
   ];
   lines.push(`<script type="application/ld+json">\n${json}\n  </script>`);
   return lines.join("\n  ");
