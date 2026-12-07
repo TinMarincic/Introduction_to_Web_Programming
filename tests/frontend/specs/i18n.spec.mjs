@@ -28,19 +28,23 @@ test("every English text in tools/pages/i18n/en.json is used, and a missing one 
   expect(() => buildAll({ dict: brokenJs })).toThrow(/Privatni čas je rezervisan\./);
 });
 
-test("English texts keep the markup of the Bosnian ones (the same tags, ids and placeholders)", () => {
+test("English texts keep the markup of the Bosnian ones (the same tags and attributes, and placeholders)", () => {
   const dict = readDictionary();
+  // Every attribute (href, class, id, data-*…) must stay; only the translatable ones may differ in value.
+  const TRANSLATABLE = /\s(alt|title|aria-label|placeholder|data-empty)="[^"]*"/g;
   const shape = (html) => {
     const tags = [];
-    const walk = (el) => { for (const c of el.children) if (c.name) { tags.push(c.name + (/\sid="([^"]+)"/.exec(c.attrs) || [""])[0]); walk(c); } };
+    const walk = (el) => { for (const c of el.children) if (c.name) { tags.push(`<${c.name}${c.attrs.replace(TRANSLATABLE, ' $1=""').replace(/\s+/g, " ")}>`); walk(c); } };
     walk(parseHtml(html));
     return tags.join(",");
   };
   for (const [bs, en] of Object.entries(dict.html)) expect(shape(en), bs).toBe(shape(bs));
-  const params = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
+  // English may leave a parameter out ("The password is too long."), never use one the Bosnian text does not have.
+  const params = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
   for (const section of ["js", "api"]) {
     for (const [bs, en] of Object.entries(dict[section])) {
-      expect(params(en), bs).toBe(params(bs.replace(/^(code|label):.*/, "")));
+      const known = params(bs.replace(/^(code|label):.*/, ""));
+      for (const p of params(en)) expect(known, `${bs}: {${p}}`).toContain(p);
       if (/\|/.test(bs) && section === "js") expect(en.split("|"), bs).toHaveLength(2);
     }
   }
@@ -134,10 +138,12 @@ test("English pages signed in: home blocks, reviews, contact form, booking state
   await expect(page.locator("#auth-button")).toHaveText("Sign out");
   await expectEnglish(page, "home");
 
-  for (const view of ["services", "team", "reviews", "contact"]) {
+  // Wait for each view's API content rather than network idle (WebKit can keep the map's frame busy).
+  const ready = { services: "#pricing-cards .pricing-item", team: "#team-list .team-member", reviews: "#review-list .review-item", contact: "#contact-form" };
+  for (const view of Object.keys(ready)) {
     await page.click(`#nav-links a[data-view="${view}"]`);
     await expect(page.locator(`section#view-${view}.is-active`)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await expect(page.locator(ready[view]).first()).toBeVisible();
     await expectEnglish(page, view);
   }
   await page.click("#contact-form [type=submit]");
@@ -173,7 +179,9 @@ test("English pages signed in: home blocks, reviews, contact form, booking state
   await expectEnglish(page, "booking ski school");
 
   await page.click('[data-cancel="401"]');
-  await expect(page.locator("#confirm-modal-message")).toContainText("Do you want to cancel this booking: Private lesson,");
+  await expect(page.locator("#confirm-modal-message")).toContainText("Do you want to cancel this booking (Private lesson,");
+  await expect(page.locator("#confirm-modal-title")).toHaveText("Cancel this booking?");
+  await expect(page.locator("#confirm-modal .modal-footer button")).toHaveText(["Keep booking", "Cancel booking"]);
   await expectEnglish(page, "cancel dialog");
   await page.click("#confirm-modal-ok");
   await expect(page.locator(".toast-success .toast-message")).toHaveText("The booking has been cancelled.");
@@ -191,7 +199,7 @@ test("English: register, then sign in, with English messages and the same reques
   await page.fill("#reg-phone", "61 123 456");
   await page.fill("#reg-password", "short");
   await page.click("#register-form [type=submit]");
-  await expect(page.locator("#reg-password-error")).toHaveText("The password must have at least 8 characters.");
+  await expect(page.locator("#reg-password-error")).toHaveText("Your password must be at least 8 characters long.");
   await page.fill("#reg-password", "long-enough-password");
   await page.click("#register-form [type=submit]");
   await expect(page.locator("#register-done")).toContainText("Check your email");
@@ -203,7 +211,7 @@ test("English: register, then sign in, with English messages and the same reques
   await page.fill("#login-email", USERS.user.username);
   await page.fill("#login-password", "wrong");
   await page.click("#login-form [type=submit]");
-  await expect(page.locator("#login-alert")).toHaveText("Wrong email address or password.");
+  await expect(page.locator("#login-alert")).toHaveText("Incorrect email address or password.");
   await page.fill("#login-password", "correct-password");
   await page.click("#login-form [type=submit]");
   await expect(page.locator(".toast-success .toast-message")).toHaveText("Welcome, Ana!");
@@ -217,7 +225,7 @@ test("English: private lesson and ski-school sign-up are booked with English con
   await gotoView(page, "booking", { lang: "en" });
   await expect(page).toHaveURL(/\/en\/booking\/$/);
   await page.click('label.choice-card:has(input[value="privateInstruction"])');
-  await expect(page.locator("#booking-service option")).toHaveText(["Choose a type of lesson", "1 to 1 · 60 KM/hour", "1 to 2 · 80 KM/hour"]);
+  await expect(page.locator("#booking-service option")).toHaveText(["Choose a type of lesson", "1 person · 60 KM/hour", "2 people · 80 KM/hour"]);
   await page.selectOption("#booking-service", "82");
   await page.evaluate((dt) => document.querySelector("#booking-date")._flatpickr.setDate(dt, true), tomorrow);
   await page.selectOption("#booking-instructor-select", "2");
@@ -229,7 +237,7 @@ test("English: private lesson and ski-school sign-up are booked with English con
     { instructor_id: 2, service_id: 82, date: tomorrow, start_time: "12:00", num_of_hours: 1 });
 
   await page.click('label.choice-card:has(input[value="skiSchool"])');
-  await expect(page.locator("#school-week option")).toHaveText(["Choose a week", "4–8 Jan · 73 places", "11–15 Jan · full"]);
+  await expect(page.locator("#school-week option")).toHaveText(["Choose a week", "4–8 Jan · 73 places left", "11–15 Jan · full"]);
   await page.selectOption("#school-week", "11");
   await page.fill("#school-first-name", "Lejla");
   await page.fill("#school-last-name", "Anić");
@@ -237,7 +245,7 @@ test("English: private lesson and ski-school sign-up are booked with English con
   await page.selectOption("#school-level", "početnik");
   await page.fill("#school-phone", "61 222 333");
   await page.click("#booking-submit");
-  await expect(page.locator(".toast-success", { hasText: "Your ski school sign-up has been received." })).toBeVisible();
+  await expect(page.locator(".toast-success", { hasText: "Your ski school booking has been received." })).toBeVisible();
   expect(api.calls.find((c) => c.path === "bookings/ski-school").body).toMatchObject({ week_id: 11, ski_level: "početnik" });
 });
 
@@ -318,7 +326,7 @@ test("English: a review can be written and the verification link works under /en
 
 test("the switch goes to the same page in the other language and follows client-side navigation", async ({ page }) => {
   await installMockApi(page);
-  const switchLinks = () => page.evaluate(() => [...document.querySelectorAll(".lang-switch a")].map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]));
+  const switchLinks = () => page.evaluate(() => [...document.querySelectorAll(".lang-switch a")].map((a) => [a.firstChild.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]));
   const alternates = () => page.evaluate(() => [...document.querySelectorAll('link[rel="alternate"]')].map((l) => [l.hreflang, new URL(l.href).pathname]));
   await page.goto("/usluge/");
   expect(await switchLinks()).toEqual([["BS", "/usluge/", "true"], ["EN", "/en/services/", null]]);
@@ -422,7 +430,7 @@ test("production content (services, licences, weeks) shows in English on /en/, /
   await loginAs(page, "user");
   await page.goto("/en/");
   await expect(page.locator("#home-services .pricing-item")).toHaveCount(2);
-  await expect(page.locator("#home-services")).toContainText("1 to 1 · 1 to 2 · 1 to 3 · 1 to 4 · Something else");
+  await expect(page.locator("#home-services")).toContainText("1 person · 2 people · 3 people · 4 people · Other (by arrangement)");
   await expectEnglish(page, "/en/", LIVE_NAMES);
 
   await page.click('#nav-links a[data-view="services"]');
@@ -431,9 +439,9 @@ test("production content (services, licences, weeks) shows in English on /en/, /
   await expect(cards.nth(0)).toContainText("Ski school for beginners");
   await expect(cards.nth(0)).toContainText("Dates: 04.01 - 08.01 ; 11.01 - 15.01 ; 18.01 - 22.01 ; 25.01 - 29.01");
   await expect(cards.nth(1)).toContainText("Ski school for advanced skiers");
-  await expect(cards.nth(2)).toContainText("one student and one instructor. Training fully adapted to your pace, skills and confidence on skis");
-  await expect(cards.nth(6)).toContainText("Something else");
-  await expect(cards.nth(6)).toContainText("if you would like a different combination");
+  await expect(cards.nth(2)).toContainText("One student and one instructor. Training fully adapted to your pace, skills and confidence on skis.");
+  await expect(cards.nth(6)).toContainText("Other (by arrangement)");
+  await expect(cards.nth(6)).toContainText("If you would like a different combination");
   await expectEnglish(page, "/en/services/", LIVE_NAMES);
 
   await page.click('#nav-links a[data-view="team"]');
@@ -444,19 +452,116 @@ test("production content (services, licences, weeks) shows in English on /en/, /
   await page.click('#nav-links a[data-view="booking"]');
   await expect(page.locator(".booking-card .booking-when")).toHaveText("4–8 January 2027");
   await page.click('label.choice-card:has(input[value="privateInstruction"])');
-  await expect(page.locator("#booking-service option")).toHaveText(["Choose a type of lesson", "1 to 1 · 60 KM/hour", "1 to 2 · 100 KM/hour",
-    "1 to 3 · 120 KM/hour", "1 to 4 · 140 KM/hour", "Something else"]);
+  await expect(page.locator("#booking-service option")).toHaveText(["Choose a type of lesson", "1 person · 60 KM/hour", "2 people · 100 KM/hour",
+    "3 people · 120 KM/hour", "4 people · 140 KM/hour", "Other (by arrangement)"]);
   await page.selectOption("#booking-service", "86");
   await page.evaluate((dt) => document.querySelector("#booking-date")._flatpickr.setDate(dt, true), tomorrow);
   await page.selectOption("#booking-instructor-select", "192");
   await page.click('.slot[data-hour="9"]');
-  await expect(page.locator("#booking-summary")).toContainText("Something else");
+  await expect(page.locator("#booking-summary")).toContainText("Other (by arrangement)");
   await expectEnglish(page, "/en/booking/ private", LIVE_NAMES);
   await page.click('label.choice-card:has(input[value="skiSchool"])');
-  await expect(page.locator("#school-week option")).toHaveText(["Choose a week", "4–8 Jan · 40 places", "11–15 Jan · full"]);
+  await expect(page.locator("#school-week option")).toHaveText(["Choose a week", "4–8 Jan · 40 places left", "11–15 Jan · full"]);
   await page.selectOption("#school-week", "5");
   await page.selectOption("#school-level", "početnik");
   await expect(page.locator("#booking-summary")).toContainText("4–8 January 2027");
   await expect(page.locator("#booking-summary")).toContainText("640 KM");
   await expectEnglish(page, "/en/booking/ ski school", LIVE_NAMES);
+});
+
+test("admin-entered text with no English entry stays as entered, marked lang=\"bs\"", async ({ page }) => {
+  await installMockApi(page, { data: {
+    services: [{ id: 90, name: "Porodični paket", description: "Za cijelu porodicu", price: 300, category: "private_instruction", ski_level: null },
+      { id: 82, name: "1 na 1", description: "Jedan polaznik", price: 60, category: "private_instruction", ski_level: null }],
+    instructors: [{ id: 1, name: "Ana", surname: "Anić", licence: "Trener skijanja", image_url: null }]
+  } });
+  await page.goto("/en/services/");
+  await expect(page.locator("#pricing-cards .pricing-item")).toHaveCount(2);
+  await expect(page.locator('#pricing-cards h3 [lang="bs"]')).toHaveText(["Porodični paket"]);
+  await expect(page.locator('#pricing-cards .desc [lang="bs"]')).toHaveText(["Za cijelu porodicu"]);
+  await expect(page.locator("#pricing-cards h3").nth(0)).toHaveText("1 person");
+  await page.click('#nav-links a[data-view="team"]');
+  await expect(page.locator('#team-list .licence [lang="bs"]')).toHaveText("Trener skijanja");
+  // Reviews are shown as written: marked Bosnian on English pages.
+  await page.click('#nav-links a[data-view="reviews"]');
+  await expect(page.locator('#review-list blockquote[lang="bs"]')).toHaveCount(2);
+  // Bosnian pages are unchanged: no lang attribute added.
+  await page.goto("/usluge/");
+  await expect(page.locator("#pricing-cards .pricing-item")).toHaveCount(2);
+  await expect(page.locator("#pricing-cards [lang]")).toHaveCount(0);
+});
+
+test("a date of birth in the future has its own message in both languages", async ({ page }) => {
+  await installMockApi(page);
+  await loginAs(page, "user");
+  for (const [lang, text] of [["bs", "Datum rođenja ne može biti u budućnosti."], ["en", "The date of birth cannot be in the future."]]) {
+    await gotoView(page, "booking", { lang });
+    await page.click('label.choice-card:has(input[value="skiSchool"])');
+    await page.fill("#school-dob", "2099-01-01");
+    await page.click("#booking-submit");
+    await expect(page.locator("#school-dob-error")).toHaveText(text);
+  }
+});
+
+/* ---------- the switch keeps the view's parameters ---------- */
+
+for (const [from, to, toRoot] of [["/", "en", "/en/"], ["/en/", "bs", "/"]]) {
+  test(`the switch keeps a reset link's token (${from} -> ${toRoot})`, async ({ page }) => {
+    const api = await installMockApi(page);
+    const requests = [];
+    page.on("request", (r) => requests.push(r.url() + " " + (r.headers().referer || "")));
+    await page.goto(`${from}#reset_password/token=reset-token-1234567890&email=ana%40example.com`);
+    await expect(page.locator("#reset-form")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe("#reset_password");
+    // The token is not in the switch's href (nor anywhere else in the page).
+    expect(await page.evaluate(() => document.documentElement.outerHTML.includes("reset-token-1234567890"))).toBe(false);
+    await page.click(`.lang-switch a[hreflang="${to}"]`);
+    await expect(page.locator("html")).toHaveAttribute("lang", to);
+    await expect(page.locator("#reset-form")).toBeVisible();
+    await expect(page.locator("#reset-username")).toHaveValue("ana@example.com");
+    await expect.poll(() => page.evaluate(() => location.pathname + location.hash)).toBe(toRoot + "#reset_password");
+    // The history entry the switch made no longer holds the token.
+    expect(await page.evaluate(() => location.href.includes("reset-token"))).toBe(false);
+    await page.fill("#reset-password-input", "new-password-123");
+    await page.click("#reset-form [type=submit]");
+    await expect(page.locator("section#view-sign_in.is-active")).toBeVisible();
+    expect(api.calls.find((c) => c.path === "auth/reset-password").body).toEqual({ token: "reset-token-1234567890", password: "new-password-123" });
+    // No request (or referrer) carried the token.
+    expect(requests.filter((r) => r.includes("reset-token-1234567890"))).toEqual([]);
+  });
+}
+
+test("the switch keeps a booking deep link (type, instructor)", async ({ page }) => {
+  await installMockApi(page);
+  await loginAs(page, "user");
+  await page.goto("/en/#booking/type=skiSchool");
+  await expect(page.locator('input[name="sessionType"][value="skiSchool"]')).toBeChecked();
+  await expect(page).toHaveURL(/\/en\/booking\/$/);
+  await page.click('.lang-switch a[hreflang="bs"]');
+  await expect(page).toHaveURL(/\/rezervacija\/$/);
+  await expect(page.locator('input[name="sessionType"][value="skiSchool"]')).toBeChecked();
+  await page.goto("/tim/#booking/instructor=2");
+  await expect(page.locator('input[name="sessionType"][value="privateInstruction"]')).toBeChecked();
+  await page.click('.lang-switch a[hreflang="en"]');
+  await expect(page).toHaveURL(/\/en\/booking\/$/);
+  await expect(page.locator('input[name="sessionType"][value="privateInstruction"]')).toBeChecked();
+  await page.evaluate((dt) => document.querySelector("#booking-date")._flatpickr.setDate(dt, true), tomorrow);
+  await expect(page.locator("#booking-instructor-select")).toHaveValue("2");
+  // Without parameters the switch is a plain link.
+  await page.goto("/en/team/");
+  await page.click('.lang-switch a[hreflang="bs"]');
+  await expect(page).toHaveURL(/\/tim\/$/);
+});
+
+test("English 404: unknown addresses under /en/ get the English page, others the Bosnian one", async ({ request }) => {
+  const en = await request.get("/en/no-such-page/");
+  expect(en.status()).toBe(404);
+  const html = await en.text();
+  expect(html).toContain('<html lang="en">');
+  expect(html).toContain("<h1>Page not found</h1>");
+  expect(html).toContain('<meta name="robots" content="noindex">');
+  expect(html).toContain('href="/en/contact/"');
+  const bs = await request.get("/nema/");
+  expect(bs.status()).toBe(404);
+  expect(await bs.text()).toContain("<h1>Stranica nije pronađena</h1>");
 });

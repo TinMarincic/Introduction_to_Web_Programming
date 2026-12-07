@@ -64,7 +64,10 @@ for (const page of PAGES) {
     // The view's own section is shown and filled; the other views are empty until visited.
     expect(html).toMatch(new RegExp(`<section id="view-${want.view}" [^>]*class="is-active" data-inlined>\\s*<div`));
     expect(html.match(/class="is-active"/g)).toHaveLength(1);
-    expect(html.match(/<section id="view-[a-z_]+" [^>]*><\/section>/g)).toHaveLength(12);
+    // English pages have no staff sections (the panels are Bosnian only).
+    expect(html.match(/<section id="view-[a-z_]+" [^>]*><\/section>/g)).toHaveLength(page.lang === "en" ? 10 : 12);
+    expect(html.includes("view-admin_panel"), "staff section").toBe(page.lang === "bs");
+    expect(html.includes("/js/pages/admin.js") || html.includes("/vendor/flatpickr/bs.js"), "staff/Bosnian scripts").toBe(page.lang === "bs");
 
     const title = /<title>([^<]*)<\/title>/.exec(html)[1];
     expect(decode(title)).toBe(page.title);
@@ -86,8 +89,8 @@ for (const page of PAGES) {
     expect(html).not.toMatch(/name="robots"/);
     // The "BS | EN" switch links to this page in both languages; the current one is marked.
     const [bs, en] = pairOf(page.path);
-    expect(html).toContain(`<a href="${bs}" hreflang="bs" lang="bs"${english ? "" : ' aria-current="true"'}>BS</a>`);
-    expect(html).toContain(`<a href="${en}" hreflang="en" lang="en"${english ? ' aria-current="true"' : ""}>EN</a>`);
+    expect(html).toContain(`<a href="${bs}" hreflang="bs" lang="bs"${english ? "" : ' aria-current="true"'}>BS<span class="visually-hidden"> – Bosanski</span></a>`);
+    expect(html).toContain(`<a href="${en}" hreflang="en" lang="en"${english ? ' aria-current="true"' : ""}>EN<span class="visually-hidden"> – English</span></a>`);
 
     const og = await request.get(new URL(metaContent(html, "property", "og:image")).pathname);
     expect(og.status()).toBe(200);
@@ -107,6 +110,9 @@ test("templates can be fetched (robots.txt allows them) but are sent with X-Robo
   const tpl = await request.get("/tpl/home");
   expect(tpl.status()).toBe(200);
   expect(tpl.headers()["x-robots-tag"]).toBe("noindex");
+  const tplEn = await request.get("/tpl/en/home");
+  expect(tplEn.status()).toBe(200);
+  expect(tplEn.headers()["x-robots-tag"]).toBe("noindex");
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).not.toMatch(/Disallow/);
   expect(robots).toContain("Sitemap: https://skiunisport.com/sitemap.xml");

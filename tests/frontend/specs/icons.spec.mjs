@@ -92,12 +92,14 @@ for (const page of PAGES) {
   });
 }
 
-test("404.html has the same icon links", async ({ request }) => {
-  const res = await request.get("/no-such-page/");
-  expect(res.status()).toBe(404);
-  const html = await res.text();
-  for (const link of ICON_LINKS) expect(html).toContain(link);
-});
+for (const path of ["/no-such-page/", "/en/no-such-page/"]) {
+  test(`the 404 page for ${path} has the same icon links`, async ({ request }) => {
+    const res = await request.get(path);
+    expect(res.status()).toBe(404);
+    const html = await res.text();
+    for (const link of ICON_LINKS) expect(html).toContain(link);
+  });
+}
 
 for (const start of ["/", "/en/"]) test(`the icons load in the page (${start}) under the CSP, at their stated sizes, and the touch icon has no transparency`, async ({ page }) => {
   await page.addInitScript(() => {
