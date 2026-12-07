@@ -7,7 +7,7 @@ import { gotoView } from "./helpers.mjs";
 const require = createRequire(import.meta.url);
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
-const PAGES = [["home"], ["about"], ["team"], ["reviews"], ["services"], ["contact"], ["sign_in"], ["register"],
+const PAGES = [["home"], ["about"], ["team"], ["reviews"], ["services"], ["contact"], ["en"], ["sign_in"], ["register"],
   ["forgot_password"], ["booking", "user"], ["admin_panel", "admin"], ["instructor_panel", "instructor"]];
 
 async function axeViolations(page) {

@@ -98,6 +98,7 @@
   Router.define("services", { title: "Usluge i cijene", onCreate: P.services.onCreate, onReady: P.services.onReady });
   Router.define("booking", { title: "Rezervacija", onCreate: P.booking.onCreate, onReady: P.booking.onReady });
   Router.define("contact", { title: "Kontakt", onCreate: P.contact.onCreate, onReady: P.contact.onReady });
+  Router.define("en", { title: "English", onReady: P.en.onReady });
   Router.define("sign_in", { title: "Prijava", onCreate: P.auth.signIn.onCreate, onReady: P.auth.signIn.onReady });
   Router.define("register", { title: "Registracija", onCreate: P.auth.register.onCreate, onReady: P.auth.register.onReady });
   Router.define("forgot_password", { title: "Zaboravljena lozinka", onCreate: P.auth.forgot.onCreate, onReady: P.auth.forgot.onReady });

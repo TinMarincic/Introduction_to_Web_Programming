@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { installMockApi, loginAs } from "../mock-api.mjs";
 import { watchErrors, gotoView } from "./helpers.mjs";
 
-const PUBLIC = ["home", "about", "team", "reviews", "services", "booking", "contact", "sign_in", "register", "forgot_password", "reset_password"];
+const PUBLIC = ["home", "about", "team", "reviews", "services", "booking", "contact", "en", "sign_in", "register", "forgot_password", "reset_password"];
 
 for (const view of PUBLIC) {
   test(`${view} loads without console errors`, async ({ page }) => {

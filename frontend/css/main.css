@@ -379,6 +379,8 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .feature-list i { color: var(--accent); font-size: 1.25rem; }
 .about-video { text-align: center; }
 .about-video video { width: 100%; max-width: 340px; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); background: #000; }
+/* A photo in the same place (English page). */
+.about-video img { width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
 
 /* ------------------------------------------------------------------
    Team

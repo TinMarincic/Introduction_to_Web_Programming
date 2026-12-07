@@ -18,8 +18,12 @@ const EXPECTED = {
   "/usluge/": { view: "services", h1: "Usluge i cijene", text: "Sedmična škola skijanja za djecu i odrasle" },
   "/recenzije/": { view: "reviews", h1: "Recenzije", text: "Iskustva naših polaznika." },
   "/kontakt/": { view: "contact", h1: "Kontakt", text: "Pitanja o školi skijanja, privatnim časovima ili rezervacijama." },
-  "/rezervacija/": { view: "booking", h1: "Rezervacija", text: "Škola skijanja ili privatni čas s instruktorom." }
+  "/rezervacija/": { view: "booking", h1: "Rezervacija", text: "Škola skijanja ili privatni čas s instruktorom." },
+  "/en/": { view: "en", h1: "Ski school and private ski lessons on Bjelašnica", text: "the Olympic mountain above Sarajevo" }
 };
+// The language versions of the home page link to each other (and to x-default); no other page has alternates.
+const ALTERNATES = [["bs", ORIGIN + "/"], ["en", ORIGIN + "/en/"], ["x-default", ORIGIN + "/"]];
+const alternatesOf = (html) => [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]);
 
 const decode = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const metaContent = (html, attr, name) => {
@@ -50,7 +54,7 @@ for (const page of PAGES) {
     // The view's own section is shown and filled; the other views are empty until visited.
     expect(html).toMatch(new RegExp(`<section id="view-${want.view}" [^>]*class="is-active" data-inlined>\\s*<div`));
     expect(html.match(/class="is-active"/g)).toHaveLength(1);
-    expect(html.match(/<section id="view-[a-z_]+" [^>]*><\/section>/g)).toHaveLength(12);
+    expect(html.match(/<section id="view-[a-z_]+" [^>]*><\/section>/g)).toHaveLength(13);
 
     const title = /<title>([^<]*)<\/title>/.exec(html)[1];
     expect(decode(title)).toBe(page.title);
@@ -61,11 +65,18 @@ for (const page of PAGES) {
     expect(metaContent(html, "property", "og:url")).toBe(url);
     expect(metaContent(html, "property", "og:title")).toBe(page.title);
     expect(metaContent(html, "property", "og:description")).toBe(page.description);
-    expect(metaContent(html, "property", "og:image")).toMatch(new RegExp(`^${ORIGIN}/assets/img/hero-carousel/pozadina\\d\\.jpg$`));
+    expect(metaContent(html, "property", "og:image")).toMatch(new RegExp(`^${ORIGIN}/assets/img/(hero-carousel/pozadina\\d|gallery/gallery9)\\.jpg$`));
     expect(metaContent(html, "name", "twitter:card")).toBe("summary_large_image");
     expect(metaContent(html, "name", "twitter:title")).toBe(page.title);
-    expect(html).toContain('<html lang="bs">');
-    expect(html).not.toMatch(/name="robots"|hreflang/);
+    const english = page.path === "/en/";
+    expect(html).toContain(`<html lang="${english ? "en" : "bs"}">`);
+    expect(metaContent(html, "property", "og:locale")).toBe(english ? "en_GB" : "bs_BA");
+    expect(alternatesOf(html)).toEqual(page.path === "/" || english ? ALTERNATES : []);
+    expect(html).not.toMatch(/name="robots"/);
+    // The shared header and footer stay Bosnian; the footer links to the English page.
+    expect(html).toMatch(/<header id="header" [^>]*lang="bs">/);
+    expect(html).toMatch(/<footer id="footer" class="footer" lang="bs">/);
+    expect(html).toContain('<a href="/en/" hreflang="en" lang="en">English</a>');
 
     const og = await request.get(new URL(metaContent(html, "property", "og:image")).pathname);
     expect(og.status()).toBe(200);
@@ -97,6 +108,7 @@ test("sitemap.xml lists exactly the generated pages, each with a lastmod date, a
   const xml = await (await request.get("/sitemap.xml")).text();
   const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>\s*<\/url>/g)];
   expect(entries.map((m) => m[1])).toEqual(PAGES.map((p) => ORIGIN + p.path));
+  expect(entries).toHaveLength(8);
   expect(xml.match(/<loc>/g)).toHaveLength(PAGES.length);
   for (const [, loc, lastmod] of entries) {
     expect(lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -156,6 +168,10 @@ test("JSON-LD: the school on the home and contact pages as in the footer, breadc
 
   const contact = jsonLd(read("kontakt/index.html"))[0]["@graph"];
   expect(contact.find((n) => n["@type"] === "SportsActivityLocation")).toEqual(school);
+  // The English page: the same school, described in English.
+  const en = jsonLd(read("en/index.html"))[0]["@graph"].find((n) => n["@type"] === "SportsActivityLocation");
+  expect({ ...en, description: school.description }).toEqual(school);
+  expect(en.description).toMatch(/^Unisport has been teaching skiing on Bjelašnica/);
   for (const page of PAGES.slice(1)) {
     const graph = jsonLd(read(page.path.slice(1) + "index.html"))[0]["@graph"];
     const crumbs = graph.find((n) => n["@type"] === "BreadcrumbList").itemListElement;
@@ -191,6 +207,7 @@ test("every page opened at its own address runs without CSP violations, errors o
     expect(await page.evaluate(() => window.__csp), p.path).toEqual([]);
   }
   // The phone field on the booking page loads its helper script from the site root.
+  await page.goto("/rezervacija/");
   await page.locator('input[name="sessionType"][value="skiSchool"]').check();
   await expect(page.locator("#school-fields")).toBeVisible();
   await expect.poll(() => page.evaluate(() => !!window.intlTelInputUtils)).toBe(true);
@@ -359,3 +376,90 @@ for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
     await context.close();
   });
 }
+
+test("English page: copy in the raw HTML, a link back to Bosnian, one photo with a true alt text", async ({ request }) => {
+  const html = await (await request.get("/en/")).text();
+  const text = textOf(html);
+  for (const t of [
+    "Our licensed instructors teach complete beginners, children and experienced skiers",
+    "One instructor for one to four people, at your own pace.",
+    "Lessons under the floodlights, minimum two hours.",
+    "Weekly ski school for children and adults every January, for beginners and advanced skiers.",
+    "One instructor for every five children.",
+    "Organised transport", "Ski equipment and ski pass", "A hot meal and tea", "Insurance and a diploma",
+    "You can also book online; the booking form is in Bosnian.",
+    "71000 Sarajevo", "Bosnia and Herzegovina"
+  ]) expect(text, t).toContain(t);
+  expect(html).toContain('<a href="/" hreflang="bs" lang="bs">Bosanski</a>');
+  for (const link of ['<a href="/rezervacija/" class="btn btn-primary">Book a lesson</a>',
+    '<a href="/usluge/" class="btn btn-outline-primary">Prices</a>',
+    '<a href="/tim/" class="btn btn-outline-primary">Our instructors</a>',
+    '<a href="/kontakt/" class="btn btn-outline-primary">Contact and map</a>']) expect(html).toContain(link);
+  expect(html).toContain('alt="A group of children in ski school bibs on the snow at Bjelašnica"');
+  expect(html).toContain('<div class="page en-page" lang="en">');
+});
+
+test("English page: current prices from the API in English; the block stays hidden when the API fails", async ({ page }) => {
+  await installMockApi(page);
+  await page.goto("/en/");
+  const cards = page.locator("#en-prices .pricing-item");
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator("#en-prices")).toBeVisible();
+  await expect(cards.nth(0)).toContainText("Private ski lessons");
+  await expect(cards.nth(0).locator(".price")).toHaveText("from 60 KM per hour");
+  await expect(cards.nth(1)).toContainText("January ski school");
+  await expect(cards.nth(1).locator(".price")).toHaveText("from 250 KM per week");
+  await expect(cards.nth(1).locator(".desc")).toHaveText("For beginners and advanced skiers.");
+  await expect(page.locator("#en-prices")).toContainText("KM (BAM)");
+
+  const failing = await page.context().newPage();
+  await installMockApi(failing, { handlers: { "GET api/services": () => ({ status: 500, body: { error: "boom" } }) } });
+  const answered = failing.waitForResponse((r) => r.url().includes("api/services"));
+  await failing.goto("/en/");
+  await expect(failing.locator("section#view-en.is-active h1")).toBeVisible();
+  expect((await answered).status()).toBe(500);
+  await failing.waitForLoadState("networkidle");
+  await expect(failing.locator("#en-prices")).toBeHidden();
+  await expect(failing.locator("#en-prices-cards .pricing-item")).toHaveCount(0);
+});
+
+test("client-side navigation / -> /en/ -> /tim/ switches lang, title, canonical and hreflang links", async ({ page }) => {
+  await installMockApi(page);
+  await page.goto("/");
+  await expect(page.locator("section#view-home.is-active")).toBeVisible();
+  await page.evaluate(() => { window.__noReload = true; });
+  const state = () => page.evaluate(() => ({
+    path: location.pathname, lang: document.documentElement.lang, title: document.title,
+    canonical: document.querySelector('link[rel="canonical"]').href,
+    alternates: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map((l) => [l.hreflang, l.href]),
+    noReload: window.__noReload === true
+  }));
+  const en = PAGES.find((p) => p.path === "/en/");
+  const team = PAGES.find((p) => p.path === "/tim/");
+  expect(await state()).toMatchObject({ path: "/", lang: "bs", alternates: ALTERNATES });
+
+  await page.click('.footer-links a[href="/en/"]');
+  await expect(page.locator("section#view-en.is-active")).toBeVisible();
+  expect(await state()).toEqual({ path: "/en/", lang: "en", title: en.title, canonical: ORIGIN + "/en/", alternates: ALTERNATES, noReload: true });
+
+  await page.click('#view-en a[href="/tim/"]');
+  await expect(page.locator("section#view-team.is-active")).toBeVisible();
+  expect(await state()).toEqual({ path: "/tim/", lang: "bs", title: team.title, canonical: ORIGIN + "/tim/", alternates: [], noReload: true });
+
+  await page.goBack();
+  await expect(page.locator("section#view-en.is-active")).toBeVisible();
+  expect(await state()).toMatchObject({ path: "/en/", lang: "en", alternates: ALTERNATES, noReload: true });
+  await page.click('#view-en a[href="/"][lang="bs"]');
+  await expect(page.locator("section#view-home.is-active")).toBeVisible();
+  expect(await state()).toMatchObject({ path: "/", lang: "bs", alternates: ALTERNATES, noReload: true });
+});
+
+test("from a page without alternates, going to /en/ adds the three hreflang links and sets lang=\"en\"", async ({ page }) => {
+  await installMockApi(page);
+  await page.goto("/tim/");
+  await expect(page.locator("section#view-team.is-active")).toBeVisible();
+  expect(await page.evaluate(() => document.querySelectorAll('link[rel="alternate"]').length)).toBe(0);
+  await page.click('.footer-links a[href="/en/"]');
+  await expect(page.locator("section#view-en.is-active")).toBeVisible();
+  expect(await page.evaluate(() => [document.documentElement.lang, document.querySelectorAll('link[rel="alternate"][hreflang]').length])).toEqual(["en", 3]);
+});
