@@ -47,7 +47,10 @@ $GLOBALS['TESTS']['I18n: t() fills parameters; Bosnian is returned as written'] 
 $GLOBALS['TESTS']['I18n: admin-entered content is translated as on the English pages'] = function (): void {
     T::eq('Ski school for beginners', Translator::content(Locale::EN, 'Ski Škola za Početnike'), 'production ski-school service');
     T::eq('Ski school for advanced skiers', Translator::content(Locale::EN, '  ski škola   za NAPREDNE. '), 'case, spaces and a final full stop do not matter');
-    T::eq('1 to 3', Translator::content(Locale::EN, '1 na 3'), '"1 na N" -> "1 to N"');
+    T::eq('3 people', Translator::content(Locale::EN, '1 na 3'), '"1 na N" -> "N people"');
+    T::eq('1 person', Translator::content(Locale::EN, '1 na 1'), '"1 na 1" -> "1 person"');
+    T::eq('2 to 3', Translator::content(Locale::EN, '2 na 3'), '"A na B" -> "A to B"');
+    T::eq('Other (by arrangement)', Translator::content(Locale::EN, 'nesto pored ponuđenih opcija'), 'reviewed name');
     T::eq('Dates: 04.01 - 08.01', Translator::content(Locale::EN, 'Termini: 04.01 - 08.01'), '"Termini:" -> "Dates:"');
     T::eq('Večernje skijanje', Translator::content(Locale::EN, 'Večernje skijanje'), 'unknown content is kept as entered');
     T::eq('Ski Škola za Početnike', Translator::content(Locale::BS, 'Ski Škola za Početnike'), 'Bosnian: as entered');

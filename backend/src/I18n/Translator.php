@@ -59,10 +59,22 @@ final class Translator
     }
 
     /**
-     * Admin-entered content (Bosnian) in $lang, as I18n.content does on the
-     * English pages: a known text (matched without regard to case, spacing
-     * or a final full stop) gets its English text; otherwise "1 na 2"
-     * becomes "1 to 2" and "Termini:" "Dates:"; anything else is kept.
+     * JavaScript's \s (what frontend/js/utils.js matches with), for the
+     * patterns below: PHP's \s is ASCII only, even with /u.
+     */
+    private const WS = '\t\n\x{000B}\f\r \x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}';
+    /** JavaScript's \w (for \b): ASCII letters, digits and "_". */
+    private const WORD = 'A-Za-z0-9_';
+
+    /**
+     * Admin-entered content (Bosnian) in $lang, exactly as I18n.content in
+     * frontend/js/utils.js does it on the English pages (the same input gives
+     * the same English: tests/content-parity.test.mjs runs both):
+     * a known text (matched without regard to case, spacing or a final full
+     * stop) gets its English text from en.json -> content; otherwise
+     * "Termini:" becomes "Dates:" and "1 na N" (one instructor, N students)
+     * "1 person" / "N people" ("A na B" with A > 1: "A to B"); anything else
+     * is kept as entered.
      */
     public static function content(string $lang, ?string $text): string
     {
@@ -75,8 +87,16 @@ final class Translator
         if (array_key_exists($key, $map)) {
             return $map[$key];
         }
-        $text = (string) preg_replace('/^\s*termini\s*:/i', 'Dates:', $text);
-        return (string) preg_replace('/\b(\d+)\s+na\s+(\d+)\b/', '$1 to $2', $text);
+        $ws = self::WS;
+        $w = self::WORD;
+        $out = preg_replace("/^[{$ws}]*termini[{$ws}]*:/iu", 'Dates:', $text);
+        $out = $out === null ? null : preg_replace_callback(
+            "/(?<![{$w}])([0-9]+)[{$ws}]+na[{$ws}]+([0-9]+)(?![{$w}])/u",
+            static fn(array $m): string => $m[1] !== '1' ? "{$m[1]} to {$m[2]}" : ($m[2] === '1' ? '1 person' : "{$m[2]} people"),
+            $out
+        );
+        // null: invalid UTF-8 (cannot come from the database); keep the text as entered.
+        return $out ?? $text;
     }
 
     /** @return array<string, string> */
@@ -101,11 +121,12 @@ final class Translator
         return self::$content;
     }
 
-    /** Same normalisation as contentKey() in frontend/js/utils.js. */
+    /** contentKey() of frontend/js/utils.js: whitespace collapsed, trimmed, no final full stop, lower case. */
     private static function contentKey(string $text): string
     {
-        // preg_replace answers null for invalid UTF-8: then the text is compared as it is.
-        $s = trim(preg_replace('/[\s\x{00A0}\x{FEFF}]+/u', ' ', $text) ?? $text);
+        $ws = self::WS;
+        // null for invalid UTF-8: then the text is compared as it is.
+        $s = trim(preg_replace("/[{$ws}]+/u", ' ', $text) ?? $text, ' ');
         $s = (string) preg_replace('/\.$/', '', $s);
         return function_exists('mb_strtolower') ? mb_strtolower($s, 'UTF-8') : strtolower($s);
     }
