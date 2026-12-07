@@ -422,6 +422,43 @@ test.describe("public pages", () => {
     await context.close();
   });
 
+  for (const lang of ["bs", "en"]) {
+    test(`the About page's video loops by itself and is not a control (${lang})`, async ({ page }) => {
+      const media = [];
+      page.on("request", (r) => { if (/skijanje\.mp4/.test(r.url())) media.push(r.url()); });
+      await installMockApi(page);
+      await page.goto(lang === "en" ? "/en/about/" : "/o-nama/");
+      const clip = page.locator("#view-about .about-video video");
+      await expect(clip).toHaveCount(1);
+      for (const attr of ["muted", "loop", "playsinline"]) await expect(clip).toHaveAttribute(attr, "");
+      await expect(clip).not.toHaveAttribute("controls", "");
+      await expect(clip).toHaveAttribute("aria-label", lang === "en" ? "Unisport ski school on Bjelašnica – video" : "Škola skijanja Unisport na Bjelašnici – video");
+      expect(await clip.evaluate((v) => getComputedStyle(v).pointerEvents)).toBe("none");
+      await clip.scrollIntoViewIfNeeded();
+      await expect.poll(() => clip.evaluate((v) => !v.paused && v.currentTime > 0)).toBe(true);
+      expect(media.length).toBeGreaterThan(0);
+      // Leaving the page pauses it; coming back plays it again.
+      await gotoView(page, "home", { lang });
+      await expect.poll(() => clip.evaluate((v) => v.paused)).toBe(true);
+      await gotoView(page, "about", { lang });
+      await clip.scrollIntoViewIfNeeded();
+      await expect.poll(() => clip.evaluate((v) => !v.paused)).toBe(true);
+    });
+  }
+
+  test("with reduced motion the About page's video does not play by itself and shows its controls", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await installMockApi(page);
+    await page.goto("/o-nama/");
+    const clip = page.locator("#view-about .about-video video");
+    await clip.scrollIntoViewIfNeeded();
+    await expect(clip).toHaveAttribute("controls", "");
+    expect(await clip.evaluate((v) => v.paused)).toBe(true);
+    expect(await clip.evaluate((v) => getComputedStyle(v).pointerEvents)).not.toBe("none");
+    await context.close();
+  });
+
   test("B18: with reduced motion the hero video does not play", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, reducedMotion: "reduce" });
     const page = await context.newPage();

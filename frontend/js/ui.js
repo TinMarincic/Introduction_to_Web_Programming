@@ -193,6 +193,37 @@
   };
 
   /*
+   * Videos that play by themselves, muted and in a loop, with no controls: <video muted loop playsinline
+   * preload="none" data-src="…">. A video gets its file and plays only while it is on screen, so a phone
+   * never downloads or decodes clips the visitor has not scrolled to. With reduced motion or data saver,
+   * or when the browser refuses to autoplay (e.g. Low Power Mode), the clip shows its controls instead.
+   * Returns the observer (call disconnect() before watching a new set), or null.
+   */
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var saveData = !!(navigator.connection && navigator.connection.saveData);
+
+  function startVideo(v) {
+    if (!v.getAttribute("src")) v.src = v.getAttribute("data-src");
+    if (reduceMotion || saveData) { v.controls = true; return; }
+    v.muted = true;
+    var p = v.play();
+    if (p && p.catch) p.catch(function () { v.controls = true; });
+  }
+
+  window.loopVideos = function (videos) {
+    if (!videos.length) return null;
+    if (!("IntersectionObserver" in window)) { videos.forEach(startVideo); return null; }
+    var watcher = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) startVideo(entry.target);
+        else if (!entry.target.paused) entry.target.pause();
+      });
+    }, { threshold: 0.25 });
+    videos.forEach(function (v) { watcher.observe(v); });
+    return watcher;
+  };
+
+  /*
    * The number to send to the API, in the spaced international form ("+387 61 222 333") that
    * registration and the seed data use, so all numbers look the same in the panels.
    * The API accepts digits and spaces only, at most 21 characters; otherwise E.164 is sent.

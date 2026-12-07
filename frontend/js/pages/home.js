@@ -105,34 +105,12 @@
       "</a>" + del + "</figure>";
   }
 
-  /*
-   * A tile's video gets its file and plays only while the tile is on screen, so a phone never
-   * downloads or decodes clips the visitor has not scrolled to. With reduced motion or data saver,
-   * or when the browser refuses to autoplay (e.g. Low Power Mode), the clip shows its controls instead.
-   */
+  /* The tiles' videos play while they are on screen (see loopVideos in ui.js). */
   var videoWatcher = null;
-  var saveData = !!(navigator.connection && navigator.connection.saveData);
-
-  function startVideo(v) {
-    if (!v.getAttribute("src")) v.src = v.getAttribute("data-src");
-    if (reduceMotion || saveData) { v.controls = true; return; }
-    v.muted = true;
-    var p = v.play();
-    if (p && p.catch) p.catch(function () { v.controls = true; });
-  }
 
   function watchVideos(grid) {
     if (videoWatcher) videoWatcher.disconnect();
-    var videos = grid.querySelectorAll("video.gallery-video");
-    if (!videos.length) return;
-    if (!("IntersectionObserver" in window)) { videos.forEach(startVideo); return; }
-    videoWatcher = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) startVideo(entry.target);
-        else if (!entry.target.paused) entry.target.pause();
-      });
-    }, { threshold: 0.25 });
-    videos.forEach(function (v) { videoWatcher.observe(v); });
+    videoWatcher = window.loopVideos(grid.querySelectorAll("video.gallery-video"));
   }
 
   function render(items, isAdmin) {
