@@ -1,16 +1,21 @@
 # UniSport frontend
 
-Static single-page site (HTML, CSS, jQuery). No build step: the `frontend/` folder is exactly what gets deployed.
+Static single-page site (HTML, CSS, jQuery). No build step on the host: the `frontend/` folder is exactly what gets
+deployed. The public pages are generated HTML files that are committed (see [Pages and URLs](#pages-and-urls)).
 Paths in the table are relative to `frontend/` unless they start with `tests/` or `tools/` (repository root).
 
 ## Structure
 
 | Path | What it is |
 |---|---|
-| `index.html` | Page shell: header, footer, one `<section id="view-NAME">` per page |
-| `tpl/*.html` | Page templates, loaded by the router on first visit (plain HTML, no scripts) |
+| `index.html`, `<slug>/index.html` | **Generated** public pages (home, `o-nama/`, `tim/`, `usluge/`, `recenzije/`, `kontakt/`, `rezervacija/`): the shell with that page's head and template filled in |
+| `sitemap.xml` | **Generated**: the public pages with `lastmod` |
+| `robots.txt` | Allows everything, points to the sitemap |
+| `tpl/*.html` | Page templates (plain HTML, no scripts): inlined into their own generated page, fetched by the router for the other views |
+| `tools/pages/shell.html` (repo root) | The one page shell: header, footer, one `<section id="view-NAME">` per view. Not deployed |
+| `tools/build-pages.mjs` (repo root) | Page table (URL, title, description, Open Graph image) and the generator of the files marked generated |
 | `js/config.js` | API base URL (production `https://api.skiunisport.com/`, `http://localhost:8000/` on localhost) |
-| `js/api.js`, `js/session.js`, `js/router.js`, `js/utils.js`, `js/ui.js`, `js/app.js` | API client, login session, hash router, helpers, page chrome, start-up |
+| `js/api.js`, `js/session.js`, `js/router.js`, `js/utils.js`, `js/ui.js`, `js/app.js` | API client, login session, router (paths and hash routes), helpers, page chrome, start-up |
 | `js/pages/*.js` | One file per page (`onCreate` binds handlers once, `onReady` loads data on every visit) |
 | `css/main.css`, `css/fonts.css` | Styles and self-hosted Roboto |
 | `vendor/` | Self-hosted libraries, versions in `vendor/VERSIONS.md` |
@@ -20,6 +25,43 @@ Paths in the table are relative to `frontend/` unless they start with `tests/` o
 
 Rules the code follows: every API value is escaped (`Utils.esc`) or set with `textContent`, URLs go through
 `Utils.safeUrl`, no inline scripts or `onclick` attributes (the CSP forbids them), and nothing is loaded from a CDN.
+Asset paths are root-absolute (`/assets/…`, `/vendor/…`) because the same scripts and templates run under
+`/usluge/` and the other page folders; `Utils.safeUrl` resolves relative API paths from the site root.
+
+## Pages and URLs
+
+| URL | View | Notes |
+|---|---|---|
+| `/` | `home` | `frontend/index.html`; also the page every hash route at the root runs on |
+| `/o-nama/`, `/tim/`, `/usluge/`, `/recenzije/`, `/kontakt/`, `/rezervacija/` | `about`, `team`, `services`, `reviews`, `contact`, `booking` | `frontend/<slug>/index.html` |
+| `/#sign_in`, `/#register`, `/#forgot_password`, `/#reset_password`, `/#verify_email/…`, `/#admin_panel`, `/#instructor_panel` | sign-in, staff and e-mailed links | hash routes at the root only; not in the sitemap |
+
+- **Generated pages.** `node tools/build-pages.mjs` writes each public page from `tools/pages/shell.html` (the only
+  copy of the header, footer and script list) and `frontend/tpl/<view>.html`: its own `<title>`, description,
+  canonical URL, Open Graph/Twitter tags and JSON-LD, and its template already inside its section
+  (`class="is-active" data-inlined`), so the content is in the raw HTML. It also writes `sitemap.xml` (a page's
+  `lastmod` changes only when its generated HTML changes). Cloudflare Pages has no build step, so **commit the
+  generated files**; `tests/frontend/specs/seo.spec.mjs` fails when they differ from what the script writes
+  (`node tools/build-pages.mjs --check` shows which). Never edit `frontend/index.html` or `frontend/<slug>/index.html`
+  by hand: change the shell, a template or the page table and run the script.
+- **Router.** Every public section carries `data-path`, `data-title` and `data-description`. On load the path picks
+  the view, unless there is a hash: old and e-mailed hash links (`#services`, `#booking/type=skiSchool`,
+  `#reset_password/token=…&email=…`) work on every page. A public view is always shown at its own path (`/#about` and
+  `/usluge/#about` become `/o-nama/`) and every other view at `/#view`; parameters go to the view and are removed from
+  the address bar, as before. Links to views (`href="/usluge/"`, `"/#sign_in"`, `"#booking/instructor=6"`) are
+  handled with `history.pushState` without a page load; the router updates the title, description, canonical and
+  `og:url`. Ctrl/Cmd-click and middle click open the real URL in a new tab.
+- **Structured data.** The home and contact pages describe the school (`SportsActivityLocation`: name, logo, both
+  phone numbers, e-mail, address and social links as in the footer, coordinates from the contact page's map embed);
+  the other pages have a `BreadcrumbList`; the home page also has `WebSite`. No review or rating markup. A
+  `<script type="application/ld+json">` block is data, not a script, so the CSP does not block it.
+- **Search engines.** `robots.txt` allows everything; templates are fetched by Googlebot to render views but are sent
+  with `X-Robots-Tag: noindex` (`_headers`, `/tpl/*`), and `404.html` is `noindex`.
+- **Add a public page:** add its template `frontend/tpl/<view>.html` and a `<section id="view-<view>"
+  data-template="/tpl/<view>"></section>` in `tools/pages/shell.html`, `Router.define` it in `js/app.js` (and its
+  script in the shell), add a row to `PAGES` in `tools/build-pages.mjs` (path with trailing slash, title at most 60
+  characters, description at most 155), link it with its path (`href="/<slug>/"`), run `node tools/build-pages.mjs`,
+  add the new path to `EXPECTED` in `seo.spec.mjs` and commit `frontend/<slug>/` with the rest.
 
 ## Behaviour worth knowing
 
@@ -52,7 +94,8 @@ Rules the code follows: every API value is escaped (`Utils.esc`) or set with `te
   the router asks it before any in-app navigation and "Odjava" asks it through `Router.confirmLeave`. The instructor
   panel uses it for unsaved availability changes; closing the tab gets the browser's own question (`beforeunload`).
 - **Templates** are requested without `.html` (`tpl/<view>`), as Cloudflare Pages serves them; `tests/frontend/server.mjs`
-  does the same and sends the `_headers` policy.
+  does the same, serves a folder's page at `/<slug>/` (redirecting `/<slug>` and `/<slug>/index.html` there, as
+  Cloudflare Pages does) and sends the headers of every matching `_headers` rule.
 - **Unknown paths.** `404.html` is a static page (root-absolute asset paths, no scripts). Because it sits at the top
   level, Cloudflare Pages answers every unknown path, nested ones too, with it and status 404 instead of falling back
   to `index.html`; `tests/frontend/server.mjs` does the same. `index.html` uses root-absolute paths as well.
@@ -92,6 +135,7 @@ backend.
 | `public-ux` | Public-pages UX review fixes (ids P1–P26): 404 page, mobile menu, touch sizes, phone numbers, home blocks |
 | `backend-review` | Frontend side of the backend review fixes: no cancel button after the start, `booking_started`, `already_signed_up`, limits in hours, one file per gallery upload request |
 | `staff-ux` | Staff UX review fixes (finding numbers in the test names): first-click save, sign-ups and private lessons layout, named cancellations, unsaved-changes guard, file pickers |
+| `seo` | Generated pages up to date; each page's raw HTML (one h1, content, title, description, canonical, Open Graph, JSON-LD); sitemap, robots and `X-Robots-Tag` on templates; links between pages; client-side navigation, back/forward, old hash and e-mailed links on any page; no CSP violations |
 | `screens` | Full-page screenshots at 1280 px and 375 px in `tests/frontend/screens/` (git-ignored) |
 
 ### End-to-end against a real backend
