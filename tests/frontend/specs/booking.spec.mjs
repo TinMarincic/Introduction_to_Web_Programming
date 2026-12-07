@@ -146,7 +146,7 @@ test("ski school: no open weeks shows one line with a contact link instead of th
   await gotoView(page, "booking");
   await page.click('label.choice-card:has(input[value="skiSchool"])');
   await expect(page.locator("#school-closed")).toContainText("Trenutno nema otvorenih termina škole skijanja.");
-  await expect(page.locator("#school-closed a")).toHaveAttribute("href", "#contact");
+  await expect(page.locator("#school-closed a")).toHaveAttribute("href", "/kontakt/");
   await expect(page.locator("#school-fields")).toBeHidden();
   await expect(page.locator("#school-week")).toBeDisabled();
   await expect(page.locator("#booking-submit")).toBeHidden();

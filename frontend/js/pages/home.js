@@ -5,21 +5,21 @@
 
   // Shipped with the site; shown when the API has no gallery items or is unreachable.
   var STATIC_GALLERY = [
-    { type: "video", url: "assets/img/gallery/gallery1.mp4", poster: "assets/img/gallery/gallery1-poster.jpg" },
-    { type: "image", url: "assets/img/gallery/gallery2.jpg", thumb: "assets/img/gallery/gallery2-thumb.jpg" },
-    { type: "image", url: "assets/img/gallery/gallery3.jpg", thumb: "assets/img/gallery/gallery3-thumb.jpg" },
-    { type: "image", url: "assets/img/gallery/gallery4.jpg", thumb: "assets/img/gallery/gallery4-thumb.jpg" },
-    { type: "image", url: "assets/img/gallery/gallery5.jpg", thumb: "assets/img/gallery/gallery5-thumb.jpg" },
-    { type: "image", url: "assets/img/gallery/gallery6.jpg", thumb: "assets/img/gallery/gallery6-thumb.jpg" },
-    { type: "video", url: "assets/img/gallery/gallery7.mp4", poster: "assets/img/gallery/gallery7-poster.jpg" },
-    { type: "video", url: "assets/img/gallery/gallery8.mp4", poster: "assets/img/gallery/gallery8-poster.jpg" },
-    { type: "image", url: "assets/img/gallery/gallery9.jpg", thumb: "assets/img/gallery/gallery9-thumb.jpg" },
-    { type: "image", url: "assets/img/gallery/gallery10.jpg", thumb: "assets/img/gallery/gallery10-thumb.jpg" },
-    { type: "image", url: "assets/img/gallery/gallery11.jpg", thumb: "assets/img/gallery/gallery11-thumb.jpg" },
-    { type: "video", url: "assets/img/gallery/gallery12.mp4", poster: "assets/img/gallery/gallery12-poster.jpg" },
-    { type: "image", url: "assets/img/gallery/gallery13.jpg", thumb: "assets/img/gallery/gallery13-thumb.jpg" },
-    { type: "video", url: "assets/img/gallery/gallery14.mp4", poster: "assets/img/gallery/gallery14-poster.jpg" },
-    { type: "image", url: "assets/img/gallery/gallery15.jpg", thumb: "assets/img/gallery/gallery15-thumb.jpg" }
+    { type: "video", url: "/assets/img/gallery/gallery1.mp4", poster: "/assets/img/gallery/gallery1-poster.jpg" },
+    { type: "image", url: "/assets/img/gallery/gallery2.jpg", thumb: "/assets/img/gallery/gallery2-thumb.jpg" },
+    { type: "image", url: "/assets/img/gallery/gallery3.jpg", thumb: "/assets/img/gallery/gallery3-thumb.jpg" },
+    { type: "image", url: "/assets/img/gallery/gallery4.jpg", thumb: "/assets/img/gallery/gallery4-thumb.jpg" },
+    { type: "image", url: "/assets/img/gallery/gallery5.jpg", thumb: "/assets/img/gallery/gallery5-thumb.jpg" },
+    { type: "image", url: "/assets/img/gallery/gallery6.jpg", thumb: "/assets/img/gallery/gallery6-thumb.jpg" },
+    { type: "video", url: "/assets/img/gallery/gallery7.mp4", poster: "/assets/img/gallery/gallery7-poster.jpg" },
+    { type: "video", url: "/assets/img/gallery/gallery8.mp4", poster: "/assets/img/gallery/gallery8-poster.jpg" },
+    { type: "image", url: "/assets/img/gallery/gallery9.jpg", thumb: "/assets/img/gallery/gallery9-thumb.jpg" },
+    { type: "image", url: "/assets/img/gallery/gallery10.jpg", thumb: "/assets/img/gallery/gallery10-thumb.jpg" },
+    { type: "image", url: "/assets/img/gallery/gallery11.jpg", thumb: "/assets/img/gallery/gallery11-thumb.jpg" },
+    { type: "video", url: "/assets/img/gallery/gallery12.mp4", poster: "/assets/img/gallery/gallery12-poster.jpg" },
+    { type: "image", url: "/assets/img/gallery/gallery13.jpg", thumb: "/assets/img/gallery/gallery13-thumb.jpg" },
+    { type: "video", url: "/assets/img/gallery/gallery14.mp4", poster: "/assets/img/gallery/gallery14-poster.jpg" },
+    { type: "image", url: "/assets/img/gallery/gallery15.jpg", thumb: "/assets/img/gallery/gallery15-thumb.jpg" }
   ];
 
   var MAX_IMAGE = 10 * 1024 * 1024;
@@ -32,9 +32,9 @@
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /*
-   * The hero has a desktop variant (photo) and a mobile variant (video with poster). Their media
-   * only carry data-src / data-poster in the template, so the variant that is removed here is
-   * never downloaded; the kept one gets its real src now.
+   * The hero's first slide has a desktop variant (photo) and a mobile variant (video with poster).
+   * Their media only carry data-src / data-poster in the template, so the variant that is removed
+   * here is never downloaded; the kept one gets its real src now.
    */
   function setupHero(root) {
     var mobile = window.matchMedia("(max-width: 768px)").matches;
@@ -99,7 +99,8 @@
     var label = "Uvećaj fotografiju " + item.number + " od " + count;
     return '<figure class="gallery-item">' +
       '<a href="' + esc(item.safeUrl) + '" class="gallery-open" data-index="' + index + '" aria-label="' + esc(label) + '">' +
-      '<img class="gallery-media" src="' + esc(still) + '" alt="" loading="lazy" decoding="async">' +
+      '<img class="gallery-media" src="' + esc(still) + '" alt="Škola skijanja Unisport na Bjelašnici – fotografija ' +
+      item.number + '" loading="lazy" decoding="async">' +
       "</a>" + del + "</figure>";
   }
 

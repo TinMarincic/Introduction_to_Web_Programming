@@ -308,7 +308,7 @@ test.describe("instructor panel", () => {
     await page.click('#nav-links a[data-view="services"]');
     await page.click("#confirm-modal-ok");
     await expect(page.locator("section#view-services.is-active")).toBeVisible();
-    expect(new URL(page.url()).hash).toBe("#services");
+    expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe("/usluge/");
     // Coming back shows the saved state, and nothing was sent.
     await page.goBack();
     await expect(page.locator("section#view-instructor_panel.is-active")).toBeVisible();

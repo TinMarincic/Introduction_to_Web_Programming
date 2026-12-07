@@ -13,8 +13,14 @@ export function watchErrors(page, { ignore = [] } = {}) {
   return errors;
 }
 
+// Opens a view by its hash route: loads the site the first time, then changes only the hash, as a
+// hash link does (public views then move to their own path, e.g. /usluge/, without a page load).
 export async function gotoView(page, view) {
-  await page.goto("/#" + view);
+  if (/^https?:\/\/(127\.0\.0\.1|localhost):/.test(page.url())) {
+    await page.evaluate((v) => { location.hash = "#" + v; }, view);
+  } else {
+    await page.goto("/#" + view);
+  }
   await expect(page.locator(`main#spapp > section#view-${view}.is-active`)).toBeVisible();
   await page.waitForLoadState("networkidle");
 }

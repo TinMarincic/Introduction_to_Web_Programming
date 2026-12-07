@@ -283,7 +283,7 @@ test.describe("admin panel", () => {
     await page.click("#login-form [type=submit]");
     await expect(page.locator("section#view-admin_panel.is-active")).toBeVisible();
     const toast = await page.locator(".toast-success").boundingBox();
-    const button = await page.locator('.panel-header a[href="#booking"]').boundingBox();
+    const button = await page.locator('.panel-header a[href="/rezervacija/"]').boundingBox();
     expect(toast.y).toBeGreaterThan(button.y + button.height);
   });
 });
@@ -428,7 +428,7 @@ test.describe("public pages", () => {
     await installMockApi(page);
     await gotoView(page, "home");
     const video = page.locator(".hero-video");
-    await expect(video).toHaveAttribute("poster", "assets/video/homepage-poster.jpg");
+    await expect(video).toHaveAttribute("poster", "/assets/video/homepage-poster.jpg");
     await page.waitForTimeout(500);
     expect(await video.evaluate((v) => v.paused)).toBe(true);
     await expect(video).not.toHaveAttribute("autoplay", "");

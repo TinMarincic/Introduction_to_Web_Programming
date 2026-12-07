@@ -18,11 +18,11 @@
     var auth = document.getElementById("auth-button");
     if (loggedIn) {
       auth.textContent = "Odjava";
-      auth.setAttribute("href", "#home");
+      auth.setAttribute("href", "/");
       auth.setAttribute("data-action", "logout");
     } else {
       auth.textContent = "Prijava";
-      auth.setAttribute("href", "#sign_in");
+      auth.setAttribute("href", "/#sign_in");
       auth.removeAttribute("data-action");
     }
   }
@@ -58,7 +58,7 @@
         returnTo: reason.returnTo || null
       }));
     } catch (e) { /* storage blocked: the page still reloads, only the message is lost */ }
-    history.replaceState(null, "", "#" + view);
+    history.replaceState(null, "", Router.urlFor(view));
     window.location.reload();
   }
 

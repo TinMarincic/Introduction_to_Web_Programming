@@ -7,7 +7,7 @@
   var CATEGORY_LABELS = { private_instruction: "Privatni čas", ski_school: "Škola skijanja", other: "Ostalo" };
   var LEVEL_LABELS = { "početnik": "Početnik", napredni: "Napredni" };
   var MAX_PHOTO = 10 * 1024 * 1024;
-  var DEFAULT_PHOTO = "assets/img/team/default.svg";
+  var DEFAULT_PHOTO = "/assets/img/team/default.svg";
   var showPastWeeks = false;
 
   function fail(err, fallback) { Api.report(err, fallback); }
