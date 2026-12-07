@@ -350,11 +350,6 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
 .gallery-item a:hover .gallery-media, .gallery-item a:focus-visible .gallery-media { transform: scale(1.04); }
 .gallery-loading { grid-column: 1 / -1; }
 .gallery-placeholder { background: linear-gradient(135deg, #2b3540, #151b22); }
-.play-badge {
-  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 2rem;
-  border: 2px solid rgba(255, 255, 255, 0.85); pointer-events: none;
-}
 .gallery-delete {
   position: absolute; top: 10px; right: 10px; z-index: 2; min-width: 44px; min-height: 44px;
   border-radius: 50%; color: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
@@ -369,9 +364,6 @@ main#spapp > section.is-active > .page:only-of-type, main#spapp > section.is-act
   .gallery-item:last-child:nth-child(odd) { grid-column: 1 / -1; aspect-ratio: 2 / 1; }
 }
 /* Videos open in the lightbox as a plain <video> (no external player); the box follows the clip's own shape. */
-.glightbox-container .ginlined-content { padding: 0; background: #000; width: auto; max-width: 100%; }
-.glightbox-container .gslide-inline { background: #000; max-height: calc(100vh - 40px); }
-.lightbox-video { display: block; width: auto; max-width: 100%; height: 85vh; max-height: 85vh; margin: 0 auto; background: #000; }
 /* Lightbox controls: 44 px touch targets (GLightbox ships 35 px and 40 px). */
 .glightbox-clean .gclose { width: 44px; height: 44px; }
 .glightbox-clean .gprev, .glightbox-clean .gnext { width: 44px; height: 54px; }

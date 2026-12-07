@@ -68,10 +68,6 @@
     if (preloader) preloader.remove();
   });
 
-  if (window.AOS) {
-    window.AOS.init({ duration: 600, easing: "ease-in-out", once: true, mirror: false, disable: "phone" });
-  }
-
   /*
    * toastr: escape HTML in every message (names and API messages are user-controlled).
    * Toasts sit at the bottom so they never cover the page heading and its main action button.

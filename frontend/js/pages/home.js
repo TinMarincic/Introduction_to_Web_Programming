@@ -79,54 +79,58 @@
   }
 
   /*
-   * Gallery tiles are links with a lazy-loaded still (photo thumbnail or video poster).
-   * Videos only load and play inside the lightbox, never in the grid.
+   * Photos are links with a lazy-loaded thumbnail that open the lightbox. Videos play in their tile,
+   * muted and in a loop, while the tile is on screen (see watchVideos); they are not links.
    */
   function tileHtml(item, index, count, isAdmin) {
     var isVideo = item.type === "video";
     var del = isAdmin && item.key
       ? '<button type="button" class="btn btn-light btn-sm gallery-delete" data-key="' + esc(item.key) + '" aria-label="' +
-        (isVideo ? "Obriši video " : "Obriši fotografiju ") + (index + 1) + '">' +
+        (isVideo ? "Obriši video " : "Obriši fotografiju ") + (item.number) + '">' +
         '<i class="bi bi-trash" aria-hidden="true"></i></button>'
       : "";
-    var still = isVideo ? item.safePoster : (item.safeThumb || item.safeUrl);
-    var label = (isVideo ? "Pusti video " : "Uvećaj fotografiju ") + (index + 1) + " od " + count;
-    return '<figure class="gallery-item' + (isVideo ? " is-video" : "") + '">' +
+    if (isVideo) {
+      return '<figure class="gallery-item is-video">' +
+        '<video class="gallery-media gallery-video" muted loop playsinline preload="none" data-src="' + esc(item.safeUrl) + '"' +
+        (item.safePoster ? ' poster="' + esc(item.safePoster) + '"' : "") +
+        ' aria-label="Video ' + item.number + '"></video>' + del + "</figure>";
+    }
+    var still = item.safeThumb || item.safeUrl;
+    var label = "Uvećaj fotografiju " + item.number + " od " + count;
+    return '<figure class="gallery-item">' +
       '<a href="' + esc(item.safeUrl) + '" class="gallery-open" data-index="' + index + '" aria-label="' + esc(label) + '">' +
-      (still
-        ? '<img class="gallery-media" src="' + esc(still) + '" alt="" loading="lazy" decoding="async">'
-        : '<span class="gallery-media gallery-placeholder"></span>') +
-      (isVideo ? '<span class="play-badge" aria-hidden="true"><i class="bi bi-play-fill"></i></span>' : "") +
+      '<img class="gallery-media" src="' + esc(still) + '" alt="" loading="lazy" decoding="async">' +
       "</a>" + del + "</figure>";
   }
 
-  /* The lightbox video gets its source only when its slide is shown (see slide_changed below). */
-  function videoElement(url, poster) {
-    var v = document.createElement("video");
-    v.className = "lightbox-video";
-    v.controls = true;
-    v.playsInline = true;
-    v.preload = "none";
-    v.setAttribute("data-src", url);
-    if (poster) v.poster = poster;
-    return v;
+  /*
+   * A tile's video gets its file and plays only while the tile is on screen, so a phone never
+   * downloads or decodes clips the visitor has not scrolled to. With reduced motion or data saver,
+   * or when the browser refuses to autoplay (e.g. Low Power Mode), the clip shows its controls instead.
+   */
+  var videoWatcher = null;
+  var saveData = !!(navigator.connection && navigator.connection.saveData);
+
+  function startVideo(v) {
+    if (!v.getAttribute("src")) v.src = v.getAttribute("data-src");
+    if (reduceMotion || saveData) { v.controls = true; return; }
+    v.muted = true;
+    var p = v.play();
+    if (p && p.catch) p.catch(function () { v.controls = true; });
   }
 
-  function activateVideo(slide) {
-    var v = slide && slide.querySelector("video");
-    if (!v) return;
-    if (!v.getAttribute("src") && v.getAttribute("data-src")) {
-      v.preload = "metadata";
-      v.src = v.getAttribute("data-src");
-    }
-    if (!reduceMotion && v.paused) {
-      var p = v.play();
-      if (p && p.catch) p.catch(function () { /* autoplay refused: the controls stay available */ });
-    }
-  }
-
-  function pauseAll() {
-    document.querySelectorAll(".glightbox-container video").forEach(function (v) { v.pause(); });
+  function watchVideos(grid) {
+    if (videoWatcher) videoWatcher.disconnect();
+    var videos = grid.querySelectorAll("video.gallery-video");
+    if (!videos.length) return;
+    if (!("IntersectionObserver" in window)) { videos.forEach(startVideo); return; }
+    videoWatcher = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) startVideo(entry.target);
+        else if (!entry.target.paused) entry.target.pause();
+      });
+    }, { threshold: 0.25 });
+    videos.forEach(function (v) { videoWatcher.observe(v); });
   }
 
   function render(items, isAdmin) {
@@ -141,29 +145,23 @@
       };
     }).filter(function (it) { return !!it.safeUrl; });
 
-    grid.innerHTML = usable.map(function (it, i) { return tileHtml(it, i, usable.length, isAdmin); }).join("");
+    // Photos and videos are numbered separately; only photos are in the lightbox.
+    var photos = usable.filter(function (it) { return it.type === "image"; });
+    var photoIndex = 0;
+    var videoNumber = 0;
+    grid.innerHTML = usable.map(function (it) {
+      if (it.type === "video") { it.number = ++videoNumber; return tileHtml(it, -1, 0, isAdmin); }
+      it.number = photoIndex + 1;
+      return tileHtml(it, photoIndex++, photos.length, isAdmin);
+    }).join("");
+    watchVideos(grid);
 
     if (lightbox) lightbox.destroy();
-    lightbox = window.GLightbox({
-      elements: usable.map(function (it) {
-        return it.type === "video"
-          // No fixed width: the box takes the clip's own shape (the gallery clips are portrait).
-          ? { content: videoElement(it.safeUrl, it.safePoster), width: "auto", height: "auto" }
-          : { href: it.safeUrl, type: "image" };
-      }),
+    lightbox = photos.length ? window.GLightbox({
+      elements: photos.map(function (it) { return { href: it.safeUrl, type: "image" }; }),
       touchNavigation: true,
-      loop: true,
-      autoplayVideos: false
-    });
-    // A slide's content can arrive just before or just after it becomes the current one.
-    lightbox.on("slide_changed", function (data) {
-      pauseAll();
-      activateVideo(data && data.current && data.current.slideNode);
-    });
-    lightbox.on("slide_after_load", function (data) {
-      if (data && lightbox && data.index === lightbox.index) activateVideo(data.slideNode);
-    });
-    lightbox.on("close", pauseAll);
+      loop: true
+    }) : null;
   }
 
   function loadGallery() {
@@ -338,13 +336,14 @@
       var key = this.getAttribute("data-key");
       // The dialog shows the picture being deleted, or its file name when there is no picture.
       var tile = this.closest(".gallery-item");
-      var still = tile && tile.querySelector("img.gallery-media");
       var isVideo = !!tile && tile.classList.contains("is-video");
+      var media = tile && tile.querySelector(".gallery-media");
+      var still = media && (isVideo ? media.getAttribute("poster") : media.getAttribute("src"));
       var name = String(key || "").split("/").pop();
       var message = still
         ? (isVideo ? "Obrisati ovaj video iz galerije?" : "Obrisati ovu fotografiju iz galerije?")
         : "Obrisati " + (isVideo ? "video" : "fotografiju") + " „" + name + "” iz galerije?";
-      UI.confirm(message, { confirmText: "Obriši", image: still ? still.getAttribute("src") : "" }).then(function (ok) {
+      UI.confirm(message, { confirmText: "Obriši", image: still || "" }).then(function (ok) {
         if (!ok) return;
         Api.del("gallery", { key: key }).then(function () {
           UI.toast.success("Stavka je obrisana.");

@@ -138,7 +138,6 @@
         if (def.onCreate) def.onCreate(section);
       }
       if (def.onReady) def.onReady(section, params || {});
-      if (window.AOS) window.AOS.refreshHard();
     }).catch(function (err) {
       if (window.console) console.error(err);
       // Start from scratch on retry: insert the template again and run onCreate again.

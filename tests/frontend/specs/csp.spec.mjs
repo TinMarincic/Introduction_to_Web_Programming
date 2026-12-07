@@ -44,9 +44,12 @@ test("visitor: every public view and widget runs without CSP violations; templat
   await page.click('#gallery-grid a[data-index="0"]');
   await expect(page.locator(".glightbox-container .gslide.current img")).toBeVisible();
   await page.click(".glightbox-container .gnext");
-  await expect(page.locator(".glightbox-container .gslide.current video")).toBeVisible();
-  await page.click(".glightbox-container .gnext");
+  await expect(page.locator(".glightbox-container .gslide.current img")).toBeVisible();
   await page.keyboard.press("Escape");
+  // The clip plays in its tile (no lightbox for videos).
+  const clip = page.locator("#gallery-grid video");
+  await clip.scrollIntoViewIfNeeded();
+  await expect.poll(() => clip.evaluate((v) => !v.paused)).toBe(true);
   await expect(page.locator(".glightbox-container")).toHaveCount(0);
   for (const view of ["about", "team", "reviews", "services", "contact", "booking", "forgot_password"]) await gotoView(page, view);
   await gotoView(page, "sign_in");
