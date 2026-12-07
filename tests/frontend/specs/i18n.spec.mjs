@@ -81,9 +81,10 @@ async function visibleTexts(page) {
   });
 }
 
-async function expectEnglish(page, where) {
+async function expectEnglish(page, where, extraNames = []) {
   const texts = await visibleTexts(page);
-  const bosnian = texts.map((t) => NAMES.reduce((s, n) => s.split(n).join(" "), t)).filter((t) => BOSNIAN.test(t));
+  const names = [...extraNames, ...NAMES].sort((a, b) => b.length - a.length);
+  const bosnian = texts.map((t) => names.reduce((s, n) => s.split(n).join(" "), t)).filter((t) => BOSNIAN.test(t));
   expect(bosnian, where).toEqual([]);
   expect(texts.length, where).toBeGreaterThan(10);
 }
@@ -167,7 +168,7 @@ test("English pages signed in: home blocks, reviews, contact form, booking state
   await page.click('label.choice-card:has(input[value="skiSchool"])');
   await page.selectOption("#school-week", "11");
   await page.selectOption("#school-level", "napredni");
-  await expect(page.locator("#booking-summary")).toContainText("4 – 8 Jan 2027");
+  await expect(page.locator("#booking-summary")).toContainText("4–8 January 2027");
   await expect(page.locator("#booking-summary")).toContainText("Advanced");
   await expectEnglish(page, "booking ski school");
 
@@ -385,4 +386,77 @@ test("signing in on an English page as an instructor lands on the Bosnian panel"
   await page.click("#login-form [type=submit]");
   await expect(page).toHaveURL(/\/#instructor_panel$/);
   await expect(page.locator("section#view-instructor_panel.is-active")).toBeVisible();
+});
+
+/* ---------- the content entered in production (read from the live API on 7 Dec 2026) ---------- */
+
+const LIVE = {
+  services: [
+    { id: 4, name: "Ski Škola za Početnike", description: "Termini: 04.01 - 08.01 ; 11.01 - 15.01 ; 18.01 - 22.01 ; 25.01 - 29.01", price: 640, category: "ski_school", ski_level: "početnik" },
+    { id: 5, name: "Ski Škola za Napredne", description: "Termini: 04.01 - 08.01 ; 11.01 - 15.01 ; 18.01 - 22.01 ; 25.01 - 29.01", price: 740, category: "ski_school", ski_level: "napredni" },
+    { id: 82, name: "1 na 1", description: "jedan polaznik i jedan instruktor. Potpuno prilagođen trening vašem tempu, znanju i samopouzdanju na skijama", price: 60, category: "private_instruction", ski_level: null },
+    { id: 83, name: "1 na 2", description: "idealno za parove, prijatelje ili braću/sestre koji žele učiti zajedno uz puno individualne pažnje instruktora", price: 100, category: "private_instruction", ski_level: null },
+    { id: 84, name: "1 na 3", description: "mala, kompaktna grupa od tri polaznika gdje se i dalje zadržava visok nivo individualnog pristupa, ali uz dodatnu zabavu i motivaciju u društvu.", price: 120, category: "private_instruction", ski_level: null },
+    { id: 85, name: "1 na 4", description: "mala, kompaktna grupa od četiri polaznika gdje se i dalje zadržava visok nivo individualnog pristupa, ali uz dodatnu zabavu i motivaciju u društvu.", price: 140, category: "private_instruction", ski_level: null },
+    // A small edit by the admin (case, spaces, a full stop) still finds the translation.
+    { id: 86, name: "  Nesto pored ponuđenih opcija. ", description: "ukoliko želite drugačiju kombinaciju (npr. veći broj polaznika, poseban termin, specifičan tip treninga i sl.), kontaktirajte nas kako bismo provjerili mogućnosti i prilagodili ponudu vašim željama", price: null, category: "private_instruction", ski_level: null }
+  ],
+  instructors: [
+    { id: 192, name: "Amila", surname: "Bilal", licence: "Asistent učitelja", image_url: null },
+    { id: 186, name: "Zerina", surname: "Čajić", licence: "Asistent učitelja", image_url: null },
+    { id: 92, name: "Ilma", surname: "Ćatović", licence: "U1", image_url: null },
+    { id: 108, name: "Haris", surname: "Šarić", licence: "U2", image_url: null },
+    { id: 193, name: "Anes", surname: "Škamo", licence: " asistent učitelja", image_url: null }
+  ],
+  weeks: [
+    { id: 5, label: "4.–8. januar 2027.", start_date: "2027-01-04", end_date: "2027-01-08", capacity: 100, spots_left: 40, is_active: 1 },
+    { id: 6, label: "11.–15. januar 2027.", start_date: "2027-01-11", end_date: "2027-01-15", capacity: 100, spots_left: 0, is_active: 1 }
+  ]
+};
+const LIVE_NAMES = LIVE.instructors.flatMap((i) => [i.name, i.surname]);
+
+test("production content (services, licences, weeks) shows in English on /en/, /en/services/, /en/team/ and /en/booking/", async ({ page }) => {
+  await installMockApi(page, { data: { ...LIVE, available: { default: [192, 92] }, busy: {},
+    myBookings: [{ id: 501, session_type: "Ski_school", week_label: "4.–8. januar 2027.", week_start_date: "2027-01-04", week_end_date: "2027-01-08",
+      first_name: "Lejla", last_name: "Anić", phone_number: "+38761123456", date_of_birth: "2016-05-01", ski_level: "napredni", is_vegetarian: 0, status: "confirmed" }] } });
+  await loginAs(page, "user");
+  await page.goto("/en/");
+  await expect(page.locator("#home-services .pricing-item")).toHaveCount(2);
+  await expect(page.locator("#home-services")).toContainText("1 to 1 · 1 to 2 · 1 to 3 · 1 to 4 · Something else");
+  await expectEnglish(page, "/en/", LIVE_NAMES);
+
+  await page.click('#nav-links a[data-view="services"]');
+  await expect(page.locator("#pricing-cards .pricing-item")).toHaveCount(7);
+  const cards = page.locator("#pricing-cards .pricing-item");
+  await expect(cards.nth(0)).toContainText("Ski school for beginners");
+  await expect(cards.nth(0)).toContainText("Dates: 04.01 - 08.01 ; 11.01 - 15.01 ; 18.01 - 22.01 ; 25.01 - 29.01");
+  await expect(cards.nth(1)).toContainText("Ski school for advanced skiers");
+  await expect(cards.nth(2)).toContainText("one student and one instructor. Training fully adapted to your pace, skills and confidence on skis");
+  await expect(cards.nth(6)).toContainText("Something else");
+  await expect(cards.nth(6)).toContainText("if you would like a different combination");
+  await expectEnglish(page, "/en/services/", LIVE_NAMES);
+
+  await page.click('#nav-links a[data-view="team"]');
+  await expect(page.locator("#team-list .team-member")).toHaveCount(5);
+  await expect(page.locator("#team-list .licence")).toHaveText(["Assistant instructor", "Assistant instructor", "U1", "U2", "Assistant instructor"]);
+  await expectEnglish(page, "/en/team/", LIVE_NAMES);
+
+  await page.click('#nav-links a[data-view="booking"]');
+  await expect(page.locator(".booking-card .booking-when")).toHaveText("4–8 January 2027");
+  await page.click('label.choice-card:has(input[value="privateInstruction"])');
+  await expect(page.locator("#booking-service option")).toHaveText(["Choose a type of lesson", "1 to 1 · 60 KM/hour", "1 to 2 · 100 KM/hour",
+    "1 to 3 · 120 KM/hour", "1 to 4 · 140 KM/hour", "Something else"]);
+  await page.selectOption("#booking-service", "86");
+  await page.evaluate((dt) => document.querySelector("#booking-date")._flatpickr.setDate(dt, true), tomorrow);
+  await page.selectOption("#booking-instructor-select", "192");
+  await page.click('.slot[data-hour="9"]');
+  await expect(page.locator("#booking-summary")).toContainText("Something else");
+  await expectEnglish(page, "/en/booking/ private", LIVE_NAMES);
+  await page.click('label.choice-card:has(input[value="skiSchool"])');
+  await expect(page.locator("#school-week option")).toHaveText(["Choose a week", "4–8 Jan · 40 places", "11–15 Jan · full"]);
+  await page.selectOption("#school-week", "5");
+  await page.selectOption("#school-level", "početnik");
+  await expect(page.locator("#booking-summary")).toContainText("4–8 January 2027");
+  await expect(page.locator("#booking-summary")).toContainText("640 KM");
+  await expectEnglish(page, "/en/booking/ ski school", LIVE_NAMES);
 });

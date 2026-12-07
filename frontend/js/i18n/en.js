@@ -335,6 +335,15 @@ window.I18N_DICT = {
   "Asistent trenera": "Assistant coach",
   "Asistent Trenera": "Assistant coach",
   "Trener": "Coach",
-  "Instruktor": "Instructor"
+  "Instruktor": "Instructor",
+  "Ski Škola za Početnike": "Ski school for beginners",
+  "Ski Škola za Napredne": "Ski school for advanced skiers",
+  "nesto pored ponuđenih opcija": "Something else",
+  "jedan polaznik i jedan instruktor. Potpuno prilagođen trening vašem tempu, znanju i samopouzdanju na skijama": "one student and one instructor. Training fully adapted to your pace, skills and confidence on skis",
+  "idealno za parove, prijatelje ili braću/sestre koji žele učiti zajedno uz puno individualne pažnje instruktora": "ideal for couples, friends or brothers/sisters who want to learn together with plenty of individual attention from the instructor",
+  "mala, kompaktna grupa od tri polaznika gdje se i dalje zadržava visok nivo individualnog pristupa, ali uz dodatnu zabavu i motivaciju u društvu.": "a small, close-knit group of three students that still keeps a high level of individual attention, with the extra fun and motivation of a group.",
+  "mala, kompaktna grupa od četiri polaznika gdje se i dalje zadržava visok nivo individualnog pristupa, ali uz dodatnu zabavu i motivaciju u društvu.": "a small, close-knit group of four students that still keeps a high level of individual attention, with the extra fun and motivation of a group.",
+  "ukoliko želite drugačiju kombinaciju (npr. veći broj polaznika, poseban termin, specifičan tip treninga i sl.), kontaktirajte nas kako bismo provjerili mogućnosti i prilagodili ponudu vašim željama.": "if you would like a different combination (e.g. more students, a special time, a specific type of training), contact us so we can check the options and adapt the offer to your wishes.",
+  "Asistent učitelja": "Assistant instructor"
  }
 };

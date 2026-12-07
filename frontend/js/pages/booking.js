@@ -359,7 +359,7 @@
       var schoolPrice = priceOf(schoolServiceFor(level));
       return [
         [t("Program"), t("Škola skijanja")],
-        [t("Sedmica"), Utils.formatRange(week.start_date, week.end_date)],
+        [t("Sedmica"), Utils.formatWeek(week.start_date, week.end_date)],
         [t("Nivo"), levelLabel(level)],
         [t("Cijena"), schoolPrice === null ? t("na upit") : schoolPrice + " KM"]
       ];
@@ -503,10 +503,10 @@
   /* ---------- my bookings ---------- */
 
   function weekDates(b) {
-    if (b.week_start_date && b.week_end_date) return Utils.formatRange(b.week_start_date, b.week_end_date);
+    if (b.week_start_date && b.week_end_date) return Utils.formatWeek(b.week_start_date, b.week_end_date);
     var match = null;
     state.weeks.forEach(function (w) { if (b.week_label && w.label === b.week_label) match = w; });
-    return match ? Utils.formatRange(match.start_date, match.end_date) : "";
+    return match ? Utils.formatWeek(match.start_date, match.end_date) : "";
   }
 
   function timeRange(b) {

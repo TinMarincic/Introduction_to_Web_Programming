@@ -56,13 +56,24 @@
 
   /*
    * Content entered in the admin panel (Bosnian) on English pages: the dictionary's "content" entries for known
-   * texts (service names and descriptions, licence titles), "1 na 2" -> "1 to 2", otherwise the text as entered.
+   * texts (service names and descriptions, licence titles), matched without regard to case, surrounding spaces or a
+   * trailing full stop, so a small edit in the admin panel does not bring the Bosnian back; "1 na 2" -> "1 to 2";
+   * "Termini: 04.01 - 08.01 ; …" -> "Dates: 04.01 - 08.01 ; …". Anything else is shown as entered.
    */
+  function contentKey(text) {
+    return String(text).replace(/\s+/g, " ").trim().replace(/\.$/, "").toLowerCase();
+  }
+  var contentMap = null;
   function content(text) {
     if (LANG !== "en" || text === null || text === undefined) return text;
     var s = String(text);
-    if (own(DICT.content, s.trim())) return DICT.content[s.trim()];
-    return s.replace(/\b(\d+)\s+na\s+(\d+)\b/g, "$1 to $2");
+    if (!contentMap) {
+      contentMap = {};
+      Object.keys(DICT.content || {}).forEach(function (k) { contentMap[contentKey(k)] = DICT.content[k]; });
+    }
+    var key = contentKey(s);
+    if (own(contentMap, key)) return contentMap[key];
+    return s.replace(/^\s*termini\s*:/i, "Dates:").replace(/\b(\d+)\s+na\s+(\d+)\b/g, "$1 to $2");
   }
 
   /* Ski levels from the API ("početnik", "napredni"): "Početnik" / "Beginner". */
@@ -203,6 +214,20 @@
     }
     var left = pad(a.getDate()) + "." + pad(a.getMonth() + 1) + "." + (a.getFullYear() !== b.getFullYear() ? a.getFullYear() + "." : "");
     return left + " – " + formatDate(end);
+  }
+
+  var MONTHS_LONG_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+    "November", "December"];
+
+  /* A ski-school week: formatRange in Bosnian; "4–8 January 2027" (or "29 January – 2 February 2027") in English. */
+  function formatWeek(start, end) {
+    var a = parseIsoDate(start), b = parseIsoDate(end);
+    if (LANG !== "en" || !a || !b) return formatRange(start, end);
+    if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) {
+      return a.getDate() + "–" + b.getDate() + " " + MONTHS_LONG_EN[b.getMonth()] + " " + b.getFullYear();
+    }
+    return a.getDate() + " " + MONTHS_LONG_EN[a.getMonth()] + (a.getFullYear() === b.getFullYear() ? "" : " " + a.getFullYear()) +
+      " – " + b.getDate() + " " + MONTHS_LONG_EN[b.getMonth()] + " " + b.getFullYear();
   }
 
   var WEEKDAYS_SHORT = LANG === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["Ned", "Pon", "Uto", "Sri", "Čet", "Pet", "Sub"];
@@ -497,6 +522,7 @@
     zoneNow: zoneNow,
     formatDate: formatDate,
     formatRange: formatRange,
+    formatWeek: formatWeek,
     formatTime: formatTime,
     hourOf: hourOf,
     weekdayName: weekdayName,
