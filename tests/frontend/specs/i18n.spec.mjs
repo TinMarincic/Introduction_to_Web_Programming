@@ -202,6 +202,9 @@ test("English: register, then sign in, with English messages and the same reques
   await expect(page.locator("#reg-password-error")).toHaveText("Your password must be at least 8 characters long.");
   await page.fill("#reg-password", "long-enough-password");
   await page.click("#register-form [type=submit]");
+  // #register-done is in the template from the start (hidden, with this text), so toContainText alone passed
+  // before the request had even been sent. It is shown only after the API has answered.
+  await expect(page.locator("#register-done")).toBeVisible();
   await expect(page.locator("#register-done")).toContainText("Check your email");
   expect(api.calls.find((c) => c.path === "auth/register").body).toEqual({
     name: "Li", surname: "O", username: "li.o@example.com", phone: "+387 61 123 456", password: "long-enough-password", lang: "en"

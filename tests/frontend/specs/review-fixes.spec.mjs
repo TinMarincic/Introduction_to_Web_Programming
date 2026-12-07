@@ -557,6 +557,8 @@ test.describe("accounts and reviews", () => {
     await page.fill("#reg-phone", "61 123 456");
     await page.fill("#reg-password", "dovoljno-duga-lozinka");
     await page.click("#register-form [type=submit]");
+    // The text is in the (hidden) template from the start: only "visible" proves the state was reached.
+    await expect(page.locator("#register-done")).toBeVisible();
     await expect(page.locator("#register-done")).toContainText("Ako s ovom adresom već imate račun");
   });
 
