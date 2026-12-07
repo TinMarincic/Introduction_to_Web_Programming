@@ -23,7 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { translateHtml, jsMessages } from "./i18n.mjs";
+import { translateHtml, jsMessages, jsNonLiteralCalls } from "./i18n.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FRONTEND = path.join(ROOT, "frontend");
@@ -54,7 +54,7 @@ export const SHARE_IMAGE = {
 
 // The hero photos (alt texts as in tpl/home.html): the school's images in the structured data.
 const IMG = {
-  hero1: { url: "/assets/img/hero-carousel/pozadina1.jpg", width: 1200, height: 1600, alt: { bs: "Staze Bjelašnice pod snijegom", en: "Bjelašnica's slopes under snow" } },
+  hero1: { url: "/assets/img/hero-carousel/pozadina1.jpg", width: 1200, height: 1600, alt: { bs: "Staze Bjelašnice pod snijegom", en: "Snow-covered slopes of Bjelašnica" } },
   hero2: { url: "/assets/img/hero-carousel/pozadina2.jpg", width: 1200, height: 1600, alt: { bs: "Staze i žičara na Bjelašnici", en: "Slopes and ski lift on Bjelašnica" } },
   hero3: { url: "/assets/img/hero-carousel/pozadina3.jpg", width: 1200, height: 1600, alt: { bs: "Skijanje na Bjelašnici", en: "Skiing on Bjelašnica" } }
 };
@@ -69,7 +69,7 @@ const VIEWS = [
     view: "home", business: true,
     bs: { path: "/", crumb: "Početna", title: "Škola skijanja na Bjelašnici – Unisport, Sarajevo",
       description: "Škola skijanja Unisport – više od 20 godina na Bjelašnici. Januarska ski škola za djecu i odrasle i privatni časovi skijanja s licenciranim instruktorima." },
-    en: { path: "/en/", crumb: "Home", title: "Ski School & Private Ski Lessons – Bjelašnica, Sarajevo",
+    en: { path: "/en/", crumb: "Home", title: "Unisport ski school, Bjelašnica – ski lessons near Sarajevo",
       description: "Unisport ski school on Bjelašnica near Sarajevo: private ski lessons with licensed instructors all season and a January ski school for children and adults." }
   },
   {
@@ -90,8 +90,8 @@ const VIEWS = [
     view: "services",
     bs: { path: "/usluge/", crumb: "Usluge", title: "Usluge i cijene: časovi skijanja i ski škola za djecu",
       description: "Ski škola za djecu i odrasle svakog januara, privatni časovi skijanja (1 na 1, 1 na 2, 1 na 3) i noćno skijanje na Bjelašnici. Usluge i cijene." },
-    en: { path: "/en/services/", crumb: "Lessons", title: "Ski lessons and prices: private lessons and ski school",
-      description: "Ski school for children and adults every January, private ski lessons (1 to 1, 1 to 2, 1 to 3) and night skiing on Bjelašnica. Lessons and prices." }
+    en: { path: "/en/services/", crumb: "Lessons", title: "Private ski lessons & ski school prices – Bjelašnica",
+      description: "Ski school for children and adults every January, private ski lessons for one, two or three people and night skiing on Bjelašnica. Lessons and prices." }
   },
   {
     view: "reviews",
@@ -226,13 +226,14 @@ function headFor(page) {
 /* The "BS | EN" switch in the header: a link to this page in each language (the router keeps them current). */
 function langSwitch(page) {
   const label = page.lang === "en" ? "Language" : "Jezik";
-  const link = (lang, href, text) => `<a href="${attr(href)}" hreflang="${lang}" lang="${lang}"` +
-    (lang === page.lang ? ' aria-current="true"' : "") + `>${text}</a>`;
+  // Visible "BS" / "EN"; the accessible name adds the language's own name ("BS – Bosanski"), keeping the visible text.
+  const link = (lang, href, text, name) => `<a href="${attr(href)}" hreflang="${lang}" lang="${lang}"` +
+    (lang === page.lang ? ' aria-current="true"' : "") + `>${text}<span class="visually-hidden"> – ${name}</span></a>`;
   const bs = page.lang === "bs" ? page.path : page.altPath;
   const en = page.lang === "en" ? page.path : page.altPath;
   return `<li class="nav-lang"><div class="lang-switch" role="group" aria-label="${label}">` +
-    link("bs", bs, "BS") + '<span class="lang-sep" aria-hidden="true">|</span>' +
-    link("en", en, "EN") + "</div></li>";
+    link("bs", bs, "BS", "Bosanski") + '<span class="lang-sep" aria-hidden="true">|</span>' +
+    link("en", en, "EN", "English") + "</div></li>";
 }
 
 export function readDictionary() {
@@ -272,8 +273,20 @@ function shellFor(lang, dict, problems) {
   shell = translate(shell, dict, "shell", problems);
   // English templates for the translated views; the English texts of the scripts load before them.
   shell = shell.replace(/data-template="\/tpl\/([a-z_]+)"/g, (whole, view) => TRANSLATED_VIEWS.includes(view) ? `data-template="/tpl/en/${view}"` : whole);
-  shell = shell.replace('<script src="/js/utils.js"></script>', '<script src="/js/i18n/en.js"></script>\n  <script src="/js/utils.js"></script>');
-  return shell.replace('<html lang="bs">', '<html lang="en">');
+  // Each change must happen: a quiet miss would leave the English pages without their texts or with lang="bs".
+  const change = (from, to) => {
+    if (!shell.includes(from)) throw new Error(`tools/pages/shell.html: "${from}" not found (needed for the English pages)`);
+    shell = shell.replace(from, to);
+  };
+  change('<script src="/js/utils.js"></script>', '<script src="/js/i18n/en.js"></script>\n  <script src="/js/utils.js"></script>');
+  change('<html lang="bs">', '<html lang="en">');
+  // The staff panels are Bosnian only (English pages send their users to /#…): no sections, no scripts, no
+  // Bosnian calendar texts on English pages.
+  for (const line of ['    <section id="view-admin_panel" data-template="/tpl/admin_panel"></section>\n',
+    '    <section id="view-instructor_panel" data-template="/tpl/instructor_panel"></section>\n',
+    '  <script src="/vendor/flatpickr/bs.js"></script>\n', '  <script src="/js/pages/admin.js"></script>\n',
+    '  <script src="/js/pages/instructor.js"></script>\n']) change(line, "");
+  return shell;
 }
 
 /* The HTML of one page. */
@@ -327,14 +340,16 @@ export function renderSitemap(lastmods) {
 /* The English texts of the scripts: frontend/js/i18n/en.js. */
 function scriptDictionary(dict, problems) {
   for (const file of TRANSLATED_SCRIPTS) {
-    for (const key of jsMessages(fs.readFileSync(path.join(FRONTEND, "js", file), "utf8"))) {
+    const source = fs.readFileSync(path.join(FRONTEND, "js", file), "utf8");
+    for (const call of jsNonLiteralCalls(source)) problems.push(`js/${file}: t() needs one string literal: ${call}`);
+    for (const key of jsMessages(source)) {
       if (!Object.prototype.hasOwnProperty.call(dict.js, key)) problems.push(`js/${file}: ${key}`);
     }
   }
   const data = { js: dict.js, api: dict.api, content: dict.content };
   return "/* Generated by tools/build-pages.mjs from tools/pages/i18n/en.json: do not edit. English texts for the\n" +
     "   scripts on English pages (I18n in js/utils.js). */\n" +
-    "window.I18N_DICT = " + JSON.stringify(data, null, 1) + ";\n";
+    "window.I18N_DICT = " + JSON.stringify(data) + ";\n";
 }
 
 /* { "<path relative to frontend/>": content } for every generated file. Throws if an English text is missing. */
@@ -351,7 +366,7 @@ export function buildAll({ today = new Date().toISOString().slice(0, 10), dict =
   const shells = { bs: shellFor("bs", dict, problems), en: shellFor("en", dict, problems) };
   files["js/i18n/en.js"] = scriptDictionary(dict, problems);
   if (problems.length) {
-    throw new Error("No English text in tools/pages/i18n/en.json for:\n  " + [...new Set(problems)].join("\n  "));
+    throw new Error("Missing English text in tools/pages/i18n/en.json (or a t() call the build cannot check):\n  " + [...new Set(problems)].join("\n  "));
   }
   const oldSitemap = readExisting("sitemap.xml") || "";
   const oldLastmod = {};

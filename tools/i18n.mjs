@@ -88,6 +88,13 @@ export function translateHtml(html, dict, context = "") {
   };
 
   function attributes(el) {
+    // Only double-quoted values are translated: any other form of a translatable attribute (or of translate=)
+    // would slip through unnoticed, so it stops the build.
+    for (const name of [...ATTRS, "translate"]) {
+      if (new RegExp(`(?:^|\\s)${name}\\s*=\\s*[^"\\s]`).test(el.attrs)) {
+        throw new Error(`${context}: <${el.name}> at ${el.start}: write ${name}="…" with double quotes`);
+      }
+    }
     for (const name of ATTRS) {
       const re = new RegExp(`(\\s${name}\\s*=\\s*")([^"]*)(")`);
       const m = re.exec(el.attrs);
@@ -137,6 +144,18 @@ export function htmlMessages(html, context = "") {
 const JS_T = /\bt\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/g;
 const JS_PLURAL = /\bplural\(\s*[^,()]+(?:\([^()]*\))?\s*,\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)/g;
 const unquote = (s) => JSON.parse(`"${s}"`);
+
+/* t( calls whose first argument is not a single string literal (their text could not be checked). */
+export function jsNonLiteralCalls(source) {
+  const bad = [];
+  const ok = /^\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*[,)]/;
+  for (const m of source.matchAll(/(^|[^\w$.])t\(|I18n\.t\(/g)) {
+    if (/function\s*$/.test(source.slice(Math.max(0, m.index - 12), m.index + (m[1] || "").length))) continue;
+    const rest = source.slice(m.index + m[0].length);
+    if (!ok.test(rest)) bad.push(source.slice(m.index, m.index + m[0].length + 40).split("\n")[0]);
+  }
+  return bad;
+}
 
 export function jsMessages(source) {
   const keys = [];
