@@ -144,5 +144,10 @@ Admins are exempt from the per-account booking and cancellation limits. Failed l
 - **Composer:** `composer update` and `composer audit` in `backend/` (GitHub Actions also runs `composer audit`).
 - **Frontend libraries:** pinned in `frontend/vendor` (see `frontend/vendor/VERSIONS.md`).
 - **Ski-school season:** admin panel → Škola skijanja → add the new weeks, deactivate the old ones.
+- **Languages:** the API and the frontend can be deployed in either order: the API adds `users.locale` when the
+  container starts, an older API ignores the `lang` field the pages send, and the new API treats requests without
+  it as before (Bosnian). After renaming a service in the admin panel, add its English to
+  `tools/pages/i18n/en.json` → `content` and run `node tools/build-pages.mjs`: that updates the English pages and
+  `backend/src/I18n/content.en.json`, so deploy both.
 - **CI:** `.github/workflows/ci.yml` runs the backend tests on PHP 8.5 + MySQL 8.4, builds the Docker image and
   runs the browser tests on every push.

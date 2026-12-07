@@ -20,6 +20,7 @@ Paths in the table are relative to `frontend/` unless they start with `tests/` o
 | `tools/build-pages.mjs` (repo root) | Page table (URLs, titles, descriptions per language) and the generator of the files marked generated |
 | `tools/i18n.mjs` (repo root) | Finds the texts in the Bosnian markup and puts in their English translations |
 | `tools/pages/i18n/en.json` (repo root) | The English dictionary: markup texts, script texts, API messages, admin-entered content |
+| `backend/src/I18n/content.en.json` (repo root) | **Generated** copy of `en.json` → `content` for the backend's English e-mails |
 | `js/config.js` | API base URL (production `https://api.skiunisport.com/`, `http://localhost:8000/` on localhost) |
 | `js/api.js`, `js/session.js`, `js/router.js`, `js/utils.js`, `js/ui.js`, `js/app.js` | API client, login session, router (paths and hash routes), helpers, page chrome, start-up |
 | `js/pages/*.js` | One file per page (`onCreate` binds handlers once, `onReady` loads data on every visit) |
@@ -108,9 +109,14 @@ the last item of the menu (inside the mobile menu on small screens), links to th
 - **Admin-entered content** (Bosnian) on English pages: `I18n.content` translates known texts (`en.json` → `content`:
   service names and descriptions, licence titles) and "1 na 2" → "1 to 2"; anything else is shown as entered. Ski
   levels come from `ski_level`. Reviews, names, week labels and the instructors' licence codes are shown as written.
+- **E-mails.** Registration, forgot password, resend verification, both kinds of booking and the contact form send
+  the page's language as `lang` (`"bs"` / `"en"`, added by `I18n.withLang(body)` in `js/utils.js`). The API keeps it
+  as the customer's language and writes their e-mails in it, with links to `/en/#…` for English (rules in
+  `backend/README.md`, "Languages"). Service names in those e-mails come from the same `content` entries:
+  `node tools/build-pages.mjs` copies them to `backend/src/I18n/content.en.json`.
 - **Bosnian only:** the admin and instructor panels (an English page sends their users to `/#admin_panel` /
-  `/#instructor_panel`), the admin's gallery upload and review moderation controls, and the e-mails (the e-mailed
-  links point to `/#…` until the backend sends English e-mails).
+  `/#instructor_panel`), the admin's gallery upload and review moderation controls, and the e-mails to instructors
+  and the school.
 - **Add a text:** write it in Bosnian (template, or `t("…")` in a script) and run `node tools/build-pages.mjs`: it stops
   and lists every text without an English entry. Add them to `tools/pages/i18n/en.json`, run the script again and
   commit the generated files. `tests/frontend/specs/i18n.spec.mjs` also fails on entries nothing uses any more and on

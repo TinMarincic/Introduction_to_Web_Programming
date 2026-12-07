@@ -15,6 +15,7 @@ src/                 application code (namespace UniSport\)
   Security/          JWT, current user, rate limiting, one-time tokens
   Http/              input validation, JSON errors, CORS
   Mail/              Brevo API / SMTP / log mailers and all email texts
+  I18n/              customers' email language (Locale), t() and the English texts
   Storage/           S3 client (SigV4), local storage, upload checks
 bin/migrate.php      applies database migrations
 bin/daily-report.php sends the daily report (CLI, once per date; --force resends)
@@ -169,6 +170,68 @@ Notes:
   releases (8.5.14 is planned for 17 December 2026).
 - Composer packages are locked in `composer.lock`; run `composer audit`
   regularly where packagist is reachable.
+
+## Languages (customers' emails)
+
+The site is Bosnian (`/…`) and English (`/en/…`). The API itself answers in
+Bosnian with stable `code`s (the English pages translate them); only the
+emails to customers follow the customer's language.
+
+- **`users.locale`** (`'bs'` or `'en'`, NOT NULL, default `'bs'`; migration
+  `2026_12_07_000001_users_locale.php`). Accounts from before it, staff
+  accounts and accounts made by older pages are `'bs'`. It is never in an API
+  response.
+- **`lang`** in the request body (`"bs"` / `"en"`, the page's language) on
+  `POST /auth/register`, `/auth/forgot-password`, `/auth/resend-verification`,
+  `/bookings`, `/bookings/ski-school` and `/contact`. Missing or empty: as if
+  it was not sent (older pages keep working exactly as before). Any value
+  other than `"en"` counts as `"bs"`; it is never an error
+  (`UniSport\I18n\Locale::fromRequest`).
+- **When the locale is stored:** registration stores the `lang` it was sent
+  from. After that, the language the customer last used on a signed-in write
+  wins: a booking, a ski-school sign-up or a contact message with `lang`
+  sets the account's locale (`Locale::remember`). Requests without a token
+  (forgot password, resend verification, a registration with an address that
+  already has an account) never change it, since anyone can send them for
+  any address. Staff accounts are never changed.
+- **Which language an email uses:** a request that carries `lang` (register,
+  forgot password, resend verification, bookings) uses it for its own email;
+  otherwise the stored locale. A cancellation by the admin (one booking, or
+  closing days) uses each customer's stored locale.
+- **Translated (customers):** verification, password reset, "you already have
+  an account", private-lesson confirmation, ski-school confirmation, a
+  booking cancelled by the admin, bookings cancelled because the admin closed
+  the day. A customer cancelling their own booking gets no email (only the
+  instructor and the school inbox are told), as before.
+- **Bosnian only:** emails to instructors, to the school inbox (new ski-school
+  sign-up, a customer cancelled, the contact form: it says "Poslano s engleske
+  verzije stranice." when the message came from an English page) and the
+  daily report.
+- **An English email** is English only: subject, both the HTML and the text
+  part, the signature "Unisport Ski School", links to the English pages
+  (`FRONTEND_URL/en/#verify_email/token=…`,
+  `FRONTEND_URL/en/#reset_password/token=…&email=…` with the same encoding as
+  the Bosnian links, `/en/#booking`, `/en/#forgot_password`), dates like the
+  site's ("Mon 7 Dec 2026", a week "4–8 January 2027", 24-hour times), prices
+  "120 KM". **A Bosnian email** is as before: Bosnian, then the same text in
+  English below a line (its links to the English pages), subject
+  "Bosnian / English".
+- **Where the texts are:** one template per email in `src/Mail/Emails.php`,
+  written in Bosnian; each text goes through `tx()` / `p()` / `subject()`
+  (`UniSport\I18n\Translator`, the same idea as `I18n.t` on the site). The
+  English texts are in `src/I18n/en.php`, keyed by the Bosnian text.
+  `tests/php/I18nTest.php` fails when a text has no English entry, an entry
+  is unused or its `{placeholders}` differ. To change a text, change it in
+  `Emails.php` and its key and English in `en.php`.
+- **Admin-entered content** (service names such as "1 na 2" or "Ski Škola za
+  Početnike") is translated exactly as on the English pages: from
+  `tools/pages/i18n/en.json` → `content`, the site's one dictionary.
+  `node tools/build-pages.mjs` (repository root) copies that section to
+  `src/I18n/content.en.json` (generated, committed, shipped in the image);
+  `build-pages.mjs --check`, the frontend's `seo.spec.mjs` and
+  `tests/php/I18nTest.php` fail when the copy is out of date. Unknown content
+  stays as entered; "1 na N" becomes "1 to N". Ski-school levels come from
+  `ski_level` (beginner / advanced).
 
 ## Booking rules, limits and the daily cron
 
