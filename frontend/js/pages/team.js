@@ -3,7 +3,7 @@
   "use strict";
   var esc = Utils.esc;
   // Neutral placeholder for instructors without a photo (also used if a photo fails to load).
-  var DEFAULT_PHOTO = "assets/img/team/default.svg";
+  var DEFAULT_PHOTO = "/assets/img/team/default.svg";
 
   function card(i) {
     var name = [i.name, i.surname].filter(Boolean).join(" ");

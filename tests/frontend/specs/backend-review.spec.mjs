@@ -32,7 +32,7 @@ test("a lesson that has started and a running ski-school week offer no cancel bu
   const card = (id) => page.locator(`.booking-card[data-booking-id="${id}"]`);
   await expect(card(401).locator("[data-cancel]")).toHaveCount(0);
   await expect(card(401).locator(".booking-locked")).toHaveText("Čas je počeo, pa ga više nije moguće otkazati. Kontaktirajte nas ako trebate pomoć.");
-  await expect(card(401).locator(".booking-locked a")).toHaveAttribute("href", "#contact");
+  await expect(card(401).locator(".booking-locked a")).toHaveAttribute("href", "/kontakt/");
   await expect(card(402).locator("[data-cancel]")).toBeVisible();
   await expect(card(403).locator("[data-cancel]")).toHaveCount(0);
   await expect(card(403).locator(".booking-locked")).toContainText("Sedmica je počela, pa prijavu više nije moguće otkazati.");

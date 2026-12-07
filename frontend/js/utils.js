@@ -14,6 +14,7 @@
    * relative paths on this site (instructor photos such as "assets/img/team/Goran Crnoja U1.jpg").
    * Anything with control characters, surrounding whitespace or another scheme (javascript:, data:,
    * //other-host) gets the fallback. The result is the browser-resolved, percent-encoded URL.
+   * Relative paths are resolved from the site root, not from the current page (/tim/, /usluge/, …).
    */
   var UNSAFE_URL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029"'<>\\`]/;
 
@@ -27,7 +28,7 @@
     if (!absolute && (/^[a-z][a-z0-9+.-]*:/i.test(value) || /^[\\/]{2}/.test(value))) return fallback;
     var url;
     try {
-      url = new URL(value, window.location.href);
+      url = new URL(value, window.location.origin + "/");
     } catch (e) {
       return fallback;
     }

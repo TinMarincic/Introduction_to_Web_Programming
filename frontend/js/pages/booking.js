@@ -533,7 +533,7 @@
     var text = b.session_type === "Ski_school"
       ? "Sedmica je počela, pa prijavu više nije moguće otkazati."
       : "Čas je počeo, pa ga više nije moguće otkazati.";
-    return '<p class="booking-locked">' + esc(text) + ' <a href="#contact">Kontaktirajte nas</a> ako trebate pomoć.</p>';
+    return '<p class="booking-locked">' + esc(text) + ' <a href="/kontakt/">Kontaktirajte nas</a> ako trebate pomoć.</p>';
   }
 
   /* Title and "when" of a booking: the card header and the cancel dialog. */

@@ -184,7 +184,7 @@
       localizedCountries: countryNames(),
       separateDialCode: true,
       autoPlaceholder: "aggressive",
-      utilsScript: "vendor/intl-tel-input/js/utils.js"
+      utilsScript: "/vendor/intl-tel-input/js/utils.js"
     });
   };
 

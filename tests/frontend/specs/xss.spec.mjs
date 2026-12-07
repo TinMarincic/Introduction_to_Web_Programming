@@ -52,7 +52,7 @@ for (const bypassCSP of [false, true]) {
       await expectInert(page, "#team-list", [P1, P2, P3 + "0"]);
       const srcs = await page.locator("#team-list img").evaluateAll((imgs) => imgs.map((i) => i.getAttribute("src")));
       expect(srcs).toHaveLength(BAD_URLS.length);
-      for (const src of srcs) expect(src).toBe("assets/img/team/default.svg");
+      for (const src of srcs) expect(src).toBe("/assets/img/team/default.svg");
     });
 
     test("prices and the ski-school schedule are text", async ({ page }) => {
@@ -83,7 +83,7 @@ for (const bypassCSP of [false, true]) {
       await expectInert(page, "#services-body", [P1, P2, P3]);
       await page.click("#tab-team");
       await expectInert(page, "#team-body", [P1, P2, P3, P4]);
-      expect(await page.locator("#team-body img").getAttribute("src")).toBe("assets/img/team/default.svg");
+      expect(await page.locator("#team-body img").getAttribute("src")).toBe("/assets/img/team/default.svg");
       await page.click("#tab-closed");
       await expectInert(page, "#blocked-list", [P1]);
       // Names also reach the confirm dialogs.

@@ -208,8 +208,8 @@ test.describe("P7: home blocks", () => {
 
     // Newest first, reviews with a comment before those without.
     await expect(page.locator("#home-reviews-list .review-item h3")).toHaveText(["D D", "C C", "E E"]);
-    await expect(page.locator('#home-reviews a[href="#reviews"]')).toBeVisible();
-    await expect(page.locator('.home-contact a[href="#booking"]')).toHaveText("Rezervišite termin");
+    await expect(page.locator('#home-reviews a[href="/recenzije/"]')).toBeVisible();
+    await expect(page.locator('.home-contact a[href="/rezervacija/"]')).toHaveText("Rezervišite termin");
     expect(errors).toEqual([]);
   });
 
