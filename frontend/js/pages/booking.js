@@ -63,7 +63,8 @@
   function setOptions(select, placeholder, options, disabled) {
     var html = '<option value="">' + esc(placeholder) + "</option>";
     options.forEach(function (o) {
-      html += '<option value="' + esc(o.value) + '"' + (o.disabled ? " disabled" : "") + ">" + esc(o.label) + "</option>";
+      html += '<option value="' + esc(o.value) + '"' + (o.disabled ? " disabled" : "") + (o.lang ? ' lang="' + o.lang + '"' : "") + ">" +
+        esc(o.label) + "</option>";
     });
     select.innerHTML = html;
     select.disabled = !!disabled;
@@ -130,6 +131,11 @@
   }
 
   var levelLabel = I18n.levelLabel;
+
+  /* "bs" for admin-entered text an English page shows untranslated (its element gets lang="bs"), else null. */
+  function langOf(text) {
+    return text && !I18n.contentInfo(text).translated ? "bs" : null;
+  }
 
   /* "Pon 07.12.2026." (summary, booking cards and the date field use the same form) */
   function dayLabel(iso) {
@@ -346,7 +352,7 @@
         [t("Instruktor"), state.instructors[instructorId] || ""],
         [t("Datum"), dayLabel(date)],
         [t("Vrijeme"), start + "–" + Utils.pad(startH + hours) + ":00"],
-        [t("Vrsta časa"), I18n.content(service.name)],
+        [t("Vrsta časa"), I18n.content(service.name), langOf(service.name)],
         [t("Cijena"), price === null ? t("na upit") : (price * hours) + " KM"]
       ];
     }
@@ -391,7 +397,7 @@
     box.hidden = !rows;
     // One item per line; the price (always last) stands out.
     box.innerHTML = rows ? rows.filter(function (r) { return r[1]; }).map(function (r) {
-      return '<div' + (r[0] === t("Cijena") ? ' class="summary-price"' : "") + "><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>";
+      return '<div' + (r[0] === t("Cijena") ? ' class="summary-price"' : "") + "><dt>" + esc(r[0]) + "</dt><dd" + (r[2] ? ' lang="' + r[2] + '"' : "") + ">" + esc(r[1]) + "</dd></div>";
     }).join("") : "";
   }
 
@@ -444,7 +450,7 @@
       setOptions(select, state.services.length ? t("Izaberite vrstu časa") : t("Nema dostupnih usluga"),
         state.services.map(function (s) {
           var price = priceOf(s);
-          return { value: s.id, label: I18n.content(s.name) + (price === null ? "" : " · " + t("{price} KM/sat", { price: price })) };
+          return { value: s.id, label: I18n.content(s.name) + (price === null ? "" : " · " + t("{price} KM/sat", { price: price })), lang: langOf(s.name) };
         }), !state.services.length);
       if (state.preferredService && serviceById(state.preferredService)) select.value = String(state.preferredService);
       updateSummary();
@@ -567,7 +573,7 @@
         if (b.participant_phone) rows.push([t("Telefon polaznika"), Utils.formatPhone(b.participant_phone)]);
       }
       rows.push([t("Instruktor"), [b.instructor_name, b.instructor_surname].filter(Boolean).join(" ")]);
-      rows.push([t("Vrsta"), I18n.content(b.service_name)]);
+      rows.push([t("Vrsta"), I18n.content(b.service_name), langOf(b.service_name)]);
       var hours = parseInt(b.num_of_hours, 10) || 0;
       rows.push([t("Trajanje"), hours ? Utils.hoursLabel(hours) : ""]);
     }
@@ -575,7 +581,7 @@
       "<header><h3>" + esc(head.title) + "</h3>" +
       (head.when ? '<p class="booking-when">' + esc(head.when) + "</p>" : "") + "</header><dl>" +
       rows.filter(function (r) { return r[1]; }).map(function (r) {
-        return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>";
+        return "<div><dt>" + esc(r[0]) + "</dt><dd" + (r[2] ? ' lang="' + r[2] + '"' : "") + ">" + esc(r[1]) + "</dd></div>";
       }).join("") +
       "</dl>" +
       cancelControl(b) +
@@ -664,6 +670,12 @@
       var d = Utils.parseIsoDate(value);
       return !!d && d <= Utils.today() && d >= Utils.parseIsoDate(el.min);
     }, t("Unesite ispravan datum rođenja."));
+    // A date after today has its own message (the field's max attribute gives the same one).
+    $.validator.addMethod("notFuture", function (value, el) {
+      if (this.optional(el)) return true;
+      var d = Utils.parseIsoDate(value);
+      return !d || d <= Utils.today();
+    }, t("Datum rođenja ne može biti u budućnosti."));
 
     function altOf(el) {
       // flatpickr hides the real date input and shows its own "alt" input instead.
@@ -686,7 +698,7 @@
         week: { required: true },
         firstName: { required: true, maxlength: 100 },
         lastName: { required: true, maxlength: 100 },
-        dateOfBirth: { required: true, pastDate: true },
+        dateOfBirth: { required: true, notFuture: true, pastDate: true },
         skiLevel: { required: true },
         phoneNumber: { required: true, phoneValid: true }
       },
@@ -702,7 +714,7 @@
         week: t("Izaberite sedmicu."),
         firstName: { required: t("Unesite ime polaznika.") },
         lastName: { required: t("Unesite prezime polaznika.") },
-        dateOfBirth: { required: t("Unesite datum rođenja.") },
+        dateOfBirth: { required: t("Unesite datum rođenja."), max: t("Datum rođenja ne može biti u budućnosti.") },
         skiLevel: t("Izaberite nivo skijanja."),
         phoneNumber: { required: t("Unesite broj telefona.") }
       }
@@ -838,7 +850,7 @@
         what = [head.title, head.when, who].filter(Boolean).join(", ");
       }
       var message = what ? t("Želite li otkazati rezervaciju: {what}?", { what: what }) : t("Želite li otkazati ovu rezervaciju?");
-      UI.confirm(message, { confirmText: t("Otkaži rezervaciju"), title: t("Otkazivanje") }).then(function (ok) {
+      UI.confirm(message, { confirmText: t("Otkaži rezervaciju"), title: t("Otkazivanje"), cancelText: t("@cancel-booking:Odustani") }).then(function (ok) {
         if (!ok) return;
         Api.del("bookings/" + encodeURIComponent(id)).then(function (res) {
           UI.toast.success(I18n.serverText(res && res.message, t("Rezervacija je otkazana.")));

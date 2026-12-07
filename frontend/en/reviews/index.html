@@ -89,7 +89,7 @@
           <li data-hide-for="instructor"><a href="/en/contact/" data-view="contact">Contact</a></li>
           <li data-only-for="admin" hidden><a href="/#admin_panel" data-view="admin_panel">Admin panel</a></li>
           <li data-only-for="instructor" hidden><a href="/#instructor_panel" data-view="instructor_panel">My panel</a></li>
-          <li class="nav-lang"><div class="lang-switch" role="group" aria-label="Language"><a href="/recenzije/" hreflang="bs" lang="bs">BS</a><span class="lang-sep" aria-hidden="true">|</span><a href="/en/reviews/" hreflang="en" lang="en" aria-current="true">EN</a></div></li>
+          <li class="nav-lang"><div class="lang-switch" role="group" aria-label="Language"><a href="/recenzije/" hreflang="bs" lang="bs">BS<span class="visually-hidden"> – Bosanski</span></a><span class="lang-sep" aria-hidden="true">|</span><a href="/en/reviews/" hreflang="en" lang="en" aria-current="true">EN<span class="visually-hidden"> – English</span></a></div></li>
         </ul>
         <button type="button" class="mobile-nav-toggle d-xl-none" aria-label="Open menu" aria-expanded="false"
           aria-controls="nav-links"><i class="bi bi-list" aria-hidden="true"></i></button>
@@ -100,7 +100,7 @@
   </header>
 
   <main id="spapp" tabindex="-1">
-    <section id="view-home" data-template="/tpl/en/home" data-path="/en/" data-title="Ski School &amp; Private Ski Lessons – Bjelašnica, Sarajevo" data-description="Unisport ski school on Bjelašnica near Sarajevo: private ski lessons with licensed instructors all season and a January ski school for children and adults." data-alt-path="/"></section>
+    <section id="view-home" data-template="/tpl/en/home" data-path="/en/" data-title="Unisport ski school, Bjelašnica – ski lessons near Sarajevo" data-description="Unisport ski school on Bjelašnica near Sarajevo: private ski lessons with licensed instructors all season and a January ski school for children and adults." data-alt-path="/"></section>
     <section id="view-about" data-template="/tpl/en/about" data-path="/en/about/" data-title="About us – Unisport ski school on Bjelašnica" data-description="For more than 20 years Unisport has been one of the most trusted places to learn to ski on Bjelašnica: licensed instructors, group and private lessons." data-alt-path="/o-nama/"></section>
     <section id="view-team" data-template="/tpl/en/team" data-path="/en/team/" data-title="Ski instructors on Bjelašnica – the Unisport team" data-description="Meet the licensed ski instructors of the Unisport ski school on Bjelašnica near Sarajevo and book a private lesson with the instructor of your choice." data-alt-path="/tim/"></section>
     <section id="view-reviews" data-template="/tpl/en/reviews" data-path="/en/reviews/" data-title="Reviews – Unisport ski school, Bjelašnica" data-description="What our students say about the Unisport ski school on Bjelašnica: the January ski school and private ski lessons with our instructors." data-alt-path="/recenzije/" class="is-active" data-inlined>
@@ -153,15 +153,13 @@
   </div>
 </div>
     </section>
-    <section id="view-services" data-template="/tpl/en/services" data-path="/en/services/" data-title="Ski lessons and prices: private lessons and ski school" data-description="Ski school for children and adults every January, private ski lessons (1 to 1, 1 to 2, 1 to 3) and night skiing on Bjelašnica. Lessons and prices." data-alt-path="/usluge/"></section>
+    <section id="view-services" data-template="/tpl/en/services" data-path="/en/services/" data-title="Private ski lessons &amp; ski school prices – Bjelašnica" data-description="Ski school for children and adults every January, private ski lessons for one, two or three people and night skiing on Bjelašnica. Lessons and prices." data-alt-path="/usluge/"></section>
     <section id="view-booking" data-template="/tpl/en/booking" data-path="/en/booking/" data-title="Book a ski lesson on Bjelašnica – Unisport" data-description="Book a private ski lesson with the instructor of your choice or sign up for the Unisport January ski school on Bjelašnica near Sarajevo." data-alt-path="/rezervacija/"></section>
     <section id="view-contact" data-template="/tpl/en/contact" data-path="/en/contact/" data-title="Contact – Unisport ski school, Bjelašnica" data-description="Unisport ski school, Babin Do, Bjelašnica. Call us on +387 61 337 548 or +387 62 714 198, or write to unisportskolaskijanja@gmail.com." data-alt-path="/kontakt/"></section>
     <section id="view-sign_in" data-template="/tpl/en/sign_in"></section>
     <section id="view-register" data-template="/tpl/en/register"></section>
     <section id="view-forgot_password" data-template="/tpl/en/forgot_password"></section>
     <section id="view-reset_password" data-template="/tpl/en/reset_password"></section>
-    <section id="view-admin_panel" data-template="/tpl/admin_panel"></section>
-    <section id="view-instructor_panel" data-template="/tpl/instructor_panel"></section>
   </main>
 
   <footer id="footer" class="footer">
@@ -238,7 +236,6 @@
   <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
   <script src="/vendor/toastr/toastr.min.js"></script>
   <script src="/vendor/flatpickr/flatpickr.min.js"></script>
-  <script src="/vendor/flatpickr/bs.js"></script>
   <script src="/vendor/intl-tel-input/js/intlTelInput.min.js"></script>
   <script src="/vendor/glightbox/glightbox.min.js"></script>
 
@@ -256,8 +253,6 @@
   <script src="/js/pages/contact.js"></script>
   <script src="/js/pages/auth.js"></script>
   <script src="/js/pages/booking.js"></script>
-  <script src="/js/pages/admin.js"></script>
-  <script src="/js/pages/instructor.js"></script>
   <script src="/js/app.js"></script>
 </body>
 

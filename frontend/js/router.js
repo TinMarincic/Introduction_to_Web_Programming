@@ -333,6 +333,22 @@
     else Promise.resolve(allowed).then(function (ok) { if (ok) go(); });
   }
 
+  /*
+   * The language switch keeps the view's parameters (a reset or verification token, a booking preselection): they
+   * are only in memory, so the link's href never holds them; the click hands them to the other language's page in
+   * its address, whose router takes them out of the address bar again (as with an e-mailed link).
+   */
+  function onSwitchClick(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest ? e.target.closest(".lang-switch a[hreflang]") : null;
+    if (!a || a.getAttribute("hreflang") === I18n.lang || !currentView || STAFF_VIEWS[currentView]) return;
+    var keys = Object.keys(currentParams || {});
+    if (!keys.length) return;
+    e.preventDefault();
+    var query = keys.map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(currentParams[k]); }).join("&");
+    window.location.assign(a.getAttribute("href").split("#")[0] + "#" + currentView + "/" + query);
+  }
+
   window.Router = {
     define: function (view, def) { routes[view] = def; },
 
@@ -343,6 +359,7 @@
       readPages();
       window.addEventListener("hashchange", function () { onLocationChange(false); });
       window.addEventListener("popstate", function () { onLocationChange(false); });
+      document.addEventListener("click", onSwitchClick);
       document.addEventListener("click", onLinkClick);
       onLocationChange(true);
     },

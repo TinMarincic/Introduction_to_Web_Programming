@@ -215,14 +215,15 @@
         var l = LEVEL_LABELS[s.ski_level];
         if (l && levels.indexOf(l) === -1) levels.push(l);
       });
-      details = levels.length ? t("Za {levels}.", { levels: levels.join(t(" i ")) }) : "";
+      details = levels.length ? esc(t("Za {levels}.", { levels: levels.join(t(" i ")) })) : "";
     } else {
-      details = services.map(function (s) { return String(I18n.content(s.name) || "").trim(); }).filter(Boolean).join(" · ");
+      details = services.filter(function (s) { return String(s.name || "").trim(); })
+        .map(function (s) { return I18n.contentHtml(String(s.name).trim()); }).join(" · ");
     }
     return '<article class="pricing-item">' +
       '<span class="pricing-level">' + esc(kind.eyebrow) + "</span>" +
       "<h3>" + esc(kind.title) + "</h3>" + price +
-      (details ? '<p class="desc">' + esc(details) + "</p>" : "") +
+      (details ? '<p class="desc">' + details + "</p>" : "") +
       '<a href="' + esc(kind.link) + '" class="btn btn-outline-primary">' + esc(t("Rezervišite")) + "</a>" +
       "</article>";
   }

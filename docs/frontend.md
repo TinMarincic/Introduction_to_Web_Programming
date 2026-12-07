@@ -86,12 +86,17 @@ Bosnian is the default and its URLs did not change; English lives under `/en/`. 
 redirect by browser language. Every public page has `<link rel="alternate" hreflang>` for `bs`, `en` and `x-default`
 (the Bosnian page), its own canonical URL, `og:locale` (`bs_BA` / `en_GB`) and `<html lang>`. A "BS | EN" switch,
 the last item of the menu (inside the mobile menu on small screens), links to the same page in the other language
-(a page load); the session (local storage) is shared.
+(a page load; accessible names "BS – Bosanski" / "EN – English"); the session (local storage) is shared. A view's
+parameters (a reset or verification token, a booking preselection) are only in memory and never in the switch's
+`href`; clicking the switch hands them to the other language's page in its address, whose router removes them again.
+English pages load neither the staff scripts (`admin.js`, `instructor.js`) nor `flatpickr/bs.js` and have no staff
+sections. Unknown addresses under `/en/` get `en/404.html` (Cloudflare Pages serves the nearest `404.html` up the
+path; `tests/frontend/server.mjs` does the same), all others `404.html`.
 
 - **Markup.** The Bosnian templates and the shell are the source; the build writes them out unchanged for Bosnian and
   translates them for English (`tools/i18n.mjs`). A text is the inner HTML of the smallest element with text of its
   own (a heading, a paragraph with a link inside, a button with its icon), plus the `alt`, `title`, `aria-label`,
-  `placeholder` and `data-empty` attributes. Its English text is looked up in `tools/pages/i18n/en.json` → `html` by
+  `placeholder` and `data-empty` attributes (always written `attr="…"`: any other quoting stops the build). Its English text is looked up in `tools/pages/i18n/en.json` → `html` by
   the Bosnian text itself, whitespace collapsed (`"Naša priča": "Our story"`); the value is HTML and keeps the same
   tags and ids (a test checks). `"<view>|<text>"` gives one view its own translation of a text. Texts without a letter
   (phone numbers) are left alone, and so are elements with `translate="no"`. Links in English output go to English
@@ -99,7 +104,9 @@ the last item of the menu (inside the mobile menu on small screens), links to th
 - **Scripts.** Every text a visitor can see goes through `I18n.t("Bosnian text", { name: value })` (`js/utils.js`;
   pages use `var t = I18n.t`). Bosnian pages get the text as written; English pages load `js/i18n/en.js` (from
   `en.json` → `js`) before `utils.js` and get the English one. `"{name}"` takes a parameter. Plurals:
-  `Utils.plural(n, "sat", "sata", "sati")` uses the entry `"sat|sata|sati": "hour|hours"`. Dates: `Utils.formatDate`
+  `Utils.plural(n, "sat", "sata", "sati")` uses the entry `"sat|sata|sati": "hour|hours"`. The argument must be one
+string literal (the build stops on anything else). `t("@context:Text")` gives one place its own English entry while
+Bosnian pages show "Text" (the booking cancel dialog's "Odustani" is "Keep booking"). Dates: `Utils.formatDate`
   and friends give "04.01.2027." in Bosnian and "4 Jan 2027" in English, weekdays "Pon" / "Mon", times are 24-hour;
   the calendar uses flatpickr's English with Monday first; the phone field uses the library's English country names.
 - **API texts.** The API answers in Bosnian with a stable `code`. On English pages `I18n.apiMessage` translates the
@@ -107,7 +114,10 @@ the last item of the menu (inside the mobile menu on small screens), links to th
   field names as `"label:Ime"`), else its code (`"code:slot_taken"`), else shows the API's own text. Success
   messages the API sends are replaced by the page's own English text (`I18n.serverText`).
 - **Admin-entered content** (Bosnian) on English pages: `I18n.content` translates known texts (`en.json` → `content`:
-  service names and descriptions, licence titles) and "1 na 2" → "1 to 2"; anything else is shown as entered. Ski
+  service names and descriptions, licence titles; case, surrounding spaces and a final full stop do not matter),
+  "1 na 2" → "2 people" and "Termini: …" → "Dates: …"; anything else is shown as entered and marked `lang="bs"`
+  (`I18n.contentHtml`). **After adding or rewording a service or licence in the admin panel, add its English to
+  `en.json` → `content`**, or English pages show it in Bosnian. Ski
   levels come from `ski_level`. Reviews, names, week labels and the instructors' licence codes are shown as written.
 - **E-mails.** Registration, forgot password, resend verification, both kinds of booking and the contact form send
   the page's language as `lang` (`"bs"` / `"en"`, added by `I18n.withLang(body)` in `js/utils.js`). The API keeps it
