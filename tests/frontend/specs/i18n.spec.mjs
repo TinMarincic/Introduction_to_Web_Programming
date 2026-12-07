@@ -196,7 +196,7 @@ test("English: register, then sign in, with English messages and the same reques
   await page.click("#register-form [type=submit]");
   await expect(page.locator("#register-done")).toContainText("Check your email");
   expect(api.calls.find((c) => c.path === "auth/register").body).toEqual({
-    name: "Li", surname: "O", username: "li.o@example.com", phone: "+387 61 123 456", password: "long-enough-password"
+    name: "Li", surname: "O", username: "li.o@example.com", phone: "+387 61 123 456", password: "long-enough-password", lang: "en"
   });
   await page.click('#register-done a[href="#sign_in"]');
   await expect(page).toHaveURL(/\/en\/#sign_in$/);
@@ -226,7 +226,7 @@ test("English: private lesson and ski-school sign-up are booked with English con
   await page.click("#booking-submit");
   await expect(page.locator(".toast-success .toast-message")).toHaveText("Your private lesson is booked.");
   expect(api.calls.find((c) => c.method === "POST" && c.path === "bookings").body).toEqual(
-    { instructor_id: 2, service_id: 82, date: tomorrow, start_time: "12:00", num_of_hours: 1 });
+    { instructor_id: 2, service_id: 82, date: tomorrow, start_time: "12:00", num_of_hours: 1, lang: "en" });
 
   await page.click('label.choice-card:has(input[value="skiSchool"])');
   await expect(page.locator("#school-week option")).toHaveText(["Choose a week", "4–8 Jan · 73 places", "11–15 Jan · full"]);
@@ -238,7 +238,7 @@ test("English: private lesson and ski-school sign-up are booked with English con
   await page.fill("#school-phone", "61 222 333");
   await page.click("#booking-submit");
   await expect(page.locator(".toast-success", { hasText: "Your ski school sign-up has been received." })).toBeVisible();
-  expect(api.calls.find((c) => c.path === "bookings/ski-school").body).toMatchObject({ week_id: 11, ski_level: "početnik" });
+  expect(api.calls.find((c) => c.path === "bookings/ski-school").body).toMatchObject({ week_id: 11, ski_level: "početnik", lang: "en" });
 });
 
 test("English: API errors are shown in English (by message, pattern or code), unknown ones as the API sent them", async ({ page }) => {
@@ -290,7 +290,7 @@ test("English: the reset link at /en/ and the contact form", async ({ page }) =>
   await page.fill("#contact-message", "Hello");
   await page.click("#contact-form [type=submit]");
   await expect(page.locator("#contact-result")).toHaveText("Your message has been sent. Thank you, we will get back to you soon!");
-  expect(api.calls.find((c) => c.path === "contact").body).toEqual({ subject: "Lessons", message: "Hello" });
+  expect(api.calls.find((c) => c.path === "contact").body).toEqual({ subject: "Lessons", message: "Hello", lang: "en" });
 });
 
 test("English: a review can be written and the verification link works under /en/", async ({ page }) => {

@@ -95,6 +95,9 @@
     serverText: serverText,
     content: content,
     levelLabel: levelLabel,
+    /* A copy of a request body with the page's language as `lang` ("bs" / "en"): sent on registration, forgot
+       password, resend verification, bookings and the contact form, so the API writes the customer's emails in it. */
+    withLang: function (body) { return Object.assign({}, body, { lang: LANG }); },
     /* The site root of this language: "/" or "/en/". */
     root: LANG === "en" ? "/en/" : "/"
   };

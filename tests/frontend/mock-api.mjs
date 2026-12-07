@@ -134,6 +134,8 @@ export async function installMockApi(page, overrides = {}) {
       if (!u || body.password !== "correct-password") return json(401, { error: "Pogrešan email ili lozinka." });
       return json(200, { token: "token-" + u.role, user: u });
     }
+    // Registration, forgot password, resend verification, bookings and the contact form also carry `lang` ("bs" / "en":
+    // the page's language, which the API uses for the customer's emails). Like the API, the mock never refuses it.
     if (key === "POST auth/register") return json(201, { message: "ok" });
     if (key === "POST auth/verify-email") return body.token === "good-token" ? json(200, { message: "ok" }) : json(400, { error: "bad" });
     if (key === "POST auth/resend-verification") return json(200, { message: "Ako račun postoji i nije potvrđen, poslali smo novi link." });

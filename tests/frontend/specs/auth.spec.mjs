@@ -63,7 +63,7 @@ test("unverified account can request a new verification link", async ({ page }) 
   await expect(page.locator("#login-unverified")).toBeVisible();
   await page.click("#resend-verification");
   await expect(page.locator("#login-alert")).toContainText("poslali smo novi link");
-  expect(api.calls.find((c) => c.path === "auth/resend-verification").body).toEqual({ email: "new.user@example.com" });
+  expect(api.calls.find((c) => c.path === "auth/resend-verification").body).toEqual({ email: "new.user@example.com", lang: "bs" });
 });
 
 test("429 shows how long to wait", async ({ page }) => {
@@ -114,7 +114,7 @@ test("registration sends the contract fields and shows the check-email state", a
   await expect(page.locator("#register-done")).toBeVisible();
   await expect(page.locator("#register-done-email")).toHaveText("li.o@example.com");
   expect(api.calls.find((c) => c.path === "auth/register").body).toEqual({
-    name: "Li", surname: "O", username: "li.o@example.com", phone: "+387 61 123 456", password: "dovoljno-duga-lozinka"
+    name: "Li", surname: "O", username: "li.o@example.com", phone: "+387 61 123 456", password: "dovoljno-duga-lozinka", lang: "bs"
   });
 });
 
@@ -151,7 +151,7 @@ test("forgot password shows a generic confirmation", async ({ page }) => {
   await page.fill("#forgot-email", "Someone@Example.com");
   await page.click("#forgot-form [type=submit]");
   await expect(page.locator("#forgot-alert")).toContainText("poslali smo link");
-  expect(api.calls.find((c) => c.path === "auth/forgot-password").body).toEqual({ email: "someone@example.com" });
+  expect(api.calls.find((c) => c.path === "auth/forgot-password").body).toEqual({ email: "someone@example.com", lang: "bs" });
 });
 
 test("server unreachable shows a clear message", async ({ page }) => {

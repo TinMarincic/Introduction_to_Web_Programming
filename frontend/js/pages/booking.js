@@ -626,7 +626,7 @@
       payload.participant_last_name = $("#participant-last-name").val().trim();
       payload.participant_phone = window.phoneForApi(document.getElementById("participant-phone"));
     }
-    return Api.post("bookings", payload);
+    return Api.post("bookings", I18n.withLang(payload));
   }
 
   function submitSchool() {
@@ -642,7 +642,7 @@
       is_vegetarian: parseInt($("input[name=isVegetarian]:checked").val() || "0", 10),
       allergies: $("#school-allergies").val().trim()
     };
-    return Api.post("bookings/ski-school", payload);
+    return Api.post("bookings/ski-school", I18n.withLang(payload));
   }
 
   /* ---------- lifecycle ---------- */

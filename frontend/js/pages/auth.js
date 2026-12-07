@@ -151,7 +151,7 @@
 
       $("#resend-verification").on("click", function () {
         if (!lastUnverifiedEmail) return;
-        UI.busy(this, Api.post("auth/resend-verification", { email: lastUnverifiedEmail }, { auth: false }), t("Slanje…"))
+        UI.busy(this, Api.post("auth/resend-verification", I18n.withLang({ email: lastUnverifiedEmail }), { auth: false }), t("Slanje…"))
           .then(function (res) {
             $("#login-unverified").prop("hidden", true);
             UI.showAlert("#login-alert", "success", I18n.serverText(res && res.message, t("Ako račun postoji i nije potvrđen, poslali smo novi link.")));
@@ -233,7 +233,7 @@
           phone: window.phoneForApi(phone),
           password: $("#reg-password").val()
         };
-        UI.busy($form.find("[type=submit]"), Api.post("auth/register", payload, { auth: false }), t("Registracija…"))
+        UI.busy($form.find("[type=submit]"), Api.post("auth/register", I18n.withLang(payload), { auth: false }), t("Registracija…"))
           .then(function () {
             $form[0].reset();
             $("#register-done-email").text(email);
@@ -271,7 +271,7 @@
         UI.hideAlert("#forgot-alert");
         if (!$form.valid()) return;
         var email = $("#forgot-email").val().trim().toLowerCase();
-        UI.busy($form.find("[type=submit]"), Api.post("auth/forgot-password", { email: email }, { auth: false }), t("Slanje…"))
+        UI.busy($form.find("[type=submit]"), Api.post("auth/forgot-password", I18n.withLang({ email: email }), { auth: false }), t("Slanje…"))
           .then(function (res) {
             rememberResetEmail(email);
             $form[0].reset();

@@ -18,7 +18,7 @@
         subject: $("#contact-subject").val().trim(),
         message: $("#contact-message").val().trim()
       };
-      UI.busy($form.find("[type=submit]"), Api.post("contact", payload), t("Slanje…")).then(function () {
+      UI.busy($form.find("[type=submit]"), Api.post("contact", I18n.withLang(payload)), t("Slanje…")).then(function () {
         $form[0].reset();
         UI.showAlert("#contact-result", "success", t("Poruka je poslana. Hvala, javit ćemo vam se uskoro!"));
       }).catch(function (err) {

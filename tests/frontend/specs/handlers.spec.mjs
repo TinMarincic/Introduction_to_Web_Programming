@@ -18,7 +18,7 @@ test("contact form sends exactly one request after visiting the page three times
   await page.click("#contact-form [type=submit]");
   await expect(page.locator("#contact-result")).toContainText("Poruka je poslana");
   expect(count(api, "POST", "contact")).toBe(1);
-  expect(api.calls.find((c) => c.path === "contact").body).toEqual({ subject: "Pitanje", message: "Kada počinje škola?" });
+  expect(api.calls.find((c) => c.path === "contact").body).toEqual({ subject: "Pitanje", message: "Kada počinje škola?", lang: "bs" });
 });
 
 test("admin create service sends exactly one request after visiting the panel three times", async ({ page }) => {
