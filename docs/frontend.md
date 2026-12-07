@@ -20,6 +20,9 @@ Paths in the table are relative to `frontend/` unless they start with `tests/` o
 | `css/main.css`, `css/fonts.css` | Styles and self-hosted Roboto |
 | `vendor/` | Self-hosted libraries, versions in `vendor/VERSIONS.md` |
 | `_headers` | Cloudflare Pages security headers (CSP etc.) |
+| `favicon.ico`, `icon-96.png`, `icon-192.png`, `apple-touch-icon.png` | Site icons: the ICO holds 16, 32 and 48 px; `icon-192.png` is also the logo in the JSON-LD; the touch icon is the badge on white (180 px) |
+| `assets/img/share/unisport-share.jpg` | Link-preview image (`og:image`, 1200×630) of every page |
+| `tools/icons/build-icons.mjs` (repo root) | Makes the icons and the link-preview image from `tools/icons/logo-192.png` (the largest copy of the logo there is) and `assets/img/gallery/gallery9.jpg`; macOS `sips` + Playwright from `tests/frontend` |
 | `tools/optimize-media.sh` (repo root) | Re-compresses images/videos in `frontend/` (ImageMagick + ffmpeg) |
 | `tests/frontend/` (repo root) | Playwright tests, outside the deployed folder |
 
@@ -136,6 +139,7 @@ backend.
 | `backend-review` | Frontend side of the backend review fixes: no cancel button after the start, `booking_started`, `already_signed_up`, limits in hours, one file per gallery upload request |
 | `staff-ux` | Staff UX review fixes (finding numbers in the test names): first-click save, sign-ups and private lessons layout, named cancellations, unsaved-changes guard, file pickers |
 | `seo` | Generated pages up to date; each page's raw HTML (one h1, content, title, description, canonical, Open Graph, JSON-LD); sitemap, robots and `X-Robots-Tag` on templates; links between pages; client-side navigation, back/forward, old hash and e-mailed links on any page; no CSP violations |
+| `icons` | Icon files served with their sizes (ICO and PNG headers parsed), icon links and the 1200×630 `og:image` in every page, icons loading under the CSP |
 | `screens` | Full-page screenshots at 1280 px and 375 px in `tests/frontend/screens/` (git-ignored) |
 
 ### End-to-end against a real backend
