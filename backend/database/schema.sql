@@ -138,6 +138,7 @@ CREATE TABLE `users` (
   `image_url` varchar(500) DEFAULT NULL,
   `is_system` tinyint(1) NOT NULL DEFAULT '0',
   `deleted_at` datetime DEFAULT NULL,
+  `locale` enum('bs','en') NOT NULL DEFAULT 'bs',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_users_username` (`username`),
   UNIQUE KEY `uniq_users_phone` (`phone`),
