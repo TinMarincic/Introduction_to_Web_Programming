@@ -8,7 +8,7 @@ Paths in the table are relative to `frontend/` unless they start with `tests/` o
 
 | Path | What it is |
 |---|---|
-| `index.html`, `<slug>/index.html` | **Generated** public pages (home, `o-nama/`, `tim/`, `usluge/`, `recenzije/`, `kontakt/`, `rezervacija/`): the shell with that page's head and template filled in |
+| `index.html`, `<slug>/index.html` | **Generated** public pages (home, `o-nama/`, `tim/`, `usluge/`, `recenzije/`, `kontakt/`, `rezervacija/`, `en/`): the shell with that page's head and template filled in |
 | `sitemap.xml` | **Generated**: the public pages with `lastmod` |
 | `robots.txt` | Allows everything, points to the sitemap |
 | `tpl/*.html` | Page templates (plain HTML, no scripts): inlined into their own generated page, fetched by the router for the other views |
@@ -34,6 +34,7 @@ Asset paths are root-absolute (`/assets/…`, `/vendor/…`) because the same sc
 |---|---|---|
 | `/` | `home` | `frontend/index.html`; also the page every hash route at the root runs on |
 | `/o-nama/`, `/tim/`, `/usluge/`, `/recenzije/`, `/kontakt/`, `/rezervacija/` | `about`, `team`, `services`, `reviews`, `contact`, `booking` | `frontend/<slug>/index.html` |
+| `/en/` | `en` | English landing page for visitors from abroad (`tpl/en.html`, `js/pages/en.js`); only its content is English, the shared header and footer stay Bosnian (`lang="bs"` on them) |
 | `/#sign_in`, `/#register`, `/#forgot_password`, `/#reset_password`, `/#verify_email/…`, `/#admin_panel`, `/#instructor_panel` | sign-in, staff and e-mailed links | hash routes at the root only; not in the sitemap |
 
 - **Generated pages.** `node tools/build-pages.mjs` writes each public page from `tools/pages/shell.html` (the only
@@ -44,15 +45,25 @@ Asset paths are root-absolute (`/assets/…`, `/vendor/…`) because the same sc
   generated files**; `tests/frontend/specs/seo.spec.mjs` fails when they differ from what the script writes
   (`node tools/build-pages.mjs --check` shows which). Never edit `frontend/index.html` or `frontend/<slug>/index.html`
   by hand: change the shell, a template or the page table and run the script.
-- **Router.** Every public section carries `data-path`, `data-title` and `data-description`. On load the path picks
+- **Languages.** The page table has `lang` (default `bs`) and `locale` (default `bs_BA`) per page: `/en/` is
+  generated with `<html lang="en">` and `og:locale` `en_GB`. `/` and `/en/` are the two language versions of the home
+  page (`hreflang` in the table): both have `<link rel="alternate" hreflang>` for `bs` (`/`), `en` (`/en/`) and
+  `x-default` (`/`); no other page has alternates. The footer links to `/en/` ("English") and the English page links
+  back to `/` ("Bosanski"); there is no language switcher. The English page's prices come from `GET api/services`
+  as on the home page (lowest price per kind, "from 60 KM per hour"); the block stays hidden while loading, when
+  empty and on an error.
+- **Router.** Every public section carries `data-path`, `data-title`, `data-description` and `data-lang` (and
+  `data-hreflang` on `/` and `/en/`); the router sets `<html lang>` and adds or removes the hreflang links to match
+  the generated page when it switches views. On load the path picks
   the view, unless there is a hash: old and e-mailed hash links (`#services`, `#booking/type=skiSchool`,
   `#reset_password/token=…&email=…`) work on every page. A public view is always shown at its own path (`/#about` and
   `/usluge/#about` become `/o-nama/`) and every other view at `/#view`; parameters go to the view and are removed from
   the address bar, as before. Links to views (`href="/usluge/"`, `"/#sign_in"`, `"#booking/instructor=6"`) are
   handled with `history.pushState` without a page load; the router updates the title, description, canonical and
   `og:url`. Ctrl/Cmd-click and middle click open the real URL in a new tab.
-- **Structured data.** The home and contact pages describe the school (`SportsActivityLocation`: name, logo, both
-  phone numbers, e-mail, address and social links as in the footer, coordinates from the contact page's map embed);
+- **Structured data.** The home, contact and English pages describe the school (`SportsActivityLocation`: name,
+  logo, both phone numbers, e-mail, address and social links as in the footer, coordinates from the contact page's
+  map embed; on the English page with an English `description`);
   the other pages have a `BreadcrumbList`; the home page also has `WebSite`. No review or rating markup. A
   `<script type="application/ld+json">` block is data, not a script, so the CSP does not block it.
 - **Search engines.** `robots.txt` allows everything; templates are fetched by Googlebot to render views but are sent
@@ -60,7 +71,7 @@ Asset paths are root-absolute (`/assets/…`, `/vendor/…`) because the same sc
 - **Add a public page:** add its template `frontend/tpl/<view>.html` and a `<section id="view-<view>"
   data-template="/tpl/<view>"></section>` in `tools/pages/shell.html`, `Router.define` it in `js/app.js` (and its
   script in the shell), add a row to `PAGES` in `tools/build-pages.mjs` (path with trailing slash, title at most 60
-  characters, description at most 155), link it with its path (`href="/<slug>/"`), run `node tools/build-pages.mjs`,
+  characters, description at most 155; `lang`/`locale` if it is not Bosnian), link it with its path (`href="/<slug>/"`), run `node tools/build-pages.mjs`,
   add the new path to `EXPECTED` in `seo.spec.mjs` and commit `frontend/<slug>/` with the rest.
 
 ## Behaviour worth knowing
