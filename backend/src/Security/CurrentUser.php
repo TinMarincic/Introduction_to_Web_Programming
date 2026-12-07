@@ -12,7 +12,9 @@ final class CurrentUser
         public readonly string $name,
         public readonly string $surname,
         public readonly string $username,
-        public readonly ?string $phone
+        public readonly ?string $phone,
+        /** Language of the account's emails (users.locale): 'bs' or 'en'. */
+        public readonly string $locale = 'bs'
     ) {
     }
 

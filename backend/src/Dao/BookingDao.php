@@ -141,7 +141,7 @@ final class BookingDao extends BaseDao
             'SELECT b.id, b.user_id, b.instructor_id, b.session_type, b.date, b.start_time, b.num_of_hours, b.status,
                     b.first_name, b.last_name, b.ski_school_week_id,
                     ' . self::CLIENT_NAME . ' AS client_name,
-                    c.username AS client_email, c.role AS client_role,
+                    c.username AS client_email, c.role AS client_role, c.locale AS client_locale,
                     CONCAT_WS(\' \', i.name, i.surname) AS instructor_name, i.username AS instructor_email,
                     w.label AS week_label, w.start_date AS week_start_date, w.end_date AS week_end_date,
                     s.name AS service_name, s.price AS service_price
@@ -266,7 +266,7 @@ final class BookingDao extends BaseDao
     {
         return $this->all(
             "SELECT b.id, b.date, DATE_FORMAT(b.start_time, '%H:%i') AS start_time, b.num_of_hours, c.username AS email,
-                    CONCAT_WS(' ', c.name, c.surname) AS name, c.role AS user_role,
+                    CONCAT_WS(' ', c.name, c.surname) AS name, c.role AS user_role, c.locale AS locale,
                     " . self::CLIENT_NAME . " AS client_name,
                     i.username AS instructor_email, CONCAT_WS(' ', i.name, i.surname) AS instructor_name
              FROM bookings b

@@ -12,7 +12,7 @@ final class UserDao extends BaseDao
     public function findActiveById(int $id): ?array
     {
         return $this->one(
-            'SELECT id, name, surname, username, phone, role, email_verified, token_version, licence, image_url
+            'SELECT id, name, surname, username, phone, role, email_verified, token_version, licence, image_url, locale
              FROM users WHERE id = :id AND ' . self::ACTIVE,
             ['id' => $id]
         );
@@ -46,14 +46,24 @@ final class UserDao extends BaseDao
         ) !== null;
     }
 
-    public function createUser(string $name, string $surname, string $email, string $passwordHash, string $phone, string $verifyHash, string $verifyExpires): int
+    /** $locale: 'bs' or 'en' (Locale::BS / Locale::EN). */
+    public function createUser(string $name, string $surname, string $email, string $passwordHash, string $phone, string $verifyHash, string $verifyExpires, string $locale = 'bs'): int
     {
         return $this->insert(
             "INSERT INTO users (name, surname, username, password, phone, role, email_verified,
-                                verification_token_hash, verification_expires, token_version, created_at)
-             VALUES (:name, :surname, :email, :password, :phone, 'user', 0, :vhash, :vexp, 0, NOW())",
+                                verification_token_hash, verification_expires, token_version, locale, created_at)
+             VALUES (:name, :surname, :email, :password, :phone, 'user', 0, :vhash, :vexp, 0, :locale, NOW())",
             ['name' => $name, 'surname' => $surname, 'email' => $email, 'password' => $passwordHash,
-             'phone' => $phone, 'vhash' => $verifyHash, 'vexp' => $verifyExpires]
+             'phone' => $phone, 'vhash' => $verifyHash, 'vexp' => $verifyExpires, 'locale' => $locale]
+        );
+    }
+
+    /** Sets the email language of a customer account (never of a staff account). $locale: 'bs' or 'en'. */
+    public function setCustomerLocale(int $userId, string $locale): void
+    {
+        $this->exec(
+            "UPDATE users SET locale = :locale WHERE id = :id AND role = 'user' AND locale <> :same",
+            ['locale' => $locale, 'id' => $userId, 'same' => $locale]
         );
     }
 
@@ -95,7 +105,7 @@ final class UserDao extends BaseDao
     public function findActiveByEmail(string $email): ?array
     {
         return $this->one(
-            'SELECT id, name, surname, username, role, email_verified FROM users WHERE username = :email AND ' . self::ACTIVE,
+            'SELECT id, name, surname, username, role, email_verified, locale FROM users WHERE username = :email AND ' . self::ACTIVE,
             ['email' => $email]
         );
     }

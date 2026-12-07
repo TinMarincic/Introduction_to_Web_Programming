@@ -4,12 +4,23 @@ declare(strict_types=1);
 
 namespace UniSport\Mail;
 
+use DateTimeImmutable;
 use UniSport\Config;
 use UniSport\Http\Deferred;
+use UniSport\I18n\Locale;
+use UniSport\I18n\Translator;
 
 /**
  * Every email the system sends. All interpolated values are escaped for the
  * HTML part; subjects have line breaks removed.
+ *
+ * Emails to customers are written in their language ($locale, see
+ * UniSport\I18n\Locale): one template per email, its texts in Bosnian through
+ * tx()/p() (English in src/I18n/en.php). An English email is English only,
+ * with links to the English pages (/en/#…) and dates like "Mon 7 Dec 2026".
+ * A Bosnian email is Bosnian with the same text in English below a line, as
+ * before. Emails to instructors and the school inbox, and the daily report,
+ * are Bosnian only.
  *
  * Emails triggered by a request are queued with Deferred and sent after the
  * response (their methods return true once queued). Only the contact form
@@ -21,23 +32,15 @@ final class Emails
     private const SIGNATURE_BS = 'Unisport Škola Skijanja';
     private const SIGNATURE_EN = 'Unisport Ski School';
 
-    public static function verification(string $email, string $name, string $token): bool
+    public static function verification(string $email, string $name, string $token, string $locale = Locale::BS): bool
     {
-        $link = Config::frontendUrl() . '/#verify_email/token=' . rawurlencode($token);
-        $n = self::e($name);
-        $l = self::e($link);
-        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p>"
-            . '<p>Molimo vas da kliknete na link kako biste potvrdili svoju email adresu:</p>'
-            . "<p><a href=\"{$l}\">{$l}</a></p>"
-            . '<p>Link vrijedi 48 sati.</p>'
-            . '<hr>'
-            . "<p>Dear <strong>{$n}</strong>,</p>"
-            . '<p>Please click the link below to verify your email address (valid for 48 hours):</p>'
-            . "<p><a href=\"{$l}\">{$l}</a></p>"
-            . self::signatureHtml();
-        $text = "Poštovani/Poštovana {$name},\n\nPotvrdite svoju email adresu (link vrijedi 48 sati):\n{$link}\n\n"
-            . "Dear {$name},\n\nPlease verify your email address (valid for 48 hours):\n{$link}\n\n" . self::SIGNATURE_BS;
-        return self::send($email, $name, 'Potvrdite vašu email adresu / Verify your email address', $html, $text);
+        [$html, $text] = self::compose($locale, static fn(string $l): array => [
+            self::greeting($l, $name),
+            self::p($l, 'Molimo vas da kliknete na link kako biste potvrdili svoju email adresu:'),
+            self::url(self::link($l, '#verify_email/token=' . rawurlencode($token))),
+            self::p($l, 'Link vrijedi 48 sati.'),
+        ]);
+        return self::send($email, $name, self::subject($locale, 'Potvrdite vašu email adresu'), $html, $text);
     }
 
     /**
@@ -46,20 +49,16 @@ final class Emails
      * never reaches a server. rawurlencode gives %2B for "+" (the frontend reads a bare "+"
      * as a space) and %40 for "@".
      */
-    public static function passwordReset(string $email, string $name, string $token): bool
+    public static function passwordReset(string $email, string $name, string $token, string $locale = Locale::BS): bool
     {
-        $link = Config::frontendUrl() . '/#reset_password/token=' . rawurlencode($token)
-            . '&email=' . rawurlencode($email);
-        $n = self::e($name);
-        $l = self::e($link);
-        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p>"
-            . '<p>Kliknite na link da postavite novu lozinku:</p>'
-            . "<p><a href=\"{$l}\">{$l}</a></p>"
-            . '<p>Link ističe za 1 sat i može se iskoristiti samo jednom. Ako niste tražili promjenu lozinke, zanemarite ovaj email.</p>'
-            . self::signatureHtml();
-        $text = "Poštovani/Poštovana {$name},\n\nNova lozinka (link ističe za 1 sat):\n{$link}\n\n"
-            . "Ako niste tražili promjenu lozinke, zanemarite ovaj email.\n\n" . self::SIGNATURE_BS;
-        return self::send($email, $name, 'Resetovanje lozinke - Unisport', $html, $text);
+        $fragment = '#reset_password/token=' . rawurlencode($token) . '&email=' . rawurlencode($email);
+        [$html, $text] = self::compose($locale, static fn(string $l): array => [
+            self::greeting($l, $name),
+            self::p($l, 'Kliknite na link da postavite novu lozinku:'),
+            self::url(self::link($l, $fragment)),
+            self::p($l, 'Link ističe za 1 sat i može se iskoristiti samo jednom. Ako niste tražili promjenu lozinke, zanemarite ovaj email.'),
+        ]);
+        return self::send($email, $name, self::subject($locale, 'Resetovanje lozinke - Unisport'), $html, $text);
     }
 
     /**
@@ -67,23 +66,16 @@ final class Emails
      * The API answers exactly as for a new registration (no enumeration); the
      * owner of the address learns about it here.
      */
-    public static function existingAccount(string $email, string $name): bool
+    public static function existingAccount(string $email, string $name, string $locale = Locale::BS): bool
     {
-        $forgot = Config::frontendUrl() . '/#forgot_password';
-        $n = self::e($name);
-        $l = self::e($forgot);
-        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p>"
-            . '<p>Neko je pokušao napraviti novi račun s ovom email adresom, ali vi već imate račun kod nas.</p>'
-            . "<p>Prijavite se postojećom lozinkom. Ako ste je zaboravili, postavite novu ovdje: <a href=\"{$l}\">{$l}</a></p>"
-            . '<p>Ako to niste bili vi, zanemarite ovaj email.</p>'
-            . '<hr>'
-            . "<p>Dear <strong>{$n}</strong>,</p>"
-            . '<p>Someone tried to register with this email address, but you already have an account. Sign in with your password or reset it: '
-            . "<a href=\"{$l}\">{$l}</a></p>"
-            . self::signatureHtml();
-        $text = "Poštovani/Poštovana {$name},\n\nVeć imate račun s ovom email adresom. Prijavite se ili postavite novu lozinku:\n{$forgot}\n\n"
-            . "Ako to niste bili vi, zanemarite ovaj email.\n\n" . self::SIGNATURE_BS;
-        return self::send($email, $name, 'Već imate račun / You already have an account', $html, $text);
+        [$html, $text] = self::compose($locale, static fn(string $l): array => [
+            self::greeting($l, $name),
+            self::p($l, 'Neko je pokušao napraviti novi račun s ovom email adresom, ali vi već imate račun kod nas.'),
+            self::p($l, 'Prijavite se postojećom lozinkom. Ako ste je zaboravili, postavite novu ovdje:'),
+            self::url(self::link($l, '#forgot_password')),
+            self::p($l, 'Ako to niste bili vi, zanemarite ovaj email.'),
+        ]);
+        return self::send($email, $name, self::subject($locale, 'Već imate račun'), $html, $text);
     }
 
     public static function instructorNewBooking(string $email, string $instructorName, string $clientName, string $date, string $time, int $hours): bool
@@ -128,42 +120,20 @@ Vrijeme: {$time}
     }
 
     /** The admin closed the day(s): tell the client why, and that they can rebook. */
-    public static function userClosureCancellation(string $email, string $name, string $date, string $time, string $instructorName): bool
+    public static function userClosureCancellation(string $email, string $name, string $date, string $time, string $instructorName, string $locale = Locale::BS): bool
     {
-        $n = self::e($name);
-        $d = self::e(self::niceDate($date));
-        $w = self::e(self::niceDate($date) . ' ' . $time);
-        $i = self::e($instructorName);
-        $link = self::e(Config::frontendUrl() . '/#booking');
-        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p>"
-            . "<p>Nažalost, škola skijanja ne radi na dan <strong>{$d}</strong>, pa je vaša rezervacija za termin <strong>{$w}</strong>"
-            . ($instructorName !== '' ? " (instruktor: {$i})" : '') . ' otkazana.</p>'
-            . "<p>Izvinjavamo se zbog neugodnosti. Novi termin možete rezervisati ovdje: <a href=\"{$link}\">{$link}</a></p>"
-            . '<hr>'
-            . "<p>Dear <strong>{$n}</strong>,</p>"
-            . "<p>Unfortunately the ski school is closed on <strong>{$d}</strong>, so your booking for <strong>{$w}</strong>"
-            . ($instructorName !== '' ? " (instructor: {$i})" : '') . ' has been cancelled.</p>'
-            . "<p>We apologise for the inconvenience. You can book a new lesson here: <a href=\"{$link}\">{$link}</a></p>"
-            . self::signatureHtml();
-        $plainLink = Config::frontendUrl() . '/#booking';
-        $who = $instructorName !== '' ? " (instruktor: {$instructorName})" : '';
-        $whoEn = $instructorName !== '' ? " (instructor: {$instructorName})" : '';
-        $text = "Poštovani/Poštovana {$name},
-
-Nažalost, škola skijanja ne radi na dan " . self::niceDate($date)
-            . ", pa je vaša rezervacija za termin " . self::niceDate($date) . " {$time}{$who} otkazana.
-"
-            . "Novi termin: {$plainLink}
-
-"
-            . "Dear {$name},
-
-Unfortunately the ski school is closed on " . self::niceDate($date) . ", so your booking for "
-            . self::niceDate($date) . " {$time}{$whoEn} has been cancelled.
-Book a new lesson: {$plainLink}
-
-" . self::SIGNATURE_BS;
-        return self::send($email, $name, 'Škola ne radi – rezervacija otkazana / School closed – booking cancelled', $html, $text);
+        [$html, $text] = self::compose($locale, static function (string $l) use ($name, $date, $time, $instructorName): array {
+            $params = ['date' => self::dateIn($l, $date), 'when' => self::dateTimeIn($l, $date, $time), 'instructor' => $instructorName];
+            return [
+                self::greeting($l, $name),
+                $instructorName !== ''
+                    ? self::p($l, 'Nažalost, škola skijanja ne radi na dan {date}, pa je vaša rezervacija za termin {when} (instruktor: {instructor}) otkazana.', $params, ['date', 'when'])
+                    : self::p($l, 'Nažalost, škola skijanja ne radi na dan {date}, pa je vaša rezervacija za termin {when} otkazana.', $params, ['date', 'when']),
+                self::p($l, 'Izvinjavamo se zbog neugodnosti. Novi termin možete rezervisati ovdje:'),
+                self::url(self::link($l, '#booking')),
+            ];
+        });
+        return self::send($email, $name, self::subject($locale, 'Škola ne radi – rezervacija otkazana'), $html, $text);
     }
 
     /** Confirmation to the client for a new private lesson. $pricePerHour null = price on request. */
@@ -175,33 +145,25 @@ Book a new lesson: {$plainLink}
         int $hours,
         string $instructorName,
         string $serviceName,
-        ?int $pricePerHour
+        ?int $pricePerHour,
+        string $locale = Locale::BS
     ): bool {
         $end = sprintf('%02d:00', (int) substr($start, 0, 2) + $hours);
         $range = "{$start}–{$end}";
         $price = $pricePerHour === null ? null : ($pricePerHour * $hours) . " KM ({$pricePerHour} KM × {$hours} h)";
-        $rowsBs = ['Datum' => self::niceDate($date), 'Vrijeme' => $range, 'Instruktor' => $instructorName, 'Usluga' => $serviceName]
-            + ($price === null ? [] : ['Cijena' => $price]);
-        $rowsEn = ['Date' => self::niceDate($date), 'Time' => $range, 'Instructor' => $instructorName, 'Service' => $serviceName]
-            + ($price === null ? [] : ['Price' => $price]);
-        $n = self::e($name);
-        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p><p>Vaša rezervacija je potvrđena:</p>" . self::rows($rowsBs)
-            . '<p>Ako ne možete doći, otkažite rezervaciju na stranici (Moje rezervacije).</p>'
-            . '<hr>'
-            . "<p>Dear <strong>{$n}</strong>,</p><p>Your booking is confirmed:</p>" . self::rows($rowsEn)
-            . '<p>If you cannot come, please cancel it on the website (My bookings).</p>'
-            . self::signatureHtml();
-        $text = "Poštovani/Poštovana {$name},
-
-Vaša rezervacija je potvrđena:
-" . self::textRows($rowsBs)
-            . "
-Dear {$name},
-
-Your booking is confirmed:
-" . self::textRows($rowsEn) . "
-" . self::SIGNATURE_BS;
-        return self::send($email, $name, 'Rezervacija potvrđena / Booking confirmed – ' . self::niceDate($date) . ' ' . $range, $html, $text);
+        [$html, $text] = self::compose($locale, static fn(string $l): array => [
+            self::greeting($l, $name),
+            self::p($l, 'Vaša rezervacija je potvrđena:'),
+            self::table([
+                self::tx($l, 'Datum') => self::dateIn($l, $date),
+                self::tx($l, 'Vrijeme') => $range,
+                self::tx($l, 'Instruktor') => $instructorName,
+                self::tx($l, 'Usluga') => Translator::content($l, $serviceName),
+            ] + ($price === null ? [] : [self::tx($l, 'Cijena') => $price])),
+            self::p($l, 'Ako ne možete doći, otkažite rezervaciju na stranici (Moje rezervacije).'),
+        ]);
+        $subject = self::subject($locale, 'Rezervacija potvrđena') . ' – ' . self::dateIn($locale, $date) . ' ' . $range;
+        return self::send($email, $name, $subject, $html, $text);
     }
 
     /**
@@ -209,29 +171,21 @@ Your booking is confirmed:
      *
      * @param array{child:string, week:string, start:string, end:string, level:string, price:?int} $d
      */
-    public static function userSkiSchoolConfirmation(string $email, string $name, array $d): bool
+    public static function userSkiSchoolConfirmation(string $email, string $name, array $d, string $locale = Locale::BS): bool
     {
-        $dates = self::niceDate($d['start']) . ' – ' . self::niceDate($d['end']);
-        $rowsBs = ['Polaznik' => $d['child'], 'Sedmica' => $d['week'] . ' (' . $dates . ')', 'Nivo' => $d['level']]
-            + ($d['price'] === null ? [] : ['Cijena' => $d['price'] . ' KM']);
-        $rowsEn = ['Participant' => $d['child'], 'Week' => $d['week'] . ' (' . $dates . ')', 'Level' => $d['level'] === 'napredni' ? 'advanced' : 'beginner']
-            + ($d['price'] === null ? [] : ['Price' => $d['price'] . ' KM']);
-        $n = self::e($name);
-        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p><p>Prijava za ski školu je zaprimljena:</p>" . self::rows($rowsBs)
-            . '<hr>'
-            . "<p>Dear <strong>{$n}</strong>,</p><p>We have received the ski-school sign-up:</p>" . self::rows($rowsEn)
-            . self::signatureHtml();
-        $text = "Poštovani/Poštovana {$name},
-
-Prijava za ski školu je zaprimljena:
-" . self::textRows($rowsBs)
-            . "
-Dear {$name},
-
-We have received the ski-school sign-up:
-" . self::textRows($rowsEn) . "
-" . self::SIGNATURE_BS;
-        return self::send($email, $name, 'Prijava za ski školu / Ski-school sign-up – ' . $d['child'], $html, $text);
+        [$html, $text] = self::compose($locale, static fn(string $l): array => [
+            self::greeting($l, $name),
+            self::p($l, 'Prijava za ski školu je zaprimljena:'),
+            self::table([
+                self::tx($l, 'Polaznik') => $d['child'],
+                // Bosnian: the week's label as the admin wrote it, with its dates; English: the dates, as the English pages show a week.
+                self::tx($l, 'Sedmica') => $l === Locale::EN
+                    ? self::weekIn($l, $d['start'], $d['end'])
+                    : $d['week'] . ' (' . self::weekIn($l, $d['start'], $d['end']) . ')',
+                self::tx($l, 'Nivo') => self::levelIn($l, $d['level']),
+            ] + ($d['price'] === null ? [] : [self::tx($l, 'Cijena') => $d['price'] . ' KM'])),
+        ]);
+        return self::send($email, $name, self::subject($locale, 'Prijava za ski školu') . ' – ' . $d['child'], $html, $text);
     }
 
     /**
@@ -255,27 +209,47 @@ We have received the ski-school sign-up:
         return self::send(MailerFactory::adminAddress(), 'Unisport Admin', 'Korisnik je otkazao rezervaciju', $html, $text);
     }
 
-    public static function userCancellation(string $email, string $name, string $when): bool
+    /**
+     * The admin cancelled one of the customer's bookings.
+     *
+     * @param array<string, mixed> $booking from BookingDao::findDetailed (see bookingWhen)
+     */
+    public static function userCancellation(string $email, string $name, array $booking, string $locale = Locale::BS): bool
     {
-        $n = self::e($name);
-        $w = self::e($when);
-        $html = "<p>Poštovani/Poštovana <strong>{$n}</strong>,</p>"
-            . "<p>Izvinjavamo se, ali vaša rezervacija za termin <strong>{$w}</strong> je otkazana.</p>"
-            . '<p>Ukoliko želite, možete napraviti novu rezervaciju putem naše stranice.</p>'
-            . '<hr>'
-            . "<p>Dear <strong>{$n}</strong>,</p>"
-            . "<p>We are sorry, but your booking for <strong>{$w}</strong> has been cancelled. You may book a new session at any time.</p>"
-            . self::signatureHtml();
-        $text = "Poštovani/Poštovana {$name},\n\nVaša rezervacija za termin {$when} je otkazana.\n\n"
-            . "Dear {$name},\n\nYour booking for {$when} has been cancelled.\n\n" . self::SIGNATURE_BS;
-        return self::send($email, $name, 'Vaša rezervacija je otkazana / Your booking was cancelled', $html, $text);
+        [$html, $text] = self::compose($locale, static fn(string $l): array => [
+            self::greeting($l, $name),
+            self::p($l, 'Izvinjavamo se, ali vaša rezervacija za termin {when} je otkazana.', ['when' => self::bookingWhen($l, $booking)], ['when']),
+            self::p($l, 'Ukoliko želite, možete napraviti novu rezervaciju putem naše stranice.'),
+        ]);
+        return self::send($email, $name, self::subject($locale, 'Vaša rezervacija je otkazana'), $html, $text);
     }
 
-    public static function contact(string $fromName, string $fromEmail, string $subject, string $message): bool
+    /**
+     * When a booking is, in $lang: "Ski škola, <week label>" / "Ski school, 4–8 January 2027", or
+     * "07.12.2026. 10:00" / "Mon 7 Dec 2026, 10:00".
+     *
+     * @param array<string, mixed> $booking session_type, date, start_time, week_label, week_start_date, week_end_date
+     */
+    public static function bookingWhen(string $lang, array $booking): string
     {
+        if (($booking['session_type'] ?? null) === 'Ski_school') {
+            $week = (string) ($booking['week_label'] ?? '');
+            if ($lang === Locale::EN && !empty($booking['week_start_date']) && !empty($booking['week_end_date'])) {
+                $week = self::weekIn($lang, (string) $booking['week_start_date'], (string) $booking['week_end_date']);
+            }
+            return self::tx($lang, 'Ski škola, {week}', ['week' => $week]);
+        }
+        return self::dateTimeIn($lang, (string) ($booking['date'] ?? ''), substr((string) ($booking['start_time'] ?? ''), 0, 5));
+    }
+
+    /** To the school inbox (Bosnian). $lang: the language of the page the message was sent from. */
+    public static function contact(string $fromName, string $fromEmail, string $subject, string $message, ?string $lang = null): bool
+    {
+        $note = $lang === Locale::EN ? 'Poslano s engleske verzije stranice.' : null;
         $html = '<p><strong>Poruka od ' . self::e($fromName) . ' (' . self::e($fromEmail) . ')</strong></p>'
+            . ($note !== null ? '<p><em>' . $note . '</em></p>' : '')
             . '<p>' . nl2br(self::e($message)) . '</p>';
-        $text = "Poruka od {$fromName} ({$fromEmail})\n\n{$message}\n";
+        $text = "Poruka od {$fromName} ({$fromEmail})\n" . ($note !== null ? "{$note}\n" : '') . "\n{$message}\n";
         return self::sendNow(
             MailerFactory::adminAddress(),
             'Unisport Admin',
@@ -455,5 +429,146 @@ We have received the ski-school sign-up:
     private static function e(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+    }
+
+    /* ---------- customer emails in their language ---------- */
+
+    /**
+     * The HTML and text of a customer email: the body in $locale and the
+     * signature. A Bosnian email has the English body below a line, as the
+     * emails had before the site had English pages (accounts from before then
+     * are all Bosnian); an English email is English only.
+     *
+     * @param callable(string): list<array{0:string, 1:string}> $body the blocks ([HTML, text]) in one language
+     * @return array{0:string, 1:string}
+     */
+    private static function compose(string $locale, callable $body): array
+    {
+        $langs = $locale === Locale::EN ? [Locale::EN] : [Locale::BS, Locale::EN];
+        $html = [];
+        $text = [];
+        foreach ($langs as $l) {
+            $blocks = $body($l);
+            $html[] = implode('', array_column($blocks, 0));
+            // Plain text: a blank line between paragraphs; what a line ending in ":" introduces
+            // (a link, the booking's details) follows on the next line.
+            $plain = '';
+            foreach (array_column($blocks, 1) as $i => $block) {
+                $plain .= ($i === 0 ? '' : (str_ends_with($plain, ':') ? "\n" : "\n\n")) . $block;
+            }
+            $text[] = $plain;
+        }
+        if ($locale === Locale::EN) {
+            return [$html[0] . '<br><p><strong>' . self::SIGNATURE_EN . '</strong></p>', $text[0] . "\n\n" . self::SIGNATURE_EN];
+        }
+        return [implode('<hr>', $html) . self::signatureHtml(), implode("\n\n", $text) . "\n\n" . self::SIGNATURE_BS];
+    }
+
+    /** "Bosnian / English" for a Bosnian email, the English text for an English one. */
+    private static function subject(string $locale, string $bosnian): string
+    {
+        $english = Translator::text(Locale::EN, $bosnian);
+        return $locale === Locale::EN ? $english : $bosnian . ' / ' . $english;
+    }
+
+    /** @param array<string, string|int> $params */
+    private static function tx(string $lang, string $bosnian, array $params = []): string
+    {
+        return Translator::t($lang, $bosnian, $params);
+    }
+
+    /**
+     * A paragraph as [HTML, text]. The HTML part escapes the text and the
+     * values; the values named in $strong are bold.
+     *
+     * @param array<string, string|int> $params
+     * @param list<string> $strong
+     * @return array{0:string, 1:string}
+     */
+    private static function p(string $lang, string $bosnian, array $params = [], array $strong = []): array
+    {
+        $template = Translator::text($lang, $bosnian);
+        $html = [];
+        foreach ($params as $key => $value) {
+            $html[$key] = in_array($key, $strong, true) ? '<strong>' . self::e((string) $value) . '</strong>' : self::e((string) $value);
+        }
+        return ['<p>' . Translator::fill(self::e($template), $html) . '</p>', Translator::fill($template, $params)];
+    }
+
+    /** @return array{0:string, 1:string} */
+    private static function greeting(string $lang, string $name): array
+    {
+        return self::p($lang, 'Poštovani/Poštovana {name},', ['name' => $name], ['name']);
+    }
+
+    /** @return array{0:string, 1:string} */
+    private static function url(string $link): array
+    {
+        $l = self::e($link);
+        return ["<p><a href=\"{$l}\">{$l}</a></p>", $link];
+    }
+
+    /**
+     * @param array<string, string> $rows label => value
+     * @return array{0:string, 1:string}
+     */
+    private static function table(array $rows): array
+    {
+        return [self::rows($rows), rtrim(self::textRows($rows), "\n")];
+    }
+
+    /** A page of the site in $lang: FRONTEND_URL/#… (Bosnian) or FRONTEND_URL/en/#… (English). */
+    private static function link(string $lang, string $fragment): string
+    {
+        return Config::frontendUrl() . ($lang === Locale::EN ? '/en/' : '/') . $fragment;
+    }
+
+    /** "07.12.2026." in Bosnian, "Mon 7 Dec 2026" in English (as the site shows dates). */
+    public static function dateIn(string $lang, ?string $date): string
+    {
+        if ($lang !== Locale::EN) {
+            return self::niceDate($date);
+        }
+        $d = self::parseDate($date);
+        return $d === null ? (string) $date : $d->format('D j M Y');
+    }
+
+    /** "07.12.2026. 10:00" / "Mon 7 Dec 2026, 10:00" (24-hour time). */
+    private static function dateTimeIn(string $lang, string $date, string $time): string
+    {
+        return self::dateIn($lang, $date) . ($lang === Locale::EN ? ', ' : ' ') . $time;
+    }
+
+    /** A ski-school week: "04.01.2027. – 08.01.2027." / "4–8 January 2027" (Utils.formatWeek on the English pages). */
+    public static function weekIn(string $lang, ?string $start, ?string $end): string
+    {
+        $a = self::parseDate($start);
+        $b = self::parseDate($end);
+        if ($lang !== Locale::EN || $a === null || $b === null) {
+            return self::dateIn($lang, $start) . ' – ' . self::dateIn($lang, $end);
+        }
+        if ($a->format('Y-m') === $b->format('Y-m')) {
+            return $a->format('j') . '–' . $b->format('j F Y');
+        }
+        return $a->format($a->format('Y') === $b->format('Y') ? 'j F' : 'j F Y') . ' – ' . $b->format('j F Y');
+    }
+
+    /** Ski level (početnik / napredni) in $lang. */
+    private static function levelIn(string $lang, string $level): string
+    {
+        return match ($level) {
+            'početnik' => self::tx($lang, 'početnik'),
+            'napredni' => self::tx($lang, 'napredni'),
+            default => $level,
+        };
+    }
+
+    private static function parseDate(?string $date): ?DateTimeImmutable
+    {
+        if ($date === null || !preg_match('/^\d{4}-\d{2}-\d{2}\z/', $date)) {
+            return null;
+        }
+        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        return $d === false ? null : $d;
     }
 }
